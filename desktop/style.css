@@ -1,0 +1,261 @@
+/* GENERATED FROM shared/presets.mjs via work/scripts/build-artifacts.mjs */
+/* Codex Desktop & shell surface tokens (--app-color-* + --color-*), typography & motion */
+
+@keyframes cs-desk-turn-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+html[data-cx-claude-style-preset-claude],
+html[data-cx-claude-style-preset-claude] [data-theme] {
+  --app-color-background-accent: #D97757 !important;
+  --app-color-background-accent-hover: light-dark(#C46343, #EB9170) !important;
+  --app-color-background-accent-active: light-dark(#C46343, #EB9170) !important;
+  --app-color-background-button-primary: #D97757 !important;
+  --app-color-background-button-primary-hover: light-dark(#C46343, #EB9170) !important;
+  --app-color-background-button-primary-active: light-dark(#C46343, #EB9170) !important;
+  --app-color-icon-accent: #D97757 !important;
+  --app-color-text-accent: light-dark(#BF6446, #EAA088) !important;
+  --app-color-border-focus: #D97757 !important;
+  --app-color-background-surface: light-dark(#FFFFFF, #191919) !important;
+  --app-color-background-surface-under: light-dark(#FAFAFA, #1F1F1F) !important;
+  --app-color-background-shell: light-dark(#FAFAFA, #1F1F1F) !important;
+  --app-color-background-card: light-dark(#FFFFFF, #282828) !important;
+  --app-color-background-elevated-primary: light-dark(#FFFFFF, #282828) !important;
+  --app-color-background-elevated-secondary: light-dark(#FAFAFA, #212121) !important;
+  --app-color-border: light-dark(#E9E9E9, rgba(255, 255, 255, 0.09)) !important;
+  --app-color-border-light: light-dark(#DEDEDE, rgba(255, 255, 255, 0.18)) !important;
+  --bg-primary: light-dark(#FFFFFF, #191919) !important;
+  --bg-secondary: light-dark(#FAFAFA, #1F1F1F) !important;
+  --bg-tertiary: light-dark(#FFFFFF, #323232) !important;
+  --color-background-default: light-dark(#FFFFFF, #191919) !important;
+  --color-background-surface: light-dark(#FAFAFA, #212121) !important;
+  --color-text-primary: light-dark(#161616, #FDFDFD) !important;
+  --color-text-secondary: light-dark(#70696B, #BEB6B8) !important;
+  --color-text-tertiary: light-dark(#91888B, #9C9395) !important;
+  --color-border-default: light-dark(#E9E9E9, rgba(255, 255, 255, 0.09)) !important;
+  --color-text-info: light-dark(#BF6446, #EAA088) !important;
+  --color-list-hover-background: light-dark(rgba(6, 6, 6, 0.08), rgba(255, 255, 255, 0.08)) !important;
+  --color-token-dropdown-background: light-dark(#FFFFFF, #282828) !important;
+}
+
+html[data-cx-claude-style-preset-deepseek],
+html[data-cx-claude-style-preset-deepseek] [data-theme] {
+  --app-color-background-accent: #4D6BFE !important;
+  --app-color-background-accent-hover: light-dark(#3D56E9, #6A84FF) !important;
+  --app-color-background-accent-active: light-dark(#3D56E9, #6A84FF) !important;
+  --app-color-background-button-primary: #4D6BFE !important;
+  --app-color-background-button-primary-hover: light-dark(#3D56E9, #6A84FF) !important;
+  --app-color-background-button-primary-active: light-dark(#3D56E9, #6A84FF) !important;
+  --app-color-icon-accent: #4D6BFE !important;
+  --app-color-text-accent: light-dark(#3E57E0, #7594FD) !important;
+  --app-color-border-focus: #4D6BFE !important;
+  --app-color-background-surface: light-dark(#FBFCFF, #13161D) !important;
+  --app-color-background-surface-under: light-dark(#F7F9FF, #13161D) !important;
+  --app-color-background-shell: light-dark(#F7F9FF, #13161D) !important;
+  --app-color-background-card: light-dark(#FFFFFF, #22252D) !important;
+  --app-color-background-elevated-primary: light-dark(#FFFFFF, #22252D) !important;
+  --app-color-background-elevated-secondary: light-dark(#FBFCFF, #1B1E26) !important;
+  --app-color-border: light-dark(#E1E5F0, #23262E) !important;
+  --app-color-border-light: light-dark(#D5DAE8, #2C3038) !important;
+  --bg-primary: light-dark(#FBFCFF, #13161D) !important;
+  --bg-secondary: light-dark(#F7F9FF, #13161D) !important;
+  --bg-tertiary: light-dark(#FCFDFF, #2B2F37) !important;
+  --color-background-default: light-dark(#FBFCFF, #13161D) !important;
+  --color-background-surface: light-dark(#FBFCFF, #1B1E26) !important;
+  --color-text-primary: light-dark(#131416, #F4F9FF) !important;
+  --color-text-secondary: light-dark(#646871, #ACB5C0) !important;
+  --color-text-tertiary: light-dark(#848892, #88929F) !important;
+  --color-border-default: light-dark(#E1E5F0, #23262E) !important;
+  --color-text-info: light-dark(#3E57E0, #7594FD) !important;
+  --color-list-hover-background: light-dark(rgba(4, 4, 6, 0.08), rgba(251, 255, 255, 0.08)) !important;
+  --color-token-dropdown-background: light-dark(#FFFFFF, #22252D) !important;
+}
+
+html[data-cx-claude-style-preset-parchment],
+html[data-cx-claude-style-preset-parchment] [data-theme] {
+  --app-color-background-accent: #B5673A !important;
+  --app-color-background-accent-hover: light-dark(#A15425, #C78055) !important;
+  --app-color-background-accent-active: light-dark(#A15425, #C78055) !important;
+  --app-color-background-button-primary: #B5673A !important;
+  --app-color-background-button-primary-hover: light-dark(#A15425, #C78055) !important;
+  --app-color-background-button-primary-active: light-dark(#A15425, #C78055) !important;
+  --app-color-icon-accent: #B5673A !important;
+  --app-color-text-accent: light-dark(#9C542A, #C78D6E) !important;
+  --app-color-border-focus: #B5673A !important;
+  --app-color-background-surface: light-dark(#F7F1E3, #1D1A16) !important;
+  --app-color-background-surface-under: light-dark(#F7F0E1, #1D1A16) !important;
+  --app-color-background-shell: light-dark(#F7F0E1, #1D1A16) !important;
+  --app-color-background-card: light-dark(#F5F5F5, #2D2925) !important;
+  --app-color-background-elevated-primary: light-dark(#F5F5F5, #2D2925) !important;
+  --app-color-background-elevated-secondary: light-dark(#F7F1E3, #26221E) !important;
+  --app-color-border: light-dark(#E1DBCD, rgba(255, 255, 250, 0.09)) !important;
+  --app-color-border-light: light-dark(#D7D1C3, rgba(255, 255, 250, 0.18)) !important;
+  --bg-primary: light-dark(#F7F1E3, #1D1A16) !important;
+  --bg-secondary: light-dark(#F7F0E1, #1D1A16) !important;
+  --bg-tertiary: light-dark(#F8F2E4, #36332F) !important;
+  --color-background-default: light-dark(#F7F1E3, #1D1A16) !important;
+  --color-background-surface: light-dark(#F7F1E3, #26221E) !important;
+  --color-text-primary: light-dark(#100C04, #FFFEF9) !important;
+  --color-text-secondary: light-dark(#665E4C, #BCBAAE) !important;
+  --color-text-tertiary: light-dark(#867D6A, #99978A) !important;
+  --color-border-default: light-dark(#E1DBCD, rgba(255, 255, 250, 0.09)) !important;
+  --color-text-info: light-dark(#9C542A, #C78D6E) !important;
+  --color-list-hover-background: light-dark(rgba(3, 1, 0, 0.08), rgba(255, 255, 250, 0.08)) !important;
+  --color-token-dropdown-background: light-dark(#F5F5F5, #2D2925) !important;
+}
+
+html[data-cx-claude-style-preset-forest],
+html[data-cx-claude-style-preset-forest] [data-theme] {
+  --app-color-background-accent: #3F8F6F !important;
+  --app-color-background-accent-hover: light-dark(#287C5D, #5BA487) !important;
+  --app-color-background-accent-active: light-dark(#287C5D, #5BA487) !important;
+  --app-color-background-button-primary: #3F8F6F !important;
+  --app-color-background-button-primary-hover: light-dark(#287C5D, #5BA487) !important;
+  --app-color-background-button-primary-active: light-dark(#287C5D, #5BA487) !important;
+  --app-color-icon-accent: #3F8F6F !important;
+  --app-color-text-accent: light-dark(#2D795C, #74A991) !important;
+  --app-color-border-focus: #3F8F6F !important;
+  --app-color-background-surface: light-dark(#F7FBF7, #151A17) !important;
+  --app-color-background-surface-under: light-dark(#F6FBF6, #151A17) !important;
+  --app-color-background-shell: light-dark(#F6FBF6, #151A17) !important;
+  --app-color-background-card: light-dark(#FDFDFD, #242926) !important;
+  --app-color-background-elevated-primary: light-dark(#FDFDFD, #242926) !important;
+  --app-color-background-elevated-secondary: light-dark(#F7FBF7, #1D221F) !important;
+  --app-color-border: light-dark(#DDE5DD, #252A27) !important;
+  --app-color-border-light: light-dark(#CFD9CF, #2F3431) !important;
+  --bg-primary: light-dark(#F7FBF7, #151A17) !important;
+  --bg-secondary: light-dark(#F6FBF6, #151A17) !important;
+  --bg-tertiary: light-dark(#F8FCF8, #2E3330) !important;
+  --color-background-default: light-dark(#F7FBF7, #151A17) !important;
+  --color-background-surface: light-dark(#F7FBF7, #1D221F) !important;
+  --color-text-primary: light-dark(#101310, #F7FFFA) !important;
+  --color-text-secondary: light-dark(#606960, #AEBCB4) !important;
+  --color-text-tertiary: light-dark(#7F897F, #8A9A90) !important;
+  --color-border-default: light-dark(#DDE5DD, #252A27) !important;
+  --color-text-info: light-dark(#2D795C, #74A991) !important;
+  --color-list-hover-background: light-dark(rgba(3, 4, 3, 0.08), rgba(249, 255, 252, 0.08)) !important;
+  --color-token-dropdown-background: light-dark(#FDFDFD, #242926) !important;
+}
+
+html[data-cx-claude-style-preset-dusk],
+html[data-cx-claude-style-preset-dusk] [data-theme] {
+  --app-color-background-accent: #8A6AE6 !important;
+  --app-color-background-accent-hover: light-dark(#7856D1, #A183F4) !important;
+  --app-color-background-accent-active: light-dark(#7856D1, #A183F4) !important;
+  --app-color-background-button-primary: #8A6AE6 !important;
+  --app-color-background-button-primary-hover: light-dark(#7856D1, #A183F4) !important;
+  --app-color-background-button-primary-active: light-dark(#7856D1, #A183F4) !important;
+  --app-color-icon-accent: #8A6AE6 !important;
+  --app-color-text-accent: light-dark(#7657CA, #A593ED) !important;
+  --app-color-border-focus: #8A6AE6 !important;
+  --app-color-background-surface: light-dark(#FAF8FF, #18161F) !important;
+  --app-color-background-surface-under: light-dark(#FAF7FF, #18161F) !important;
+  --app-color-background-shell: light-dark(#FAF7FF, #18161F) !important;
+  --app-color-background-card: light-dark(#FDFDFD, #27252F) !important;
+  --app-color-background-elevated-primary: light-dark(#FDFDFD, #27252F) !important;
+  --app-color-background-elevated-secondary: light-dark(#FAF8FF, #201E28) !important;
+  --app-color-border: light-dark(#E3DFF0, #282630) !important;
+  --app-color-border-light: light-dark(#D6D1E6, #32303A) !important;
+  --bg-primary: light-dark(#FAF8FF, #18161F) !important;
+  --bg-secondary: light-dark(#FAF7FF, #18161F) !important;
+  --bg-tertiary: light-dark(#FBF9FF, #312F39) !important;
+  --color-background-default: light-dark(#FAF8FF, #18161F) !important;
+  --color-background-surface: light-dark(#FAF8FF, #201E28) !important;
+  --color-text-primary: light-dark(#121116, #FCF9FF) !important;
+  --color-text-secondary: light-dark(#666370, #B9B3BF) !important;
+  --color-text-tertiary: light-dark(#868391, #97909D) !important;
+  --color-border-default: light-dark(#E3DFF0, #282630) !important;
+  --color-text-info: light-dark(#7657CA, #A593ED) !important;
+  --color-list-hover-background: light-dark(rgba(3, 3, 6, 0.08), rgba(255, 254, 255, 0.08)) !important;
+  --color-token-dropdown-background: light-dark(#FDFDFD, #27252F) !important;
+}
+
+html[data-cx-claude-style-preset-rose],
+html[data-cx-claude-style-preset-rose] [data-theme] {
+  --app-color-background-accent: #D4577C !important;
+  --app-color-background-accent-hover: light-dark(#BF426A, #E8738F) !important;
+  --app-color-background-accent-active: light-dark(#BF426A, #E8738F) !important;
+  --app-color-background-button-primary: #D4577C !important;
+  --app-color-background-button-primary-hover: light-dark(#BF426A, #E8738F) !important;
+  --app-color-background-button-primary-active: light-dark(#BF426A, #E8738F) !important;
+  --app-color-icon-accent: #D4577C !important;
+  --app-color-text-accent: light-dark(#B94569, #E3879E) !important;
+  --app-color-border-focus: #D4577C !important;
+  --app-color-background-surface: light-dark(#FDF1F2, #1D1618) !important;
+  --app-color-background-surface-under: light-dark(#FEF0F1, #1D1618) !important;
+  --app-color-background-shell: light-dark(#FEF0F1, #1D1618) !important;
+  --app-color-background-card: light-dark(#F8F8F8, #2D2527) !important;
+  --app-color-background-elevated-primary: light-dark(#F8F8F8, #2D2527) !important;
+  --app-color-background-elevated-secondary: light-dark(#FDF1F2, #261E20) !important;
+  --app-color-border: light-dark(#E7DBDC, rgba(255, 253, 255, 0.09)) !important;
+  --app-color-border-light: light-dark(#DCD1D2, rgba(255, 253, 255, 0.18)) !important;
+  --bg-primary: light-dark(#FDF1F2, #1D1618) !important;
+  --bg-secondary: light-dark(#FEF0F1, #1D1618) !important;
+  --bg-tertiary: light-dark(#FEF2F3, #372F31) !important;
+  --color-background-default: light-dark(#FDF1F2, #1D1618) !important;
+  --color-background-surface: light-dark(#FDF1F2, #261E20) !important;
+  --color-text-primary: light-dark(#140C0D, #FFF9FC) !important;
+  --color-text-secondary: light-dark(#6E5C5E, #BFB3B9) !important;
+  --color-text-tertiary: light-dark(#8F7B7D, #9D8F96) !important;
+  --color-border-default: light-dark(#E7DBDC, rgba(255, 253, 255, 0.09)) !important;
+  --color-text-info: light-dark(#B94569, #E3879E) !important;
+  --color-list-hover-background: light-dark(rgba(4, 1, 2, 0.08), rgba(255, 253, 255, 0.08)) !important;
+  --color-token-dropdown-background: light-dark(#F8F8F8, #2D2527) !important;
+}
+
+/* Editorial typography modes (bundled Inter / Noto Serif / JetBrains Mono + system fallbacks) */
+html[data-cx-claude-style-type-editorial] body {
+  font-family: "ClaudeStyle Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] h1,
+html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] h2,
+html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] h3 {
+  font-family: "ClaudeStyle Serif", "New York", "Iowan Old Style", Georgia, "Songti SC", "Noto Serif SC", serif;
+  letter-spacing: -0.015em;
+}
+html[data-cx-claude-style-type-serif] [data-message-author-role],
+html[data-cx-claude-style-type-serif] [data-codex-composer] {
+  font-family: "ClaudeStyle Serif", "New York", "Iowan Old Style", Georgia, "Songti SC", "Noto Serif SC", serif;
+}
+html[data-cx-claude-style-type-mono] [data-message-author-role] {
+  font-family: "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
+  font-size: 0.94em;
+}
+html[data-cx-claude-style-active]:not([data-cx-claude-style-type-system]) pre,
+html[data-cx-claude-style-active]:not([data-cx-claude-style-type-system]) code {
+  font-family: "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
+}
+
+/* Desktop smooth entrance & composer aura motion */
+html[data-cx-claude-style-active]:not([data-cx-claude-style-reduced-motion]) [data-chatgpt-conversation-turn],
+html[data-cx-claude-style-active]:not([data-cx-claude-style-reduced-motion]) [data-message-author-role] {
+  animation: cs-desk-turn-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-codex-composer] {
+  border-radius: 18px !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease;
+}
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-codex-composer]:focus-within {
+  transform: translateY(-1px);
+  box-shadow:
+    0 12px 34px color-mix(in srgb, var(--app-color-background-accent, #D97757) 18%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--app-color-background-accent, #D97757) 32%, transparent);
+}
+
+/* Sidebar compact density */
+html[data-cx-claude-style-density-compact] [data-thread-title],
+html[data-cx-claude-style-density-compact] [data-app-action-sidebar-thread-title] {
+  line-height: 1.25 !important;
+  font-size: 0.92em;
+}

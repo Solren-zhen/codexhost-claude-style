@@ -1,0 +1,218 @@
+{
+  "manifestVersion": 2,
+  "id": "claude-style",
+  "name": {
+    "en": "Claude Style",
+    "zh-CN": "Claude 风格主题"
+  },
+  "version": "1.3.0",
+  "description": {
+    "en": "Editorial palettes aligned with dsh-claude-style 0.22.1, original pixel-art animated mascots (Clawd, Deepy, Whale Girl), bundled webfonts, turn outline rail & sound chimes for Desktop and Web.",
+    "zh-CN": "对齐 dsh-claude-style 0.22.1 编辑风配色与内置字体，集成原版像素帧动画小宠物（Clawd/Deepy/鲸娘）、对话大纲导览栏、完成提示音与双端阅读调校。"
+  },
+  "details": {
+    "en": "### Claude Style (`v1.3.0`)\n\nA unified `manifestVersion: 2` appearance & companion extension built cleanly for **Codex Desktop** and **CodexHost Web** — zero host patching required.\n\n- **6 Editorial Palettes + Host Native**: Tuned after `dsh-claude-style 0.22.1` (**Claude**, **DeepSeek Cobalt**, **Parchment**, **Forest**, **Dusk**, **Rose**, **Host Native**) with optional custom Accent, Light/Dark Canvas, and Code Tint overrides.\n- **Original Pixel-Art Animated Mascots + Vector Fallback**: Ships the original **Clawd Crab**, **Deepy Whale**, and **Whale Girl** sprite sheets driven by hardware-accelerated WAAPI `steps(1)` playback (with left/right poke, rapid-click tickle, waking, and idle extras), plus **Claude Spark** and lightweight SVG mode.\n- **Bundled Editorial Webfonts**: Includes `InterVariable`, `NotoSerifVariable`, `JetBrainsMonoVariable` (regular & italic), and `ClaudeStylePixel` (OFL).\n- **Floating Turn Navigator Rail (`Alt+↑` / `Alt+↓`)**: Right-edge user-turn ticks with an expandable prompt outline drawer, active turn highlighting, 4-step reading widths (`100% / 85% / 70% / 60%`), and Web Audio chimes.",
+    "zh-CN": "### Claude 风格主题（`v1.3.0` 双端统一版）\n\n专为 **Codex Desktop** 与 **CodexHost Web** 打造的 `manifestVersion: 2` 编辑风主题与伴侣插件，无需给宿主运行时打补丁。\n\n- **七套编辑风预设 + 自定义配色**：对齐 `dsh-claude-style 0.22.1` 官方色阶（**Claude 编辑白/墨黑**、**DeepSeek 钴蓝**、**复古羊皮纸**、**苔原森林**、**暮色星澜**、**玫瑰编辑**、**宿主原生**），支持自定义强调色、浅/深主画布与代码块底色。\n- **原版像素帧动画小宠物 + 矢量回退**：内置原版 **Clawd 像素蟹**、**Deepy 小鲸鱼**、**鲸娘** 精灵图，采用硬件加速 WAAPI `steps(1)` 逐帧播放，支持左右戳一戳、连点 4 次挠痒痒、苏醒与随机待机动作，另保留 **星芒火花** 与轻量矢量 SVG 模式。\n- **内置原版编辑风字体**：随包提供 `Inter`、`Noto Serif`、`JetBrains Mono`（常规/斜体）与 `ClaudeStylePixel` 字体，跨平台一致呈现。\n- **右侧对话大纲导览栏（`Alt+↑` / `Alt+↓`）与四档宽度**：支持 `100% / 85% / 70% / 60%` 阅读宽度、侧栏密度、界面缩放、实时耗时计时与 Web Audio 提示音。"
+  },
+  "author": "Solren-zhen",
+  "repository": "https://github.com/Solren-zhen/codexhost-claude-style",
+  "categories": [
+    "appearance",
+    "interface"
+  ],
+  "slots": [
+    "appearance.theme"
+  ],
+  "icon": "assets/icon.png",
+  "screenshots": [
+    "assets/preview-light.png",
+    "assets/preview-dark.png"
+  ],
+  "settingsSchema": [
+    {
+      "key": "themePreset",
+      "type": "select",
+      "label": { "en": "Theme preset", "zh-CN": "配色预设" },
+      "default": "claude",
+      "options": [
+        { "value": "claude", "label": { "en": "Claude", "zh-CN": "Claude 编辑白/墨黑" } },
+        { "value": "deepseek", "label": { "en": "DeepSeek Cobalt", "zh-CN": "DeepSeek 钴蓝" } },
+        { "value": "parchment", "label": { "en": "Parchment", "zh-CN": "复古羊皮纸" } },
+        { "value": "forest", "label": { "en": "Forest", "zh-CN": "苔原森林" } },
+        { "value": "dusk", "label": { "en": "Dusk", "zh-CN": "暮色星澜" } },
+        { "value": "rose", "label": { "en": "Rose", "zh-CN": "玫瑰编辑" } },
+        { "value": "off", "label": { "en": "Host Native", "zh-CN": "宿主原生" } }
+      ]
+    },
+    {
+      "key": "mascot",
+      "type": "select",
+      "label": { "en": "Companion pet", "zh-CN": "桌面小宠物" },
+      "default": "crab",
+      "options": [
+        { "value": "crab", "label": { "en": "Clawd Crab", "zh-CN": "Clawd 像素蟹" } },
+        { "value": "deepy", "label": { "en": "Deepy Whale", "zh-CN": "Deepy 小鲸鱼" } },
+        { "value": "whalegirl", "label": { "en": "Whale Girl", "zh-CN": "鲸娘" } },
+        { "value": "spark", "label": { "en": "Claude Spark", "zh-CN": "星芒火花" } },
+        { "value": "off", "label": { "en": "Hidden", "zh-CN": "关闭小宠物" } }
+      ]
+    },
+    {
+      "key": "mascotStyle",
+      "type": "select",
+      "label": { "en": "Pet art style", "zh-CN": "宠物画风" },
+      "default": "pixel",
+      "options": [
+        { "value": "pixel", "label": { "en": "Original Pixel Art", "zh-CN": "原版像素帧动画" } },
+        { "value": "vector", "label": { "en": "Vector SVG", "zh-CN": "轻量矢量 SVG" } }
+      ]
+    },
+    {
+      "key": "mascotChatter",
+      "type": "boolean",
+      "label": { "en": "Pet thought bubbles", "zh-CN": "小宠物状态气泡" },
+      "default": true
+    },
+    {
+      "key": "typography",
+      "type": "select",
+      "label": { "en": "Typography", "zh-CN": "字体排版" },
+      "default": "editorial",
+      "options": [
+        { "value": "editorial", "label": { "en": "Editorial Serif Headings", "zh-CN": "编辑风衬线标题" } },
+        { "value": "serif", "label": { "en": "Full Serif", "zh-CN": "全衬线阅读" } },
+        { "value": "mono", "label": { "en": "Technical Mono", "zh-CN": "等宽字体" } },
+        { "value": "system", "label": { "en": "Host Default", "zh-CN": "跟随宿主默认" } }
+      ]
+    },
+    {
+      "key": "conversationWidth",
+      "type": "select",
+      "label": { "en": "Conversation width", "zh-CN": "对话宽度" },
+      "default": "1",
+      "options": [
+        { "value": "1", "label": { "en": "100% Full", "zh-CN": "100% 全宽" } },
+        { "value": "0.85", "label": { "en": "85% Balanced", "zh-CN": "85% 均衡" } },
+        { "value": "0.7", "label": { "en": "70% Focused", "zh-CN": "70% 聚焦" } },
+        { "value": "0.6", "label": { "en": "60% Narrow Editorial", "zh-CN": "60% 窄栏精读" } }
+      ]
+    },
+    {
+      "key": "composerGap",
+      "type": "select",
+      "label": { "en": "Composer bottom spacing", "zh-CN": "输入框底部留白" },
+      "default": "theme",
+      "options": [
+        { "value": "compact", "label": { "en": "Compact", "zh-CN": "紧凑" } },
+        { "value": "theme", "label": { "en": "Balanced", "zh-CN": "均衡" } },
+        { "value": "roomy", "label": { "en": "Roomy", "zh-CN": "宽松" } }
+      ]
+    },
+    {
+      "key": "sidebarDensity",
+      "type": "select",
+      "label": { "en": "Sidebar density", "zh-CN": "侧边栏密度" },
+      "default": "relaxed",
+      "options": [
+        { "value": "relaxed", "label": { "en": "Relaxed", "zh-CN": "舒展" } },
+        { "value": "compact", "label": { "en": "Compact", "zh-CN": "紧凑" } }
+      ]
+    },
+    {
+      "key": "pageZoom",
+      "type": "select",
+      "label": { "en": "Page zoom", "zh-CN": "界面缩放" },
+      "default": "100",
+      "options": [
+        { "value": "90", "label": { "en": "90%", "zh-CN": "90%" } },
+        { "value": "95", "label": { "en": "95%", "zh-CN": "95%" } },
+        { "value": "100", "label": { "en": "100%", "zh-CN": "100%" } },
+        { "value": "105", "label": { "en": "105%", "zh-CN": "105%" } },
+        { "value": "110", "label": { "en": "110%", "zh-CN": "110%" } }
+      ]
+    },
+    {
+      "key": "navigatorRail",
+      "type": "boolean",
+      "label": { "en": "Message navigator rail", "zh-CN": "右侧对话大纲导览栏" },
+      "default": true
+    },
+    {
+      "key": "turnStats",
+      "type": "boolean",
+      "label": { "en": "Live turn timer & count", "zh-CN": "实时耗时与轮次胶囊" },
+      "default": true
+    },
+    {
+      "key": "soundCue",
+      "type": "select",
+      "label": { "en": "Completion sound cue", "zh-CN": "完成提示音" },
+      "default": "soft",
+      "options": [
+        { "value": "off", "label": { "en": "Off", "zh-CN": "关闭" } },
+        { "value": "soft", "label": { "en": "Soft Chime", "zh-CN": "轻柔风铃" } },
+        { "value": "clear", "label": { "en": "Clear Ping", "zh-CN": "清脆提示" } }
+      ]
+    },
+    {
+      "key": "welcomeTagline",
+      "type": "string",
+      "label": { "en": "Welcome banner text", "zh-CN": "新对话欢迎语" },
+      "placeholder": { "en": "Optional hero banner text", "zh-CN": "可选：新对话顶部问候语" },
+      "default": ""
+    },
+    {
+      "key": "reduceMotion",
+      "type": "boolean",
+      "label": { "en": "Reduce animations", "zh-CN": "减弱动画效果" },
+      "default": false
+    },
+    {
+      "key": "customAccent",
+      "type": "string",
+      "label": { "en": "Custom accent (#RRGGBB)", "zh-CN": "自定义强调色（#RRGGBB）" },
+      "placeholder": { "en": "#D97757", "zh-CN": "#D97757" },
+      "default": ""
+    },
+    {
+      "key": "customLightBg",
+      "type": "string",
+      "label": { "en": "Custom light background", "zh-CN": "自定义浅色画布底色" },
+      "placeholder": { "en": "#FFFFFF", "zh-CN": "#FFFFFF" },
+      "default": ""
+    },
+    {
+      "key": "customDarkBg",
+      "type": "string",
+      "label": { "en": "Custom dark background", "zh-CN": "自定义深色画布底色" },
+      "placeholder": { "en": "#191919", "zh-CN": "#191919" },
+      "default": ""
+    },
+    {
+      "key": "customCodeBg",
+      "type": "string",
+      "label": { "en": "Custom code block tint", "zh-CN": "自定义代码块底色" },
+      "placeholder": { "en": "#FFFFFF", "zh-CN": "#FFFFFF" },
+      "default": ""
+    }
+  ],
+  "page": {
+    "apiVersion": 1,
+    "entry": "page/index.mjs",
+    "style": "page/style.css",
+    "title": {
+      "en": "Claude Style",
+      "zh-CN": "Claude 风格"
+    }
+  },
+  "desktop": {
+    "apiVersion": 1,
+    "script": "desktop/index.js",
+    "style": "desktop/style.css"
+  },
+  "web": {
+    "apiVersion": 1,
+    "entry": "web/index.mjs",
+    "style": "web/style.css"
+  }
+}

@@ -1,0 +1,680 @@
+/* GENERATED FROM shared/presets.mjs via work/scripts/build-artifacts.mjs */
+/* CH Web full-surface palettes (matching real body[data-ds-dark-theme]), typography & motion */
+
+@keyframes cs-web-turn-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+    filter: blur(2.5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes cs-web-busy-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 0%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 18%, transparent);
+  }
+}
+
+html[data-cx-ext-claude-style-preset-claude] body {
+  --dsw-alias-brand-primary: #D97757;
+  --dsw-alias-brand-text: #FFFFFF;
+  --dsw-alias-state-business-primary: #D97757;
+  --dsw-alias-state-business-tertiary: #F6DED7;
+  --dsw-alias-button-primary-fill: #D97757;
+  --dsw-alias-button-primary-hover: #C46343;
+  --dsw-alias-button-info-fill: #D97757;
+  --dsw-alias-button-info-hover: #C46343;
+  --dsw-alias-label-primary-foreground: #FFFFFF;
+  --dsw-alias-interactive-bg-active: rgba(246, 136, 98, 0.26);
+  --dsw-alias-interactive-bg-hover: rgba(6, 6, 6, 0.08);
+  --dsw-alias-interactive-bg-hover-solid: #F4F4F4;
+  --dsw-alias-bg-base: #FFFFFF;
+  --dsw-alias-bg-layer-1: #FAFAFA;
+  --dsw-alias-bg-layer-2: #FFFFFF;
+  --dsw-alias-bg-layer-3: #FFFFFF;
+  --dsw-alias-bg-overlay: #FFFFFF;
+  --dsw-alias-bg-module-platform: #FFFFFF;
+  --dsw-alias-button-elevated-fill: #FFFFFF;
+  --dsw-alias-button-floating-fill: #FFFFFF;
+  --dsw-alias-button-floating-hover: #FFFFFF;
+  --dsw-alias-settings-card-fill: #FFFFFF;
+  --dsw-alias-settings-card-stroke: #E9E9E9;
+  --dsw-specific-sidebar-fill: #FAFAFA;
+  --dsw-specific-sidebar-nav-item-active: #F4F4F4;
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(246, 136, 98, 0.26);
+  --dsw-specific-sidebar-nav-item-hover: rgba(6, 6, 6, 0.08);
+  --dsw-specific-bubble: #F4F2F3;
+  --dsw-specific-bubble-highlight: #F6DED7;
+  --dsw-specific-input-major: #FFFFFF;
+  --dsw-specific-menu: #FFFFFF;
+  --dsw-specific-selector: #F4F4F4;
+  --dsw-alias-markdown-code-block: #FFFFFF;
+  --dsw-alias-markdown-code-block-banner: #F4F4F4;
+  --dsw-alias-markdown-inline-code: rgba(6, 6, 6, 0.05);
+  --dsw-alias-border-l1: #E9E9E9;
+  --dsw-alias-border-l2: #DEDEDE;
+  --dsw-alias-border-l3: #CFCFCF;
+  --dsw-alias-label-primary: #161616;
+  --dsw-alias-label-primary-bluish: #161616;
+  --dsw-alias-label-secondary: #70696B;
+  --dsw-alias-label-tertiary: #91888B;
+  --dsw-alias-label-caption: #B2ACAE;
+  --dsw-alias-link: #BF6446;
+  --dsw-focus-ring-color: rgba(20, 20, 19, 0.42);
+}
+html[data-cx-ext-claude-style-preset-claude] body[data-ds-dark-theme],
+html[data-cx-ext-claude-style-preset-claude] body.ds-dark-theme {
+  --dsw-alias-brand-primary: #D97757;
+  --dsw-alias-brand-text: #FBFBFB;
+  --dsw-alias-state-business-primary: #D97757;
+  --dsw-alias-state-business-tertiary: #48261B;
+  --dsw-alias-button-primary-fill: #D97757;
+  --dsw-alias-button-primary-hover: #EB9170;
+  --dsw-alias-button-info-fill: #D97757;
+  --dsw-alias-button-info-hover: #EB9170;
+  --dsw-alias-label-primary-foreground: #FBFBFB;
+  --dsw-alias-interactive-bg-active: rgba(217, 119, 87, 0.30);
+  --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.08);
+  --dsw-alias-interactive-bg-hover-solid: #323232;
+  --dsw-alias-bg-base: #191919;
+  --dsw-alias-bg-layer-1: #212121;
+  --dsw-alias-bg-layer-2: #282828;
+  --dsw-alias-bg-layer-3: #323232;
+  --dsw-alias-bg-overlay: #282828;
+  --dsw-alias-bg-module-platform: #191919;
+  --dsw-alias-button-elevated-fill: #282828;
+  --dsw-alias-button-floating-fill: #282828;
+  --dsw-alias-button-floating-hover: #323232;
+  --dsw-alias-settings-card-fill: #212121;
+  --dsw-alias-settings-card-stroke: rgba(255, 255, 255, 0.09);
+  --dsw-specific-sidebar-fill: #1F1F1F;
+  --dsw-specific-sidebar-nav-item-active: #323232;
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(217, 119, 87, 0.30);
+  --dsw-specific-sidebar-nav-item-hover: rgba(255, 255, 255, 0.08);
+  --dsw-specific-bubble: rgba(255, 255, 255, 0.06);
+  --dsw-specific-bubble-highlight: #48261B;
+  --dsw-specific-input-major: #212121;
+  --dsw-specific-menu: #282828;
+  --dsw-specific-selector: #323232;
+  --dsw-alias-markdown-code-block: #212121;
+  --dsw-alias-markdown-code-block-banner: #282828;
+  --dsw-alias-markdown-inline-code: rgba(255, 255, 255, 0.05);
+  --dsw-alias-border-l1: rgba(255, 255, 255, 0.09);
+  --dsw-alias-border-l2: rgba(255, 255, 255, 0.18);
+  --dsw-alias-border-l3: rgba(255, 255, 255, 0.30);
+  --dsw-alias-label-primary: #FDFDFD;
+  --dsw-alias-label-primary-bluish: #FDFDFD;
+  --dsw-alias-label-secondary: #BEB6B8;
+  --dsw-alias-label-tertiary: #9C9395;
+  --dsw-alias-label-caption: #776F71;
+  --dsw-alias-link: #EAA088;
+  --dsw-focus-ring-color: rgba(250, 249, 245, 0.58);
+}
+
+html[data-cx-ext-claude-style-preset-deepseek] body {
+  --dsw-alias-brand-primary: #4D6BFE;
+  --dsw-alias-brand-text: #FFFFFF;
+  --dsw-alias-state-business-primary: #4D6BFE;
+  --dsw-alias-state-business-tertiary: #DCE4F7;
+  --dsw-alias-button-primary-fill: #4D6BFE;
+  --dsw-alias-button-primary-hover: #3D56E9;
+  --dsw-alias-button-info-fill: #4D6BFE;
+  --dsw-alias-button-info-hover: #3D56E9;
+  --dsw-alias-label-primary-foreground: #FFFFFF;
+  --dsw-alias-interactive-bg-active: rgba(95, 124, 255, 0.26);
+  --dsw-alias-interactive-bg-hover: rgba(4, 4, 6, 0.08);
+  --dsw-alias-interactive-bg-hover-solid: #F0F1F4;
+  --dsw-alias-bg-base: #FBFCFF;
+  --dsw-alias-bg-layer-1: #FBFCFF;
+  --dsw-alias-bg-layer-2: #FFFFFF;
+  --dsw-alias-bg-layer-3: #FCFDFF;
+  --dsw-alias-bg-overlay: #FFFFFF;
+  --dsw-alias-bg-module-platform: #FBFCFF;
+  --dsw-alias-button-elevated-fill: #FFFFFF;
+  --dsw-alias-button-floating-fill: #FFFFFF;
+  --dsw-alias-button-floating-hover: #FCFDFF;
+  --dsw-alias-settings-card-fill: #FFFFFF;
+  --dsw-alias-settings-card-stroke: #E1E5F0;
+  --dsw-specific-sidebar-fill: #F7F9FF;
+  --dsw-specific-sidebar-nav-item-active: #F0F1F4;
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(95, 124, 255, 0.26);
+  --dsw-specific-sidebar-nav-item-hover: rgba(4, 4, 6, 0.08);
+  --dsw-specific-bubble: #ECF0FF;
+  --dsw-specific-bubble-highlight: #DCE4F7;
+  --dsw-specific-input-major: #FFFFFF;
+  --dsw-specific-menu: #FFFFFF;
+  --dsw-specific-selector: #F0F1F4;
+  --dsw-alias-markdown-code-block: #FFFFFF;
+  --dsw-alias-markdown-code-block-banner: #F0F1F4;
+  --dsw-alias-markdown-inline-code: rgba(4, 4, 6, 0.05);
+  --dsw-alias-border-l1: #E1E5F0;
+  --dsw-alias-border-l2: #D5DAE8;
+  --dsw-alias-border-l3: #C5CCDE;
+  --dsw-alias-label-primary: #131416;
+  --dsw-alias-label-primary-bluish: #131416;
+  --dsw-alias-label-secondary: #646871;
+  --dsw-alias-label-tertiary: #848892;
+  --dsw-alias-label-caption: #A7ABB3;
+  --dsw-alias-link: #3E57E0;
+  --dsw-focus-ring-color: rgba(20, 20, 19, 0.42);
+}
+html[data-cx-ext-claude-style-preset-deepseek] body[data-ds-dark-theme],
+html[data-cx-ext-claude-style-preset-deepseek] body.ds-dark-theme {
+  --dsw-alias-brand-primary: #4D6BFE;
+  --dsw-alias-brand-text: #FBFBFB;
+  --dsw-alias-state-business-primary: #4D6BFE;
+  --dsw-alias-state-business-tertiary: #252F4C;
+  --dsw-alias-button-primary-fill: #4D6BFE;
+  --dsw-alias-button-primary-hover: #6A84FF;
+  --dsw-alias-button-info-fill: #4D6BFE;
+  --dsw-alias-button-info-hover: #6A84FF;
+  --dsw-alias-label-primary-foreground: #FBFBFB;
+  --dsw-alias-interactive-bg-active: rgba(77, 107, 254, 0.30);
+  --dsw-alias-interactive-bg-hover: rgba(251, 255, 255, 0.08);
+  --dsw-alias-interactive-bg-hover-solid: #2B2F37;
+  --dsw-alias-bg-base: #13161D;
+  --dsw-alias-bg-layer-1: #1B1E26;
+  --dsw-alias-bg-layer-2: #22252D;
+  --dsw-alias-bg-layer-3: #2B2F37;
+  --dsw-alias-bg-overlay: #22252D;
+  --dsw-alias-bg-module-platform: #13161D;
+  --dsw-alias-button-elevated-fill: #22252D;
+  --dsw-alias-button-floating-fill: #22252D;
+  --dsw-alias-button-floating-hover: #2B2F37;
+  --dsw-alias-settings-card-fill: #1B1E26;
+  --dsw-alias-settings-card-stroke: #23262E;
+  --dsw-specific-sidebar-fill: #13161D;
+  --dsw-specific-sidebar-nav-item-active: #2B2F37;
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(77, 107, 254, 0.30);
+  --dsw-specific-sidebar-nav-item-hover: rgba(251, 255, 255, 0.08);
+  --dsw-specific-bubble: #262B36;
+  --dsw-specific-bubble-highlight: #252F4C;
+  --dsw-specific-input-major: #1B1E26;
+  --dsw-specific-menu: #22252D;
+  --dsw-specific-selector: #2B2F37;
+  --dsw-alias-markdown-code-block: #1B1E26;
+  --dsw-alias-markdown-code-block-banner: #22252D;
+  --dsw-alias-markdown-inline-code: rgba(251, 255, 255, 0.05);
+  --dsw-alias-border-l1: #23262E;
+  --dsw-alias-border-l2: #2C3038;
+  --dsw-alias-border-l3: #3A3D46;
+  --dsw-alias-label-primary: #F4F9FF;
+  --dsw-alias-label-primary-bluish: #F4F9FF;
+  --dsw-alias-label-secondary: #ACB5C0;
+  --dsw-alias-label-tertiary: #88929F;
+  --dsw-alias-label-caption: #656E79;
+  --dsw-alias-link: #7594FD;
+  --dsw-focus-ring-color: rgba(250, 249, 245, 0.58);
+}
+
+html[data-cx-ext-claude-style-preset-parchment] body {
+  --dsw-alias-brand-primary: #B5673A;
+  --dsw-alias-brand-text: #FFFFFF;
+  --dsw-alias-state-business-primary: #B5673A;
+  --dsw-alias-state-business-tertiary: #F4DFD4;
+  --dsw-alias-button-primary-fill: #B5673A;
+  --dsw-alias-button-primary-hover: #A15425;
+  --dsw-alias-button-info-fill: #B5673A;
+  --dsw-alias-button-info-hover: #A15425;
+  --dsw-alias-label-primary-foreground: #FFFFFF;
+  --dsw-alias-interactive-bg-active: rgba(208, 121, 68, 0.26);
+  --dsw-alias-interactive-bg-hover: rgba(3, 1, 0, 0.08);
+  --dsw-alias-interactive-bg-hover-solid: #ECE6D8;
+  --dsw-alias-bg-base: #F7F1E3;
+  --dsw-alias-bg-layer-1: #F7F1E3;
+  --dsw-alias-bg-layer-2: #F5F5F5;
+  --dsw-alias-bg-layer-3: #F8F2E4;
+  --dsw-alias-bg-overlay: #F5F5F5;
+  --dsw-alias-bg-module-platform: #F7F1E3;
+  --dsw-alias-button-elevated-fill: #F5F5F5;
+  --dsw-alias-button-floating-fill: #F5F5F5;
+  --dsw-alias-button-floating-hover: #F8F2E4;
+  --dsw-alias-settings-card-fill: #F5F5F5;
+  --dsw-alias-settings-card-stroke: #E1DBCD;
+  --dsw-specific-sidebar-fill: #F7F0E1;
+  --dsw-specific-sidebar-nav-item-active: #ECE6D8;
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(208, 121, 68, 0.26);
+  --dsw-specific-sidebar-nav-item-hover: rgba(3, 1, 0, 0.08);
+  --dsw-specific-bubble: #EBE5D5;
+  --dsw-specific-bubble-highlight: #F4DFD4;
+  --dsw-specific-input-major: #F5F5F5;
+  --dsw-specific-menu: #F5F5F5;
+  --dsw-specific-selector: #ECE6D8;
+  --dsw-alias-markdown-code-block: #F5F5F5;
+  --dsw-alias-markdown-code-block-banner: #ECE6D8;
+  --dsw-alias-markdown-inline-code: rgba(3, 1, 0, 0.05);
+  --dsw-alias-border-l1: #E1DBCD;
+  --dsw-alias-border-l2: #D7D1C3;
+  --dsw-alias-border-l3: #C8C2B5;
+  --dsw-alias-label-primary: #100C04;
+  --dsw-alias-label-primary-bluish: #100C04;
+  --dsw-alias-label-secondary: #665E4C;
+  --dsw-alias-label-tertiary: #867D6A;
+  --dsw-alias-label-caption: #A7A08E;
+  --dsw-alias-link: #9C542A;
+  --dsw-focus-ring-color: rgba(20, 20, 19, 0.42);
+}
+html[data-cx-ext-claude-style-preset-parchment] body[data-ds-dark-theme],
+html[data-cx-ext-claude-style-preset-parchment] body.ds-dark-theme {
+  --dsw-alias-brand-primary: #B5673A;
+  --dsw-alias-brand-text: #FBFBFB;
+  --dsw-alias-state-business-primary: #B5673A;
+  --dsw-alias-state-business-tertiary: #462716;
+  --dsw-alias-button-primary-fill: #B5673A;
+  --dsw-alias-button-primary-hover: #C78055;
+  --dsw-alias-button-info-fill: #B5673A;
+  --dsw-alias-button-info-hover: #C78055;
+  --dsw-alias-label-primary-foreground: #FBFBFB;
+  --dsw-alias-interactive-bg-active: rgba(181, 103, 58, 0.30);
+  --dsw-alias-interactive-bg-hover: rgba(255, 255, 250, 0.08);
+  --dsw-alias-interactive-bg-hover-solid: #36332F;
+  --dsw-alias-bg-base: #1D1A16;
+  --dsw-alias-bg-layer-1: #26221E;
+  --dsw-alias-bg-layer-2: #2D2925;
+  --dsw-alias-bg-layer-3: #36332F;
+  --dsw-alias-bg-overlay: #2D2925;
+  --dsw-alias-bg-module-platform: #1D1A16;
+  --dsw-alias-button-elevated-fill: #2D2925;
+  --dsw-alias-button-floating-fill: #2D2925;
+  --dsw-alias-button-floating-hover: #36332F;
+  --dsw-alias-settings-card-fill: #26221E;
+  --dsw-alias-settings-card-stroke: rgba(255, 255, 250, 0.09);
+  --dsw-specific-sidebar-fill: #1D1A16;
+  --dsw-specific-sidebar-nav-item-active: #36332F;
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(181, 103, 58, 0.30);
+  --dsw-specific-sidebar-nav-item-hover: rgba(255, 255, 250, 0.08);
+  --dsw-specific-bubble: rgba(255, 255, 250, 0.06);
+  --dsw-specific-bubble-highlight: #462716;
+  --dsw-specific-input-major: #26221E;
+  --dsw-specific-menu: #2D2925;
+  --dsw-specific-selector: #36332F;
+  --dsw-alias-markdown-code-block: #26221E;
+  --dsw-alias-markdown-code-block-banner: #2D2925;
+  --dsw-alias-markdown-inline-code: rgba(255, 255, 250, 0.05);
+  --dsw-alias-border-l1: rgba(255, 255, 250, 0.09);
+  --dsw-alias-border-l2: rgba(255, 255, 250, 0.18);
+  --dsw-alias-border-l3: rgba(255, 255, 250, 0.30);
+  --dsw-alias-label-primary: #FFFEF9;
+  --dsw-alias-label-primary-bluish: #FFFEF9;
+  --dsw-alias-label-secondary: #BCBAAE;
+  --dsw-alias-label-tertiary: #99978A;
+  --dsw-alias-label-caption: #747267;
+  --dsw-alias-link: #C78D6E;
+  --dsw-focus-ring-color: rgba(250, 249, 245, 0.58);
+}
+
+html[data-cx-ext-claude-style-preset-forest] body {
+  --dsw-alias-brand-primary: #3F8F6F;
+  --dsw-alias-brand-text: #FFFFFF;
+  --dsw-alias-state-business-primary: #3F8F6F;
+  --dsw-alias-state-business-tertiary: #D4EADF;
+  --dsw-alias-button-primary-fill: #3F8F6F;
+  --dsw-alias-button-primary-hover: #287C5D;
+  --dsw-alias-button-info-fill: #3F8F6F;
+  --dsw-alias-button-info-hover: #287C5D;
+  --dsw-alias-label-primary-foreground: #FFFFFF;
+  --dsw-alias-interactive-bg-active: rgba(74, 166, 131, 0.26);
+  --dsw-alias-interactive-bg-hover: rgba(3, 4, 3, 0.08);
+  --dsw-alias-interactive-bg-hover-solid: #ECF0EC;
+  --dsw-alias-bg-base: #F7FBF7;
+  --dsw-alias-bg-layer-1: #F7FBF7;
+  --dsw-alias-bg-layer-2: #FDFDFD;
+  --dsw-alias-bg-layer-3: #F8FCF8;
+  --dsw-alias-bg-overlay: #FDFDFD;
+  --dsw-alias-bg-module-platform: #F7FBF7;
+  --dsw-alias-button-elevated-fill: #FDFDFD;
+  --dsw-alias-button-floating-fill: #FDFDFD;
+  --dsw-alias-button-floating-hover: #F8FCF8;
+  --dsw-alias-settings-card-fill: #FDFDFD;
+  --dsw-alias-settings-card-stroke: #DDE5DD;
+  --dsw-specific-sidebar-fill: #F6FBF6;
+  --dsw-specific-sidebar-nav-item-active: #ECF0EC;
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(74, 166, 131, 0.26);
+  --dsw-specific-sidebar-nav-item-hover: rgba(3, 4, 3, 0.08);
+  --dsw-specific-bubble: #EAEFEA;
+  --dsw-specific-bubble-highlight: #D4EADF;
+  --dsw-specific-input-major: #FDFDFD;
+  --dsw-specific-menu: #FDFDFD;
+  --dsw-specific-selector: #ECF0EC;
+  --dsw-alias-markdown-code-block: #FDFDFD;
+  --dsw-alias-markdown-code-block-banner: #ECF0EC;
+  --dsw-alias-markdown-inline-code: rgba(3, 4, 3, 0.05);
+  --dsw-alias-border-l1: #DDE5DD;
+  --dsw-alias-border-l2: #CFD9CF;
+  --dsw-alias-border-l3: #BFCBC0;
+  --dsw-alias-label-primary: #101310;
+  --dsw-alias-label-primary-bluish: #101310;
+  --dsw-alias-label-secondary: #606960;
+  --dsw-alias-label-tertiary: #7F897F;
+  --dsw-alias-label-caption: #A3ABA3;
+  --dsw-alias-link: #2D795C;
+  --dsw-focus-ring-color: rgba(20, 20, 19, 0.42);
+}
+html[data-cx-ext-claude-style-preset-forest] body[data-ds-dark-theme],
+html[data-cx-ext-claude-style-preset-forest] body.ds-dark-theme {
+  --dsw-alias-brand-primary: #3F8F6F;
+  --dsw-alias-brand-text: #FBFBFB;
+  --dsw-alias-state-business-primary: #3F8F6F;
+  --dsw-alias-state-business-tertiary: #0F3929;
+  --dsw-alias-button-primary-fill: #3F8F6F;
+  --dsw-alias-button-primary-hover: #5BA487;
+  --dsw-alias-button-info-fill: #3F8F6F;
+  --dsw-alias-button-info-hover: #5BA487;
+  --dsw-alias-label-primary-foreground: #FBFBFB;
+  --dsw-alias-interactive-bg-active: rgba(63, 143, 111, 0.30);
+  --dsw-alias-interactive-bg-hover: rgba(249, 255, 252, 0.08);
+  --dsw-alias-interactive-bg-hover-solid: #2E3330;
+  --dsw-alias-bg-base: #151A17;
+  --dsw-alias-bg-layer-1: #1D221F;
+  --dsw-alias-bg-layer-2: #242926;
+  --dsw-alias-bg-layer-3: #2E3330;
+  --dsw-alias-bg-overlay: #242926;
+  --dsw-alias-bg-module-platform: #151A17;
+  --dsw-alias-button-elevated-fill: #242926;
+  --dsw-alias-button-floating-fill: #242926;
+  --dsw-alias-button-floating-hover: #2E3330;
+  --dsw-alias-settings-card-fill: #1D221F;
+  --dsw-alias-settings-card-stroke: #252A27;
+  --dsw-specific-sidebar-fill: #151A17;
+  --dsw-specific-sidebar-nav-item-active: #2E3330;
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(63, 143, 111, 0.30);
+  --dsw-specific-sidebar-nav-item-hover: rgba(249, 255, 252, 0.08);
+  --dsw-specific-bubble: #27302B;
+  --dsw-specific-bubble-highlight: #0F3929;
+  --dsw-specific-input-major: #1D221F;
+  --dsw-specific-menu: #242926;
+  --dsw-specific-selector: #2E3330;
+  --dsw-alias-markdown-code-block: #1D221F;
+  --dsw-alias-markdown-code-block-banner: #242926;
+  --dsw-alias-markdown-inline-code: rgba(249, 255, 252, 0.05);
+  --dsw-alias-border-l1: #252A27;
+  --dsw-alias-border-l2: #2F3431;
+  --dsw-alias-border-l3: #3C423E;
+  --dsw-alias-label-primary: #F7FFFA;
+  --dsw-alias-label-primary-bluish: #F7FFFA;
+  --dsw-alias-label-secondary: #AEBCB4;
+  --dsw-alias-label-tertiary: #8A9A90;
+  --dsw-alias-label-caption: #67756C;
+  --dsw-alias-link: #74A991;
+  --dsw-focus-ring-color: rgba(250, 249, 245, 0.58);
+}
+
+html[data-cx-ext-claude-style-preset-dusk] body {
+  --dsw-alias-brand-primary: #8A6AE6;
+  --dsw-alias-brand-text: #FFFFFF;
+  --dsw-alias-state-business-primary: #8A6AE6;
+  --dsw-alias-state-business-tertiary: #E4E1F6;
+  --dsw-alias-button-primary-fill: #8A6AE6;
+  --dsw-alias-button-primary-hover: #7856D1;
+  --dsw-alias-button-info-fill: #8A6AE6;
+  --dsw-alias-button-info-hover: #7856D1;
+  --dsw-alias-label-primary-foreground: #FFFFFF;
+  --dsw-alias-interactive-bg-active: rgba(161, 123, 255, 0.26);
+  --dsw-alias-interactive-bg-hover: rgba(3, 3, 6, 0.08);
+  --dsw-alias-interactive-bg-hover-solid: #EFEDF4;
+  --dsw-alias-bg-base: #FAF8FF;
+  --dsw-alias-bg-layer-1: #FAF8FF;
+  --dsw-alias-bg-layer-2: #FDFDFD;
+  --dsw-alias-bg-layer-3: #FBF9FF;
+  --dsw-alias-bg-overlay: #FDFDFD;
+  --dsw-alias-bg-module-platform: #FAF8FF;
+  --dsw-alias-button-elevated-fill: #FDFDFD;
+  --dsw-alias-button-floating-fill: #FDFDFD;
+  --dsw-alias-button-floating-hover: #FBF9FF;
+  --dsw-alias-settings-card-fill: #FDFDFD;
+  --dsw-alias-settings-card-stroke: #E3DFF0;
+  --dsw-specific-sidebar-fill: #FAF7FF;
+  --dsw-specific-sidebar-nav-item-active: #EFEDF4;
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(161, 123, 255, 0.26);
+  --dsw-specific-sidebar-nav-item-hover: rgba(3, 3, 6, 0.08);
+  --dsw-specific-bubble: #EEEBF4;
+  --dsw-specific-bubble-highlight: #E4E1F6;
+  --dsw-specific-input-major: #FDFDFD;
+  --dsw-specific-menu: #FDFDFD;
+  --dsw-specific-selector: #EFEDF4;
+  --dsw-alias-markdown-code-block: #FDFDFD;
+  --dsw-alias-markdown-code-block-banner: #EFEDF4;
+  --dsw-alias-markdown-inline-code: rgba(3, 3, 6, 0.05);
+  --dsw-alias-border-l1: #E3DFF0;
+  --dsw-alias-border-l2: #D6D1E6;
+  --dsw-alias-border-l3: #C7C0DA;
+  --dsw-alias-label-primary: #121116;
+  --dsw-alias-label-primary-bluish: #121116;
+  --dsw-alias-label-secondary: #666370;
+  --dsw-alias-label-tertiary: #868391;
+  --dsw-alias-label-caption: #A8A6B2;
+  --dsw-alias-link: #7657CA;
+  --dsw-focus-ring-color: rgba(20, 20, 19, 0.42);
+}
+html[data-cx-ext-claude-style-preset-dusk] body[data-ds-dark-theme],
+html[data-cx-ext-claude-style-preset-dusk] body.ds-dark-theme {
+  --dsw-alias-brand-primary: #8A6AE6;
+  --dsw-alias-brand-text: #FBFBFB;
+  --dsw-alias-state-business-primary: #8A6AE6;
+  --dsw-alias-state-business-tertiary: #312B4A;
+  --dsw-alias-button-primary-fill: #8A6AE6;
+  --dsw-alias-button-primary-hover: #A183F4;
+  --dsw-alias-button-info-fill: #8A6AE6;
+  --dsw-alias-button-info-hover: #A183F4;
+  --dsw-alias-label-primary-foreground: #FBFBFB;
+  --dsw-alias-interactive-bg-active: rgba(138, 106, 230, 0.30);
+  --dsw-alias-interactive-bg-hover: rgba(255, 254, 255, 0.08);
+  --dsw-alias-interactive-bg-hover-solid: #312F39;
+  --dsw-alias-bg-base: #18161F;
+  --dsw-alias-bg-layer-1: #201E28;
+  --dsw-alias-bg-layer-2: #27252F;
+  --dsw-alias-bg-layer-3: #312F39;
+  --dsw-alias-bg-overlay: #27252F;
+  --dsw-alias-bg-module-platform: #18161F;
+  --dsw-alias-button-elevated-fill: #27252F;
+  --dsw-alias-button-floating-fill: #27252F;
+  --dsw-alias-button-floating-hover: #312F39;
+  --dsw-alias-settings-card-fill: #201E28;
+  --dsw-alias-settings-card-stroke: #282630;
+  --dsw-specific-sidebar-fill: #18161F;
+  --dsw-specific-sidebar-nav-item-active: #312F39;
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(138, 106, 230, 0.30);
+  --dsw-specific-sidebar-nav-item-hover: rgba(255, 254, 255, 0.08);
+  --dsw-specific-bubble: #2D2A37;
+  --dsw-specific-bubble-highlight: #312B4A;
+  --dsw-specific-input-major: #201E28;
+  --dsw-specific-menu: #27252F;
+  --dsw-specific-selector: #312F39;
+  --dsw-alias-markdown-code-block: #201E28;
+  --dsw-alias-markdown-code-block-banner: #27252F;
+  --dsw-alias-markdown-inline-code: rgba(255, 254, 255, 0.05);
+  --dsw-alias-border-l1: #282630;
+  --dsw-alias-border-l2: #32303A;
+  --dsw-alias-border-l3: #403D48;
+  --dsw-alias-label-primary: #FCF9FF;
+  --dsw-alias-label-primary-bluish: #FCF9FF;
+  --dsw-alias-label-secondary: #B9B3BF;
+  --dsw-alias-label-tertiary: #97909D;
+  --dsw-alias-label-caption: #726C77;
+  --dsw-alias-link: #A593ED;
+  --dsw-focus-ring-color: rgba(250, 249, 245, 0.58);
+}
+
+html[data-cx-ext-claude-style-preset-rose] body {
+  --dsw-alias-brand-primary: #D4577C;
+  --dsw-alias-brand-text: #FFFFFF;
+  --dsw-alias-state-business-primary: #D4577C;
+  --dsw-alias-state-business-tertiary: #F5DDE1;
+  --dsw-alias-button-primary-fill: #D4577C;
+  --dsw-alias-button-primary-hover: #BF426A;
+  --dsw-alias-button-info-fill: #D4577C;
+  --dsw-alias-button-info-hover: #BF426A;
+  --dsw-alias-label-primary-foreground: #FFFFFF;
+  --dsw-alias-interactive-bg-active: rgba(243, 101, 141, 0.26);
+  --dsw-alias-interactive-bg-hover: rgba(4, 1, 2, 0.08);
+  --dsw-alias-interactive-bg-hover-solid: #F2E6E7;
+  --dsw-alias-bg-base: #FDF1F2;
+  --dsw-alias-bg-layer-1: #FDF1F2;
+  --dsw-alias-bg-layer-2: #F8F8F8;
+  --dsw-alias-bg-layer-3: #FEF2F3;
+  --dsw-alias-bg-overlay: #F8F8F8;
+  --dsw-alias-bg-module-platform: #FDF1F2;
+  --dsw-alias-button-elevated-fill: #F8F8F8;
+  --dsw-alias-button-floating-fill: #F8F8F8;
+  --dsw-alias-button-floating-hover: #FEF2F3;
+  --dsw-alias-settings-card-fill: #F8F8F8;
+  --dsw-alias-settings-card-stroke: #E7DBDC;
+  --dsw-specific-sidebar-fill: #FEF0F1;
+  --dsw-specific-sidebar-nav-item-active: #F2E6E7;
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(243, 101, 141, 0.26);
+  --dsw-specific-sidebar-nav-item-hover: rgba(4, 1, 2, 0.08);
+  --dsw-specific-bubble: #F2E4E5;
+  --dsw-specific-bubble-highlight: #F5DDE1;
+  --dsw-specific-input-major: #F8F8F8;
+  --dsw-specific-menu: #F8F8F8;
+  --dsw-specific-selector: #F2E6E7;
+  --dsw-alias-markdown-code-block: #F8F8F8;
+  --dsw-alias-markdown-code-block-banner: #F2E6E7;
+  --dsw-alias-markdown-inline-code: rgba(4, 1, 2, 0.05);
+  --dsw-alias-border-l1: #E7DBDC;
+  --dsw-alias-border-l2: #DCD1D2;
+  --dsw-alias-border-l3: #CEC2C3;
+  --dsw-alias-label-primary: #140C0D;
+  --dsw-alias-label-primary-bluish: #140C0D;
+  --dsw-alias-label-secondary: #6E5C5E;
+  --dsw-alias-label-tertiary: #8F7B7D;
+  --dsw-alias-label-caption: #B09EA0;
+  --dsw-alias-link: #B94569;
+  --dsw-focus-ring-color: rgba(20, 20, 19, 0.42);
+}
+html[data-cx-ext-claude-style-preset-rose] body[data-ds-dark-theme],
+html[data-cx-ext-claude-style-preset-rose] body.ds-dark-theme {
+  --dsw-alias-brand-primary: #D4577C;
+  --dsw-alias-brand-text: #FBFBFB;
+  --dsw-alias-state-business-primary: #D4577C;
+  --dsw-alias-state-business-tertiary: #47242D;
+  --dsw-alias-button-primary-fill: #D4577C;
+  --dsw-alias-button-primary-hover: #E8738F;
+  --dsw-alias-button-info-fill: #D4577C;
+  --dsw-alias-button-info-hover: #E8738F;
+  --dsw-alias-label-primary-foreground: #FBFBFB;
+  --dsw-alias-interactive-bg-active: rgba(212, 87, 124, 0.30);
+  --dsw-alias-interactive-bg-hover: rgba(255, 253, 255, 0.08);
+  --dsw-alias-interactive-bg-hover-solid: #372F31;
+  --dsw-alias-bg-base: #1D1618;
+  --dsw-alias-bg-layer-1: #261E20;
+  --dsw-alias-bg-layer-2: #2D2527;
+  --dsw-alias-bg-layer-3: #372F31;
+  --dsw-alias-bg-overlay: #2D2527;
+  --dsw-alias-bg-module-platform: #1D1618;
+  --dsw-alias-button-elevated-fill: #2D2527;
+  --dsw-alias-button-floating-fill: #2D2527;
+  --dsw-alias-button-floating-hover: #372F31;
+  --dsw-alias-settings-card-fill: #261E20;
+  --dsw-alias-settings-card-stroke: rgba(255, 253, 255, 0.09);
+  --dsw-specific-sidebar-fill: #1D1618;
+  --dsw-specific-sidebar-nav-item-active: #372F31;
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(212, 87, 124, 0.30);
+  --dsw-specific-sidebar-nav-item-hover: rgba(255, 253, 255, 0.08);
+  --dsw-specific-bubble: rgba(255, 253, 255, 0.06);
+  --dsw-specific-bubble-highlight: #47242D;
+  --dsw-specific-input-major: #261E20;
+  --dsw-specific-menu: #2D2527;
+  --dsw-specific-selector: #372F31;
+  --dsw-alias-markdown-code-block: #261E20;
+  --dsw-alias-markdown-code-block-banner: #2D2527;
+  --dsw-alias-markdown-inline-code: rgba(255, 253, 255, 0.05);
+  --dsw-alias-border-l1: rgba(255, 253, 255, 0.09);
+  --dsw-alias-border-l2: rgba(255, 253, 255, 0.18);
+  --dsw-alias-border-l3: rgba(255, 253, 255, 0.30);
+  --dsw-alias-label-primary: #FFF9FC;
+  --dsw-alias-label-primary-bluish: #FFF9FC;
+  --dsw-alias-label-secondary: #BFB3B9;
+  --dsw-alias-label-tertiary: #9D8F96;
+  --dsw-alias-label-caption: #776B72;
+  --dsw-alias-link: #E3879E;
+  --dsw-focus-ring-color: rgba(250, 249, 245, 0.58);
+}
+
+/* Editorial canvas, sidebar & composer polish */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"],
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) aside[data-cx-region="sidebar"] {
+  background-color: var(--dsw-specific-sidebar-fill) !important;
+  border-inline-end: 0.5px solid var(--dsw-alias-border-l1) !important;
+  transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease;
+}
+
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-cx-region="sidebar"] [role="treeitem"],
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-cx-region="sidebar"] button {
+  transition: background-color 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-cx-region="sidebar"] [role="treeitem"]:hover {
+  transform: translateX(2px);
+}
+
+/* Editorial typography modes (bundled Inter / Noto Serif / JetBrains Mono + system fallbacks) */
+html[data-cx-ext-claude-style-type-editorial] body {
+  font-family: "ClaudeStyle Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+html[data-cx-ext-claude-style-type-editorial] [data-conversation-content] h1,
+html[data-cx-ext-claude-style-type-editorial] [data-conversation-content] h2,
+html[data-cx-ext-claude-style-type-editorial] [data-conversation-content] h3,
+html[data-cx-ext-claude-style-type-editorial] [data-chat-flow] h1,
+html[data-cx-ext-claude-style-type-editorial] [data-chat-flow] h2,
+html[data-cx-ext-claude-style-type-editorial] [data-chat-flow] h3 {
+  font-family: "ClaudeStyle Serif", "New York", "Iowan Old Style", Georgia, "Songti SC", "Noto Serif SC", serif;
+  letter-spacing: -0.015em;
+}
+html[data-cx-ext-claude-style-type-serif] [data-conversation-content],
+html[data-cx-ext-claude-style-type-serif] [data-chat-flow],
+html[data-cx-ext-claude-style-type-serif] [data-composer-input] {
+  font-family: "ClaudeStyle Serif", "New York", "Iowan Old Style", Georgia, "Songti SC", "Noto Serif SC", serif;
+}
+html[data-cx-ext-claude-style-type-mono] [data-conversation-content],
+html[data-cx-ext-claude-style-type-mono] [data-chat-flow] {
+  font-family: "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
+  font-size: 0.94em;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-type-system]) pre,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-type-system]) code {
+  font-family: "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
+}
+
+/* Turn entrance & busy halo */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-motion]) [data-chat-turn][data-chat-flow-kind] {
+  animation: cs-web-turn-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-motion]) [data-chat-running="true"],
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-motion]) .dsh-turn-mark-busy {
+  animation: cs-web-busy-glow 2s ease-in-out infinite;
+  border-radius: 14px;
+}
+
+/* Composer card tactile shadow */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] {
+  border-radius: 18px !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.07);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.26s ease;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card]:focus-within {
+  transform: translateY(-1px);
+  box-shadow:
+    0 12px 34px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 18%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 32%, transparent);
+}
+
+/* Thin rounded scrollbars */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) * {
+  scrollbar-width: thin;
+}
+
+/* Sidebar compact density */
+html[data-cx-ext-claude-style-density-compact] [data-cx-region="sidebar"] [role="treeitem"] {
+  padding-top: 3px !important;
+  padding-bottom: 3px !important;
+  min-height: 28px !important;
+  font-size: 0.92em;
+}

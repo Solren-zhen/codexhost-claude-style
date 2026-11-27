@@ -1,0 +1,799 @@
+// Shared live companion engine for Desktop (`desktop`) and Web (`web`).
+// Fixes dark-theme attribute detection, user-turn outline filtering, scroll diffing,
+// keyboard turn jumping (Alt+ArrowUp / Alt+ArrowDown), and clean AbortSignal teardown.
+
+import {
+  DEFAULT_SETTINGS,
+  MASCOTS,
+  PRESETS,
+  buildDynamicHostCss,
+  loadBundledFontsCss,
+  normalizeSettings,
+  pickText,
+  resolvePalette,
+} from "./presets.mjs";
+import { PET_CSS, createAnimatedPet } from "./pet.mjs";
+import { playCue } from "./sound.mjs";
+
+export const OVERLAY_CSS = `
+${PET_CSS}
+
+.cs-overlay-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@keyframes cs-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) translateX(8px) scale(0.96);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.cs-pet-perch {
+  position: fixed;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+  transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+.cs-pet-perch[data-hidden="true"] {
+  opacity: 0;
+  transform: translateY(6px) scale(0.94);
+  pointer-events: none !important;
+}
+.cs-pet-perch[data-state="thinking"] .cs-pet-btn,
+.cs-pet-perch[data-state="conducting"] .cs-pet-btn {
+  filter:
+    drop-shadow(0 4px 12px color-mix(in srgb, var(--cs-ov-accent, #D97757) 42%, transparent))
+    drop-shadow(0 2px 6px rgba(0, 0, 0, 0.14));
+}
+.cs-pet-perch .cs-pet-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--cs-ov-surface, rgba(255, 255, 255, 0.92));
+  border: 1px solid var(--cs-ov-border, rgba(0, 0, 0, 0.12));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  color: var(--cs-ov-ink, #161616);
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: auto;
+  margin-bottom: 6px;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+.cs-pet-perch .cs-pet-actions:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+}
+.cs-pet-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.cs-pet-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--cs-ov-accent, #D97757);
+}
+.cs-pet-perch[data-state="thinking"] .cs-pet-dot,
+.cs-pet-perch[data-state="conducting"] .cs-pet-dot {
+  animation: cs-pulse-dot 1s ease-in-out infinite;
+}
+@keyframes cs-pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.35); }
+}
+.cs-pet-mini-btn {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.cs-pet-mini-btn:hover {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.14);
+}
+
+/* Message Navigator Rail */
+.cs-nav-rail {
+  position: fixed;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  pointer-events: none;
+  z-index: 1;
+}
+.cs-nav-ticks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  padding: 8px 5px;
+  border-radius: 999px;
+  background: var(--cs-ov-surface, rgba(255, 255, 255, 0.78));
+  border: 1px solid var(--cs-ov-border, rgba(0, 0, 0, 0.1));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.cs-nav-tick {
+  width: 12px;
+  height: 3px;
+  border-radius: 999px;
+  border: 0;
+  padding: 0;
+  background: var(--cs-ov-muted, #8c887e);
+  opacity: 0.45;
+  cursor: pointer;
+  transition: width 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
+}
+.cs-nav-tick:hover,
+.cs-nav-tick[data-active="true"] {
+  width: 20px;
+  opacity: 1;
+  background: var(--cs-ov-accent, #D97757);
+}
+.cs-nav-drawer {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 254px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--cs-ov-surface, rgba(255, 255, 255, 0.96));
+  border: 1px solid var(--cs-ov-border, rgba(0, 0, 0, 0.14));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  color: var(--cs-ov-ink, #161616);
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: auto;
+}
+.cs-nav-rail:hover .cs-nav-drawer,
+.cs-nav-rail:focus-within .cs-nav-drawer,
+.cs-nav-rail[data-pinned="true"] .cs-nav-drawer {
+  display: flex;
+  animation: cs-drawer-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.cs-nav-drawer-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.72;
+}
+.cs-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.cs-nav-item:hover {
+  background: rgba(128, 128, 128, 0.12);
+}
+.cs-nav-item[data-active="true"] {
+  background: color-mix(in srgb, var(--cs-ov-accent, #D97757) 14%, transparent);
+  font-weight: 600;
+}
+.cs-nav-num {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.65;
+  min-width: 18px;
+}
+.cs-nav-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-welcome-ribbon {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cs-ov-ink, #161616);
+  background: var(--cs-ov-surface, rgba(255, 255, 255, 0.88));
+  border: 1px solid var(--cs-ov-border, rgba(0, 0, 0, 0.1));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  pointer-events: none;
+  z-index: 1;
+}
+`;
+
+const QUIPS = [
+  { en: "Keep shipping!", "zh-CN": "继续稳步推进！" },
+  { en: "Looking clean~", "zh-CN": "这版质感很耐看~" },
+  { en: "Editorial calm", "zh-CN": "平静、清晰、有序" },
+  { en: "One prompt at a time", "zh-CN": "一次一个好想法" },
+];
+
+export function formatDuration(ms) {
+  const sec = Math.max(0, ms / 1000);
+  if (sec < 60) return `${sec.toFixed(sec < 10 ? 1 : 0)}s`;
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+export function isWebDarkDocument(doc) {
+  const body = doc?.body;
+  if (!body) return false;
+  if (body.hasAttribute("data-ds-dark-theme")) {
+    return body.getAttribute("data-ds-dark-theme") !== "false";
+  }
+  return Boolean(body.classList?.contains("ds-dark-theme"));
+}
+
+export function collectConversationTurns(doc, hostType) {
+  const nodes = hostType === "desktop"
+    ? [...doc.querySelectorAll('[data-message-author-role="user"]')]
+    : [...doc.querySelectorAll('[data-chat-turn][data-chat-flow-kind="user"], [data-chat-turn][data-chat-flow-kind="steering"]')];
+
+  const out = [];
+  for (const node of nodes) {
+    if (typeof node.closest === "function" && node.closest("[hidden]")) continue;
+    const text = (node.textContent || "").replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    out.push({ el: node, preview: text.slice(0, 72) });
+  }
+  return out;
+}
+
+export function startHostCompanion(config) {
+  const {
+    hostType,
+    api,
+    mountStyleNode,
+    mountOverlayNode,
+    markPrefix = "",
+    detectState,
+    resolveAssetUrl: customResolveAssetUrl,
+  } = config;
+
+  const resolveAssetUrl =
+    typeof customResolveAssetUrl === "function"
+      ? customResolveAssetUrl
+      : (typeof api?.assets?.url === "function"
+        ? (rel) => api.assets.url(rel)
+        : (typeof api?.assets?.readDataUrl === "function"
+          ? (rel) => api.assets.readDataUrl(rel)
+          : null));
+
+  let cachedFontsCss = "";
+  if (resolveAssetUrl) {
+    loadBundledFontsCss(resolveAssetUrl)
+      .then((css) => {
+        if (api.signal.aborted || !css) return;
+        cachedFontsCss = css;
+        syncDynamicCss();
+      })
+      .catch(() => {});
+  }
+
+  const doc = document;
+  let settings = normalizeSettings(DEFAULT_SETTINGS);
+  let activeMarks = new Set();
+  let quipIdx = 0;
+  let typingUntil = 0;
+  let lastActivityAt = Date.now();
+  let runningSince = null;
+  let lastRunMs = null;
+  let prevRunning = false;
+  let happyUntil = 0;
+  let lastApprovalNotifyAt = 0;
+  let activeTurnIndex = 0;
+  let cachedTurns = [];
+  let lastTurnsSignature = "";
+  let lastPaletteSignature = "";
+  let rafId = null;
+  let lastLocale = doc.documentElement?.lang || navigator.language || "en";
+
+  const styleEl = doc.createElement("style");
+  styleEl.setAttribute("data-claude-style-dynamic", "true");
+  mountStyleNode(styleEl);
+
+  const overlayRoot = doc.createElement("div");
+  overlayRoot.className = "cs-overlay-layer";
+  mountOverlayNode(overlayRoot);
+
+  const perch = doc.createElement("div");
+  perch.className = "cs-pet-perch";
+  perch.setAttribute("data-hidden", "true");
+
+  const pet = createAnimatedPet({
+    mascot: settings.mascot,
+    mascotStyle: settings.mascotStyle,
+    resolveAssetUrl,
+    state: "idle",
+    locale: lastLocale,
+    chatter: settings.mascotChatter,
+    reduceMotion: settings.reduceMotion,
+    onClick: (_ev, side) => {
+      lastActivityAt = Date.now();
+      const quip = pickText(QUIPS[quipIdx % QUIPS.length], lastLocale);
+      quipIdx += 1;
+      pet.poke(quip, side);
+      playCue(settings.soundCue, "pet");
+    },
+  });
+
+  const actionPill = doc.createElement("div");
+  actionPill.className = "cs-pet-actions";
+  const statSpan = doc.createElement("span");
+  statSpan.className = "cs-pet-stat-pill";
+  const dot = doc.createElement("span");
+  dot.className = "cs-pet-dot";
+  const statText = doc.createElement("span");
+  statSpan.appendChild(dot);
+  statSpan.appendChild(statText);
+
+  const nextMascotBtn = doc.createElement("button");
+  nextMascotBtn.type = "button";
+  nextMascotBtn.className = "cs-pet-mini-btn";
+  nextMascotBtn.textContent = "🐾";
+  nextMascotBtn.title = "Switch mascot / 切换伙伴";
+  nextMascotBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const usable = MASCOTS.filter((m) => m.id !== "off").map((m) => m.id);
+    const idx = usable.indexOf(settings.mascot);
+    const next = usable[(idx + 1) % usable.length];
+    persistPatch({ mascot: next });
+  });
+
+  const nextPresetBtn = doc.createElement("button");
+  nextPresetBtn.type = "button";
+  nextPresetBtn.className = "cs-pet-mini-btn";
+  nextPresetBtn.textContent = "🎨";
+  nextPresetBtn.title = "Switch preset / 切换配色";
+  nextPresetBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const usable = PRESETS.filter((p) => p.id !== "off").map((p) => p.id);
+    const idx = usable.indexOf(settings.themePreset);
+    const next = usable[(idx + 1) % usable.length];
+    persistPatch({ themePreset: next });
+  });
+
+  actionPill.appendChild(statSpan);
+  actionPill.appendChild(nextMascotBtn);
+  actionPill.appendChild(nextPresetBtn);
+
+  perch.appendChild(actionPill);
+  perch.appendChild(pet.el);
+  overlayRoot.appendChild(perch);
+
+  const navRail = doc.createElement("aside");
+  navRail.className = "cs-nav-rail";
+  navRail.style.display = "none";
+  const navTicks = doc.createElement("div");
+  navTicks.className = "cs-nav-ticks";
+  const navDrawer = doc.createElement("div");
+  navDrawer.className = "cs-nav-drawer";
+  navRail.appendChild(navTicks);
+  navRail.appendChild(navDrawer);
+  overlayRoot.appendChild(navRail);
+
+  const welcomeEl = doc.createElement("div");
+  welcomeEl.className = "cs-welcome-ribbon";
+  welcomeEl.style.display = "none";
+  overlayRoot.appendChild(welcomeEl);
+
+  async function persistPatch(patch) {
+    settings = normalizeSettings({ ...settings, ...patch });
+    applyVisuals();
+    try {
+      await api.storage.set(settings);
+    } catch {
+      // Ignore transient host storage errors.
+    }
+  }
+
+  function isDarkScheme() {
+    if (hostType === "web") return isWebDarkDocument(doc);
+    const themeEl = doc.documentElement?.getAttribute("data-theme") || doc.body?.getAttribute("data-theme");
+    if (themeEl === "dark") return true;
+    if (themeEl === "light") return false;
+    return Boolean(window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+  }
+
+  function syncDomMarks() {
+    const target = doc.documentElement;
+    if (!target) return;
+    const desired = new Set([
+      `${markPrefix}active`,
+      `${markPrefix}preset-${settings.themePreset}`,
+      `${markPrefix}type-${settings.typography}`,
+      `${markPrefix}density-${settings.sidebarDensity}`,
+    ]);
+    if (settings.reduceMotion) desired.add(`${markPrefix}reduced-motion`);
+
+    for (const prev of activeMarks) {
+      if (!desired.has(prev)) api.dom.unmark(target, prev);
+    }
+    for (const next of desired) {
+      if (!activeMarks.has(next)) api.dom.mark(target, next);
+    }
+    activeMarks = desired;
+  }
+
+  function syncDynamicCss() {
+    const dynamicCss = buildDynamicHostCss(settings, hostType, cachedFontsCss);
+    styleEl.textContent = `${OVERLAY_CSS}\n${dynamicCss}`;
+  }
+
+  function applyPaletteVars() {
+    const dark = isDarkScheme();
+    const palette = resolvePalette(settings);
+    const scheme = dark ? palette.dark : palette.light;
+    const sig = `${dark ? "d" : "l"}|${palette.accent}|${scheme.text}|${scheme.muted}|${scheme.elevated}|${scheme.border}|${settings.mascot}|${settings.mascotStyle}|${settings.mascotChatter}|${settings.reduceMotion}|${lastLocale}`;
+    if (sig === lastPaletteSignature) return;
+    lastPaletteSignature = sig;
+
+    overlayRoot.style.setProperty("--cs-ov-accent", palette.accent);
+    overlayRoot.style.setProperty("--cs-ov-ink", scheme.text);
+    overlayRoot.style.setProperty("--cs-ov-muted", scheme.muted);
+    overlayRoot.style.setProperty("--cs-ov-surface", dark ? "rgba(33, 33, 33, 0.92)" : "rgba(255, 255, 255, 0.94)");
+    overlayRoot.style.setProperty("--cs-ov-border", scheme.border);
+    pet.update({
+      mascot: settings.mascot,
+      mascotStyle: settings.mascotStyle,
+      chatter: settings.mascotChatter,
+      reduceMotion: settings.reduceMotion,
+      accent: palette.accent,
+      ink: scheme.text,
+      muted: scheme.muted,
+      surface: scheme.elevated,
+      border: scheme.border,
+      locale: lastLocale,
+    });
+  }
+
+  function findVisibleComposer() {
+    const selectors = hostType === "desktop"
+      ? ["[data-codex-composer]", "[data-codex-composer-root]", "[data-composer-body]", "[data-chatgpt-composer]"]
+      : ["[data-composer-card]", "[data-composer-dock]", "[data-composer-input]"];
+    for (const sel of selectors) {
+      const nodes = doc.querySelectorAll(sel);
+      for (const el of nodes) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width >= 180 && rect.height >= 28 && rect.bottom > 0 && rect.top < window.innerHeight) {
+          return { el, rect };
+        }
+      }
+    }
+    return null;
+  }
+
+  function scrollToTurn(index) {
+    if (cachedTurns.length === 0) return;
+    const clamped = Math.max(0, Math.min(cachedTurns.length - 1, index));
+    activeTurnIndex = clamped;
+    updateTurnHighlights();
+    cachedTurns[clamped].el.scrollIntoView({
+      behavior: settings.reduceMotion ? "auto" : "smooth",
+      block: "start",
+    });
+  }
+
+  function updateTurnHighlights() {
+    for (let i = 0; i < navTicks.children.length; i += 1) {
+      const tick = navTicks.children[i];
+      if (i === activeTurnIndex) tick.setAttribute("data-active", "true");
+      else tick.removeAttribute("data-active");
+    }
+    // Offset 1 for drawer header element
+    for (let i = 1; i < navDrawer.children.length; i += 1) {
+      const item = navDrawer.children[i];
+      if (i - 1 === activeTurnIndex) item.setAttribute("data-active", "true");
+      else item.removeAttribute("data-active");
+    }
+  }
+
+  function syncNavigatorRail() {
+    if (!settings.navigatorRail) {
+      navRail.style.display = "none";
+      cachedTurns = [];
+      lastTurnsSignature = "";
+      return;
+    }
+    const turns = collectConversationTurns(doc, hostType);
+    cachedTurns = turns;
+    if (turns.length === 0) {
+      navRail.style.display = "none";
+      lastTurnsSignature = "";
+      return;
+    }
+    navRail.style.display = "flex";
+
+    const midY = window.innerHeight * 0.38;
+    let bestIdx = turns.length - 1;
+    for (let i = 0; i < turns.length; i += 1) {
+      const r = turns[i].el.getBoundingClientRect();
+      if (r.top <= midY && r.bottom >= 0) bestIdx = i;
+    }
+    activeTurnIndex = bestIdx;
+
+    const isZh = lastLocale.toLowerCase().startsWith("zh");
+    const sig = `${isZh ? "zh" : "en"}|${turns.map((t) => t.preview).join("\0")}`;
+    if (sig === lastTurnsSignature) {
+      updateTurnHighlights();
+      return;
+    }
+    lastTurnsSignature = sig;
+
+    navTicks.replaceChildren();
+    navDrawer.replaceChildren();
+
+    const hd = doc.createElement("div");
+    hd.className = "cs-nav-drawer-hd";
+    const hdTitle = doc.createElement("span");
+    hdTitle.textContent = isZh ? `对话大纲 (${turns.length})` : `Outline (${turns.length})`;
+    const bottomBtn = doc.createElement("button");
+    bottomBtn.type = "button";
+    bottomBtn.className = "cs-pet-mini-btn";
+    bottomBtn.textContent = isZh ? "↓ 底部" : "↓ Bottom";
+    bottomBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const target = cachedTurns[cachedTurns.length - 1]?.el;
+      target?.scrollIntoView({ behavior: settings.reduceMotion ? "auto" : "smooth", block: "end" });
+    });
+    hd.appendChild(hdTitle);
+    hd.appendChild(bottomBtn);
+    navDrawer.appendChild(hd);
+
+    turns.forEach((turn, i) => {
+      const tick = doc.createElement("button");
+      tick.type = "button";
+      tick.className = "cs-nav-tick";
+      tick.title = `#${i + 1} ${turn.preview}`;
+      if (i === activeTurnIndex) tick.setAttribute("data-active", "true");
+      tick.addEventListener("click", (e) => {
+        e.stopPropagation();
+        scrollToTurn(i);
+      });
+      navTicks.appendChild(tick);
+
+      const item = doc.createElement("button");
+      item.type = "button";
+      item.className = "cs-nav-item";
+      if (i === activeTurnIndex) item.setAttribute("data-active", "true");
+      const num = doc.createElement("span");
+      num.className = "cs-nav-num";
+      num.textContent = `#${i + 1}`;
+      const txt = doc.createElement("span");
+      txt.className = "cs-nav-text";
+      txt.textContent = turn.preview;
+      item.appendChild(num);
+      item.appendChild(txt);
+      item.addEventListener("click", (e) => {
+        e.stopPropagation();
+        scrollToTurn(i);
+      });
+      navDrawer.appendChild(item);
+    });
+  }
+
+  function updatePetPlacementAndState() {
+    lastLocale = doc.documentElement?.lang || navigator.language || "en";
+    const info = typeof detectState === "function" ? detectState(doc) : { running: false, conducting: false, approval: false, error: false };
+    const now = Date.now();
+
+    if (info.approval && now - lastApprovalNotifyAt > 12000) {
+      lastApprovalNotifyAt = now;
+      playCue(settings.soundCue, "attention");
+    }
+
+    if (info.running && !prevRunning) {
+      runningSince = now;
+      lastActivityAt = now;
+    } else if (!info.running && prevRunning) {
+      if (runningSince !== null) lastRunMs = now - runningSince;
+      runningSince = null;
+      happyUntil = now + 3800;
+      lastActivityAt = now;
+      playCue(settings.soundCue, info.error ? "error" : "complete");
+    }
+    prevRunning = Boolean(info.running);
+
+    let nextState = "idle";
+    if (info.error) nextState = "error";
+    else if (info.approval) nextState = "notification";
+    else if (info.conducting) nextState = "conducting";
+    else if (info.running) nextState = "thinking";
+    else if (now < happyUntil) nextState = "happy";
+    else if (now < typingUntil) nextState = "typing";
+    else if (now - lastActivityAt > 75000) nextState = "sleeping";
+
+    pet.update({ state: nextState, locale: lastLocale });
+    perch.setAttribute("data-state", nextState);
+
+    if (settings.turnStats) {
+      actionPill.style.display = "inline-flex";
+      const turnCount = cachedTurns.length;
+      const elapsedPart = info.running && runningSince !== null
+        ? formatDuration(now - runningSince)
+        : (lastRunMs !== null ? formatDuration(lastRunMs) : "");
+      const parts = [];
+      if (elapsedPart) parts.push(elapsedPart);
+      if (turnCount > 0) parts.push(`${turnCount}T`);
+      statText.textContent = parts.length > 0 ? parts.join(" · ") : "Claude Style";
+    } else {
+      actionPill.style.display = "none";
+    }
+
+    const shouldShowComposerPet = settings.mascot !== "off" && settings.mascotPlacement === "composer";
+    if (!shouldShowComposerPet) {
+      perch.setAttribute("data-hidden", "true");
+    } else {
+      const composer = findVisibleComposer();
+      if (composer) {
+        perch.setAttribute("data-hidden", "false");
+        const r = composer.rect;
+        const perchW = perch.offsetWidth || (settings.turnStats ? 210 : 96);
+        const perchH = perch.offsetHeight || 44;
+        const left = Math.min(Math.max(12, r.right - perchW - 10), window.innerWidth - perchW - 12);
+        const feetLift = pet.el.getAttribute("data-render") === "sprite" ? 4 : 6;
+        const top = Math.max(8, r.top - perchH + feetLift);
+        perch.style.left = `${Math.round(left)}px`;
+        perch.style.top = `${Math.round(top)}px`;
+      } else {
+        perch.setAttribute("data-hidden", "true");
+      }
+    }
+
+    if (settings.welcomeTagline && cachedTurns.length === 0 && findVisibleComposer()) {
+      welcomeEl.textContent = settings.welcomeTagline;
+      welcomeEl.style.display = "block";
+    } else {
+      welcomeEl.style.display = "none";
+    }
+  }
+
+  function applyVisuals() {
+    syncDomMarks();
+    syncDynamicCss();
+    applyPaletteVars();
+    syncNavigatorRail();
+    updatePetPlacementAndState();
+  }
+
+  function scheduleRefresh() {
+    if (rafId !== null || api.signal.aborted) return;
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      if (api.signal.aborted) return;
+      applyPaletteVars();
+      syncNavigatorRail();
+      updatePetPlacementAndState();
+    });
+  }
+
+  const onInputOrKey = (ev) => {
+    lastActivityAt = Date.now();
+    // Alt+ArrowUp / Alt+ArrowDown jumps between user turns cleanly
+    if (ev.type === "keydown" && ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && cachedTurns.length > 0 && settings.navigatorRail) {
+      if (ev.key === "ArrowUp") {
+        ev.preventDefault();
+        scrollToTurn(activeTurnIndex - 1);
+        return;
+      }
+      if (ev.key === "ArrowDown") {
+        ev.preventDefault();
+        scrollToTurn(activeTurnIndex + 1);
+        return;
+      }
+    }
+    const target = ev.target;
+    if (
+      target instanceof Element &&
+      (target.matches("textarea, input, [contenteditable='true']") || target.closest("[data-codex-composer], [data-composer-input], [data-composer-card]"))
+    ) {
+      typingUntil = Date.now() + 1800;
+      scheduleRefresh();
+    }
+  };
+
+  doc.addEventListener("input", onInputOrKey, true);
+  doc.addEventListener("keydown", onInputOrKey, true);
+  window.addEventListener("resize", scheduleRefresh, { passive: true });
+  doc.addEventListener("scroll", scheduleRefresh, { capture: true, passive: true });
+
+  const observer = new MutationObserver(() => scheduleRefresh());
+  if (doc.body) {
+    observer.observe(doc.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-theme", "data-ds-dark-theme", "class", "data-chat-running", "data-approval-key", "data-question-key"],
+    });
+  }
+  const tickInterval = setInterval(() => {
+    if (!api.signal.aborted) updatePetPlacementAndState();
+  }, 600);
+
+  api.track(() => {
+    doc.removeEventListener("input", onInputOrKey, true);
+    doc.removeEventListener("keydown", onInputOrKey, true);
+    window.removeEventListener("resize", scheduleRefresh);
+    doc.removeEventListener("scroll", scheduleRefresh, { capture: true });
+    observer.disconnect();
+    clearInterval(tickInterval);
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    pet.destroy();
+    activeMarks.clear();
+  });
+
+  if (typeof api.storage?.get === "function") {
+    api.storage.get().then((stored) => {
+      if (api.signal.aborted) return;
+      settings = normalizeSettings(stored);
+      applyVisuals();
+    }).catch(() => applyVisuals());
+  } else {
+    applyVisuals();
+  }
+
+  if (typeof api.storage?.onChange === "function") {
+    const unsub = api.storage.onChange((next) => {
+      if (api.signal.aborted) return;
+      settings = normalizeSettings(next);
+      applyVisuals();
+    });
+    if (typeof unsub === "function") api.track(unsub);
+  }
+
+  return {
+    refresh: scheduleRefresh,
+    setExternalState(patch) {
+      if (patch?.typing) typingUntil = Date.now() + 1800;
+      scheduleRefresh();
+    },
+  };
+}
