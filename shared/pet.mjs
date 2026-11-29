@@ -983,6 +983,17 @@ export function createAnimatedPet(options = {}) {
     });
   }
 
+  const onVisibilityChange = () => {
+    if (!activeAnim) return;
+    try {
+      if (document.hidden) activeAnim.pause();
+      else activeAnim.play();
+    } catch {
+      // Ignore animations that cannot pause/resume.
+    }
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
+
   update(options);
 
   return {
@@ -994,6 +1005,7 @@ export function createAnimatedPet(options = {}) {
     getState: () => currentState,
     destroy: () => {
       destroyed = true;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       clearIdleExtraTimer();
       cancelSpriteAnim();
       if (pokeTimer) clearTimeout(pokeTimer);

@@ -4,6 +4,7 @@ import {
   MASCOTS,
   PET_STATES,
   PRESETS,
+  loadBundledFontsCss,
   normalizeSettings,
   pickText,
   resolvePalette,
@@ -27,9 +28,6 @@ const UI_TEXT = {
   mascotStyleLabel: { en: "Pet Art Style", "zh-CN": "宠物画风" },
   mascotStylePixel: { en: "Original Pixel Art (dsh-claude-style)", "zh-CN": "原版像素帧动画（推荐）" },
   mascotStyleVector: { en: "Lightweight Vector SVG", "zh-CN": "轻量矢量 SVG" },
-  placementLabel: { en: "Pet Placement", "zh-CN": "停靠位置" },
-  placementComposer: { en: "Perch on Composer (Recommended)", "zh-CN": "蹲守输入框右上沿（推荐）" },
-  placementCorner: { en: "Corner Widget Dock", "zh-CN": "随角落快捷挂件显示" },
   chatterLabel: { en: "Thought bubbles & click quips", "zh-CN": "悬停与点击状态气泡" },
   taglineLabel: { en: "Empty-thread welcome ribbon (optional)", "zh-CN": "新对话顶部欢迎语横幅（可选）" },
   taglinePlaceholder: { en: "e.g. Focused calm — craft clean code", "zh-CN": "例如：专注当下，写点耐看的代码" },
@@ -46,9 +44,7 @@ const UI_TEXT = {
   sidebarLabel: { en: "Sidebar Density", "zh-CN": "侧边栏列表密度" },
   zoomLabel: { en: "Page Zoom", "zh-CN": "界面整体缩放" },
   soundLabel: { en: "Completion Sound Cue", "zh-CN": "完成 / 待确认提示音" },
-  widgetLabel: { en: "Corner Widget Dock", "zh-CN": "角落悬浮挂件" },
   navRailLabel: { en: "Outline Navigator Rail (Alt+↑ / Alt+↓)", "zh-CN": "右侧对话大纲导览栏（支持 Alt+↑ / Alt+↓ 跳转）" },
-  turnStatsLabel: { en: "Live Turn Elapsed Timer & Count", "zh-CN": "实时耗时计时与轮次状态胶囊" },
   reduceMotionLabel: { en: "Reduce motion & animations", "zh-CN": "减弱界面与宠物动画" },
   previewSection: { en: "Live Conversation & Token Preview", "zh-CN": "实时对话视觉与配色 Token 预览" },
 };
@@ -84,13 +80,6 @@ const SOUND_OPTIONS = [
   { id: "clear", label: { en: "Clear Ping", "zh-CN": "清脆提示" } },
 ];
 
-const WIDGET_OPTIONS = [
-  { id: "bottom-right", label: { en: "Bottom Right", "zh-CN": "右下角" } },
-  { id: "bottom-left", label: { en: "Bottom Left", "zh-CN": "左下角" } },
-  { id: "top-right", label: { en: "Top Right", "zh-CN": "右上角" } },
-  { id: "hidden", label: { en: "Hidden", "zh-CN": "隐藏挂件" } },
-];
-
 export function mount(root, api) {
   let settings = normalizeSettings(DEFAULT_SETTINGS);
   let locale = api.locale || "en";
@@ -117,6 +106,13 @@ export function mount(root, api) {
   const styleInject = document.createElement("style");
   styleInject.textContent = PET_CSS;
   root.appendChild(styleInject);
+
+  loadBundledFontsCss(resolveAssetUrl)
+    .then((fontsCss) => {
+      if (api.signal.aborted || !fontsCss) return;
+      styleInject.textContent = `${fontsCss}\n${PET_CSS}`;
+    })
+    .catch(() => {});
 
   const shell = document.createElement("div");
   shell.className = "cs-studio";
@@ -542,7 +538,7 @@ export function mount(root, api) {
 
     const mockComposerWrap = document.createElement("div");
     mockComposerWrap.className = "cs-mock-composer-wrap";
-    if (settings.mascot !== "off" && settings.mascotPlacement === "composer") {
+    if (settings.mascot !== "off") {
       previewPet = createAnimatedPet({
         mascot: settings.mascot,
         mascotStyle: settings.mascotStyle,

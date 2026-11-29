@@ -743,6 +743,26 @@ html[data-cx-ext-claude-style-density-compact] [data-cx-region="sidebar"] [role=
   font-size: 0.92em;
 }
 
+/* Mobile Web & [data-phone] safe compositing (covers both portrait <=768px and landscape [data-phone]) */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-phone] [data-composer-card] {
+  isolation: isolate;
+  background: var(--dsw-specific-input-major) !important;
+  border: 1px solid var(--dsw-alias-border-l2) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+  transform: none !important;
+  overflow: visible !important;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-phone] [data-composer-card]::before {
+  display: none !important;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-phone] [data-cx-region="sidebar"],
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-phone] aside[data-cx-region="sidebar"] {
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-base, #FFFFFF) 86%, transparent) !important;
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+}
+
 /* Mobile Web responsive polish (<= 768px & [data-phone]) */
 @media (max-width: 768px) {
   /* Slide-over sidebar drawer uses frosted translucent glass so it follows wallpapers while staying readable */

@@ -1787,6 +1787,17 @@ function createAnimatedPet(options = {}) {
     });
   }
 
+  const onVisibilityChange = () => {
+    if (!activeAnim) return;
+    try {
+      if (document.hidden) activeAnim.pause();
+      else activeAnim.play();
+    } catch {
+      // Ignore animations that cannot pause/resume.
+    }
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
+
   update(options);
 
   return {
@@ -1798,6 +1809,7 @@ function createAnimatedPet(options = {}) {
     getState: () => currentState,
     destroy: () => {
       destroyed = true;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       clearIdleExtraTimer();
       cancelSpriteAnim();
       if (pokeTimer) clearTimeout(pokeTimer);
@@ -2034,14 +2046,6 @@ const QUIPS = [
   { en: "One prompt at a time", "zh-CN": "一次一个好想法" },
 ];
 
-function formatDuration(ms) {
-  const sec = Math.max(0, ms / 1000);
-  if (sec < 60) return `${sec.toFixed(sec < 10 ? 1 : 0)}s`;
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
-
 function isWebDarkDocument(doc) {
   const body = doc?.body;
   if (!body) return false;
@@ -2103,8 +2107,6 @@ function startHostCompanion(config) {
   let quipIdx = 0;
   let typingUntil = 0;
   let lastActivityAt = Date.now();
-  let runningSince = null;
-  let lastRunMs = null;
   let prevRunning = false;
   let happyUntil = 0;
   let lastApprovalNotifyAt = 0;
@@ -2162,16 +2164,6 @@ function startHostCompanion(config) {
   welcomeEl.className = "cs-welcome-ribbon";
   welcomeEl.style.display = "none";
   overlayRoot.appendChild(welcomeEl);
-
-  async function persistPatch(patch) {
-    settings = normalizeSettings({ ...settings, ...patch });
-    applyVisuals();
-    try {
-      await api.storage.set(settings);
-    } catch {
-      // Ignore transient host storage errors.
-    }
-  }
 
   function isDarkScheme() {
     if (hostType === "web") return isWebDarkDocument(doc);
@@ -2414,11 +2406,8 @@ function startHostCompanion(config) {
     }
 
     if (info.running && !prevRunning) {
-      runningSince = now;
       lastActivityAt = now;
     } else if (!info.running && prevRunning) {
-      if (runningSince !== null) lastRunMs = now - runningSince;
-      runningSince = null;
       happyUntil = now + 3800;
       lastActivityAt = now;
       playCue(settings.soundCue, info.error ? "error" : "complete");
@@ -2528,14 +2517,28 @@ function startHostCompanion(config) {
     }
   };
 
+  const onVisibilityOrRoute = () => {
+    if (!doc.hidden) scheduleRefresh();
+  };
+
   doc.addEventListener("input", onInputOrKey, true);
   doc.addEventListener("keydown", onInputOrKey, true);
+  doc.addEventListener("visibilitychange", onVisibilityOrRoute);
+  window.addEventListener("popstate", onVisibilityOrRoute);
+  window.addEventListener("hashchange", onVisibilityOrRoute);
   window.addEventListener("resize", scheduleRefresh, { passive: true });
   window.visualViewport?.addEventListener("resize", scheduleRefresh, { passive: true });
   window.visualViewport?.addEventListener("scroll", scheduleRefresh, { passive: true });
   doc.addEventListener("scroll", scheduleRefresh, { capture: true, passive: true });
 
-  const observer = new MutationObserver(() => scheduleRefresh());
+  const observer = new MutationObserver((records) => {
+    if (doc.hidden) return;
+    // Ignore mutations inside our own overlay/style nodes to prevent self-triggering loops.
+    const external = records.some(
+      (rec) => rec.target !== overlayRoot && rec.target !== styleEl && !overlayRoot.contains(rec.target)
+    );
+    if (external) scheduleRefresh();
+  });
   if (doc.body) {
     observer.observe(doc.body, {
       childList: true,
@@ -2545,12 +2548,15 @@ function startHostCompanion(config) {
     });
   }
   const tickInterval = setInterval(() => {
-    if (!api.signal.aborted) updatePetPlacementAndState();
+    if (!api.signal.aborted && !doc.hidden) updatePetPlacementAndState();
   }, 600);
 
   api.track(() => {
     doc.removeEventListener("input", onInputOrKey, true);
     doc.removeEventListener("keydown", onInputOrKey, true);
+    doc.removeEventListener("visibilitychange", onVisibilityOrRoute);
+    window.removeEventListener("popstate", onVisibilityOrRoute);
+    window.removeEventListener("hashchange", onVisibilityOrRoute);
     window.removeEventListener("resize", scheduleRefresh);
     window.visualViewport?.removeEventListener("resize", scheduleRefresh);
     window.visualViewport?.removeEventListener("scroll", scheduleRefresh);
