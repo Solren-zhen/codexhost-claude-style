@@ -632,11 +632,11 @@ function buildDynamicHostCss(settings, target, fontsCss = "") {
           --app-color-text-accent: light-dark(${p.light.link}, ${p.dark.link}) !important;
           --app-color-border-focus: ${p.accent} !important;
           --app-color-background-surface: light-dark(${p.light.bg}, ${p.dark.bg}) !important;
-          --app-color-background-surface-under: light-dark(${p.light.sidebar}, ${p.dark.sidebar}) !important;
-          --app-color-background-shell: light-dark(${p.light.sidebar}, ${p.dark.sidebar}) !important;
+          --app-color-background-surface-under: transparent !important;
+          --app-color-background-shell: transparent !important;
           --app-color-background-card: light-dark(${p.light.codeBg}, ${p.dark.codeBg}) !important;
           --bg-primary: light-dark(${p.light.bg}, ${p.dark.bg}) !important;
-          --bg-secondary: light-dark(${p.light.sidebar}, ${p.dark.sidebar}) !important;
+          --bg-secondary: transparent !important;
           --color-background-default: light-dark(${p.light.bg}, ${p.dark.bg}) !important;
           --color-background-surface: light-dark(${p.light.surface}, ${p.dark.surface}) !important;
           --color-text-info: light-dark(${p.light.link}, ${p.dark.link}) !important;
@@ -678,7 +678,7 @@ function buildDynamicHostCss(settings, target, fontsCss = "") {
           --dsw-alias-link: ${p.light.link};
           --dsw-alias-bg-base: ${p.light.bg};
           --dsw-alias-bg-module-platform: ${p.light.bg};
-          --dsw-specific-sidebar-fill: ${p.light.sidebar};
+          --dsw-specific-sidebar-fill: transparent;
           --dsw-alias-bg-layer-1: ${p.light.codeBg};
           --dsw-alias-markdown-code-block: ${p.light.codeBg};
           --dsw-specific-input-major: ${p.light.elevated};
@@ -693,7 +693,7 @@ function buildDynamicHostCss(settings, target, fontsCss = "") {
           --dsw-alias-link: ${p.dark.link};
           --dsw-alias-bg-base: ${p.dark.bg};
           --dsw-alias-bg-module-platform: ${p.dark.bg};
-          --dsw-specific-sidebar-fill: ${p.dark.sidebar};
+          --dsw-specific-sidebar-fill: transparent;
           --dsw-alias-bg-layer-1: ${p.dark.codeBg};
           --dsw-alias-markdown-code-block: ${p.dark.codeBg};
           --dsw-specific-input-major: ${p.dark.surface};
@@ -1850,48 +1850,6 @@ ${PET_CSS}
     drop-shadow(0 4px 12px color-mix(in srgb, var(--cs-ov-accent, #D97757) 42%, transparent))
     drop-shadow(0 2px 6px rgba(0, 0, 0, 0.14));
 }
-.cs-pet-perch .cs-pet-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: var(--cs-ov-surface, rgba(255, 255, 255, 0.92));
-  border: 1px solid var(--cs-ov-border, rgba(0, 0, 0, 0.12));
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  color: var(--cs-ov-ink, #161616);
-  font-size: 11px;
-  font-weight: 600;
-  pointer-events: auto;
-  margin-bottom: 6px;
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
-}
-.cs-pet-perch .cs-pet-actions:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
-}
-.cs-pet-stat-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-.cs-pet-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--cs-ov-accent, #D97757);
-}
-.cs-pet-perch[data-state="thinking"] .cs-pet-dot,
-.cs-pet-perch[data-state="conducting"] .cs-pet-dot {
-  animation: cs-pulse-dot 1s ease-in-out infinite;
-}
-@keyframes cs-pulse-dot {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(1.35); }
-}
 .cs-pet-mini-btn {
   border: 0;
   background: transparent;
@@ -1908,7 +1866,7 @@ ${PET_CSS}
   background: rgba(128, 128, 128, 0.14);
 }
 
-/* Message Navigator Rail */
+/* Message Navigator Rail (translucent frosted glass to follow background image) */
 .cs-nav-rail {
   position: fixed;
   right: 12px;
@@ -1928,10 +1886,10 @@ ${PET_CSS}
   gap: 5px;
   padding: 8px 5px;
   border-radius: 999px;
-  background: var(--cs-ov-surface, rgba(255, 255, 255, 0.78));
-  border: 1px solid var(--cs-ov-border, rgba(0, 0, 0, 0.1));
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--cs-ov-surface, rgba(255, 255, 255, 0.78)) 48%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cs-ov-border, rgba(0, 0, 0, 0.1)) 65%, transparent);
+  backdrop-filter: blur(14px) saturate(1.35);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
   pointer-events: auto;
   cursor: pointer;
 }
@@ -1962,8 +1920,10 @@ ${PET_CSS}
   overflow-y: auto;
   padding: 8px;
   border-radius: 14px;
-  background: var(--cs-ov-surface, rgba(255, 255, 255, 0.96));
-  border: 1px solid var(--cs-ov-border, rgba(0, 0, 0, 0.14));
+  background: color-mix(in srgb, var(--cs-ov-surface, rgba(255, 255, 255, 0.92)) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cs-ov-border, rgba(0, 0, 0, 0.14)) 75%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
   color: var(--cs-ov-ink, #161616);
   display: none;
@@ -2156,47 +2116,6 @@ function startHostCompanion(config) {
     },
   });
 
-  const actionPill = doc.createElement("div");
-  actionPill.className = "cs-pet-actions";
-  const statSpan = doc.createElement("span");
-  statSpan.className = "cs-pet-stat-pill";
-  const dot = doc.createElement("span");
-  dot.className = "cs-pet-dot";
-  const statText = doc.createElement("span");
-  statSpan.appendChild(dot);
-  statSpan.appendChild(statText);
-
-  const nextMascotBtn = doc.createElement("button");
-  nextMascotBtn.type = "button";
-  nextMascotBtn.className = "cs-pet-mini-btn";
-  nextMascotBtn.textContent = "🐾";
-  nextMascotBtn.title = "Switch mascot / 切换伙伴";
-  nextMascotBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const usable = MASCOTS.filter((m) => m.id !== "off").map((m) => m.id);
-    const idx = usable.indexOf(settings.mascot);
-    const next = usable[(idx + 1) % usable.length];
-    persistPatch({ mascot: next });
-  });
-
-  const nextPresetBtn = doc.createElement("button");
-  nextPresetBtn.type = "button";
-  nextPresetBtn.className = "cs-pet-mini-btn";
-  nextPresetBtn.textContent = "🎨";
-  nextPresetBtn.title = "Switch preset / 切换配色";
-  nextPresetBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const usable = PRESETS.filter((p) => p.id !== "off").map((p) => p.id);
-    const idx = usable.indexOf(settings.themePreset);
-    const next = usable[(idx + 1) % usable.length];
-    persistPatch({ themePreset: next });
-  });
-
-  actionPill.appendChild(statSpan);
-  actionPill.appendChild(nextMascotBtn);
-  actionPill.appendChild(nextPresetBtn);
-
-  perch.appendChild(actionPill);
   perch.appendChild(pet.el);
   overlayRoot.appendChild(perch);
 
@@ -2286,17 +2205,57 @@ function startHostCompanion(config) {
     });
   }
 
+  function isOverlayBlockingChat() {
+    const loc = `${window.location?.pathname || ""} ${window.location?.hash || ""}`.toLowerCase();
+    if (/\/(?:settings|extensions|plugins)(?:\/|$|\?|#)/.test(loc)) return true;
+
+    const modalSelectors = [
+      '[role="dialog"][aria-modal="true"]',
+      '[data-settings-dialog]',
+      '[data-settings-page]',
+      '[data-cx-region="settings"]',
+      '[data-cx-region="extensions"]',
+      '[data-cx-extension-page]',
+      '[data-extension-page]',
+    ];
+    for (const sel of modalSelectors) {
+      const nodes = doc.querySelectorAll(sel);
+      for (const node of nodes) {
+        const rect = node.getBoundingClientRect();
+        if (rect.width >= 200 && rect.height >= 160 && rect.bottom > 0 && rect.top < window.innerHeight) {
+          const cs = window.getComputedStyle(node);
+          if (cs.display !== "none" && cs.visibility !== "hidden" && Number(cs.opacity || "1") > 0.05) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
   function findVisibleComposer() {
+    if (isOverlayBlockingChat()) return null;
     const selectors = hostType === "desktop"
       ? ["[data-codex-composer]", "[data-codex-composer-root]", "[data-composer-body]", "[data-chatgpt-composer]"]
       : ["[data-composer-card]", "[data-composer-dock]", "[data-composer-input]"];
     for (const sel of selectors) {
       const nodes = doc.querySelectorAll(sel);
       for (const el of nodes) {
+        if (el.closest("[hidden], [aria-hidden='true']")) continue;
         const rect = el.getBoundingClientRect();
-        if (rect.width >= 180 && rect.height >= 28 && rect.bottom > 0 && rect.top < window.innerHeight) {
-          return { el, rect };
+        if (rect.width < 180 || rect.height < 28 || rect.bottom <= 0 || rect.top >= window.innerHeight) continue;
+        const cs = window.getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity || "1") <= 0.05) continue;
+
+        // Hit-test the composer surface so Settings / modals covering it hide the mascot immediately.
+        const probeX = Math.min(Math.max(rect.left + rect.width * 0.5, 4), window.innerWidth - 4);
+        const probeY = Math.min(Math.max(rect.top + Math.min(rect.height * 0.5, 24), 4), window.innerHeight - 4);
+        const hit = typeof doc.elementFromPoint === "function" ? doc.elementFromPoint(probeX, probeY) : el;
+        if (hit && hit !== el && !el.contains(hit) && !hit.contains(el)) {
+          const parent = el.parentElement;
+          if (!parent || !parent.contains(hit)) continue;
         }
+        return { el, rect };
       }
     }
     return null;
@@ -2328,7 +2287,7 @@ function startHostCompanion(config) {
   }
 
   function syncNavigatorRail() {
-    if (!settings.navigatorRail) {
+    if (!settings.navigatorRail || isOverlayBlockingChat()) {
       navRail.style.display = "none";
       cachedTurns = [];
       lastTurnsSignature = "";
@@ -2445,41 +2404,23 @@ function startHostCompanion(config) {
     pet.update({ state: nextState, locale: lastLocale });
     perch.setAttribute("data-state", nextState);
 
-    if (settings.turnStats) {
-      actionPill.style.display = "inline-flex";
-      const turnCount = cachedTurns.length;
-      const elapsedPart = info.running && runningSince !== null
-        ? formatDuration(now - runningSince)
-        : (lastRunMs !== null ? formatDuration(lastRunMs) : "");
-      const parts = [];
-      if (elapsedPart) parts.push(elapsedPart);
-      if (turnCount > 0) parts.push(`${turnCount}T`);
-      statText.textContent = parts.length > 0 ? parts.join(" · ") : "Claude Style";
-    } else {
-      actionPill.style.display = "none";
-    }
-
-    const shouldShowComposerPet = settings.mascot !== "off" && settings.mascotPlacement === "composer";
-    if (!shouldShowComposerPet) {
+    const shouldShowComposerPet = settings.mascot !== "off";
+    const composer = shouldShowComposerPet ? findVisibleComposer() : null;
+    if (!shouldShowComposerPet || !composer) {
       perch.setAttribute("data-hidden", "true");
     } else {
-      const composer = findVisibleComposer();
-      if (composer) {
-        perch.setAttribute("data-hidden", "false");
-        const r = composer.rect;
-        const perchW = perch.offsetWidth || (settings.turnStats ? 210 : 96);
-        const perchH = perch.offsetHeight || 44;
-        const left = Math.min(Math.max(12, r.right - perchW - 10), window.innerWidth - perchW - 12);
-        const feetLift = pet.el.getAttribute("data-render") === "sprite" ? 4 : 6;
-        const top = Math.max(8, r.top - perchH + feetLift);
-        perch.style.left = `${Math.round(left)}px`;
-        perch.style.top = `${Math.round(top)}px`;
-      } else {
-        perch.setAttribute("data-hidden", "true");
-      }
+      perch.setAttribute("data-hidden", "false");
+      const r = composer.rect;
+      const perchW = perch.offsetWidth || 96;
+      const perchH = perch.offsetHeight || 44;
+      const left = Math.min(Math.max(12, r.right - perchW - 10), window.innerWidth - perchW - 12);
+      const feetLift = pet.el.getAttribute("data-render") === "sprite" ? 4 : 6;
+      const top = Math.max(8, r.top - perchH + feetLift);
+      perch.style.left = `${Math.round(left)}px`;
+      perch.style.top = `${Math.round(top)}px`;
     }
 
-    if (settings.welcomeTagline && cachedTurns.length === 0 && findVisibleComposer()) {
+    if (settings.welcomeTagline && cachedTurns.length === 0 && (composer || findVisibleComposer())) {
       welcomeEl.textContent = settings.welcomeTagline;
       welcomeEl.style.display = "block";
     } else {

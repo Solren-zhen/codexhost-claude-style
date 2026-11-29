@@ -626,11 +626,11 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
           --app-color-text-accent: light-dark(${p.light.link}, ${p.dark.link}) !important;
           --app-color-border-focus: ${p.accent} !important;
           --app-color-background-surface: light-dark(${p.light.bg}, ${p.dark.bg}) !important;
-          --app-color-background-surface-under: light-dark(${p.light.sidebar}, ${p.dark.sidebar}) !important;
-          --app-color-background-shell: light-dark(${p.light.sidebar}, ${p.dark.sidebar}) !important;
+          --app-color-background-surface-under: transparent !important;
+          --app-color-background-shell: transparent !important;
           --app-color-background-card: light-dark(${p.light.codeBg}, ${p.dark.codeBg}) !important;
           --bg-primary: light-dark(${p.light.bg}, ${p.dark.bg}) !important;
-          --bg-secondary: light-dark(${p.light.sidebar}, ${p.dark.sidebar}) !important;
+          --bg-secondary: transparent !important;
           --color-background-default: light-dark(${p.light.bg}, ${p.dark.bg}) !important;
           --color-background-surface: light-dark(${p.light.surface}, ${p.dark.surface}) !important;
           --color-text-info: light-dark(${p.light.link}, ${p.dark.link}) !important;
@@ -672,7 +672,7 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
           --dsw-alias-link: ${p.light.link};
           --dsw-alias-bg-base: ${p.light.bg};
           --dsw-alias-bg-module-platform: ${p.light.bg};
-          --dsw-specific-sidebar-fill: ${p.light.sidebar};
+          --dsw-specific-sidebar-fill: transparent;
           --dsw-alias-bg-layer-1: ${p.light.codeBg};
           --dsw-alias-markdown-code-block: ${p.light.codeBg};
           --dsw-specific-input-major: ${p.light.elevated};
@@ -687,7 +687,7 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
           --dsw-alias-link: ${p.dark.link};
           --dsw-alias-bg-base: ${p.dark.bg};
           --dsw-alias-bg-module-platform: ${p.dark.bg};
-          --dsw-specific-sidebar-fill: ${p.dark.sidebar};
+          --dsw-specific-sidebar-fill: transparent;
           --dsw-alias-bg-layer-1: ${p.dark.codeBg};
           --dsw-alias-markdown-code-block: ${p.dark.codeBg};
           --dsw-specific-input-major: ${p.dark.surface};

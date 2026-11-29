@@ -599,10 +599,14 @@ html[data-cx-ext-claude-style-preset-rose] body.ds-dark-theme {
   --dsw-focus-ring-color: rgba(250, 249, 245, 0.58);
 }
 
-/* Editorial canvas, sidebar & composer polish */
+/* Editorial canvas, sidebar & composer polish — sidebar follows background image */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body {
+  --dsw-specific-sidebar-fill: transparent;
+}
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"],
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) aside[data-cx-region="sidebar"] {
-  background-color: var(--dsw-specific-sidebar-fill) !important;
+  background-color: transparent !important;
+  background-image: none !important;
   border-inline-end: 0.5px solid var(--dsw-alias-border-l1) !important;
   transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease;
 }

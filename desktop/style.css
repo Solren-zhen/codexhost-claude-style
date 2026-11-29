@@ -253,6 +253,14 @@ html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-c
     0 0 0 1px color-mix(in srgb, var(--app-color-background-accent, #D97757) 32%, transparent);
 }
 
+/* Sidebar follows underlying window/background image */
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]),
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-theme] {
+  --app-color-background-surface-under: transparent !important;
+  --app-color-background-shell: transparent !important;
+  --bg-secondary: transparent !important;
+}
+
 /* Sidebar compact density */
 html[data-cx-claude-style-density-compact] [data-thread-title],
 html[data-cx-claude-style-density-compact] [data-app-action-sidebar-thread-title] {

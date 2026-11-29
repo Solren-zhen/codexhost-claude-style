@@ -463,7 +463,6 @@ export function mount(root, api) {
     const toggles = document.createElement("div");
     toggles.className = "cs-toggle-grid";
     toggles.appendChild(makeToggle(t("navRailLabel"), settings.navigatorRail, (v) => queueSave({ navigatorRail: v })));
-    toggles.appendChild(makeToggle(t("turnStatsLabel"), settings.turnStats, (v) => queueSave({ turnStats: v })));
     toggles.appendChild(makeToggle(t("reduceMotionLabel"), settings.reduceMotion, (v) => queueSave({ reduceMotion: v })));
     layoutSec.appendChild(toggles);
     shell.appendChild(layoutSec);
