@@ -577,20 +577,21 @@ export function createEffectsEngine(opts) {
     if (!doc.body) return { found, hideSiblings };
 
     const isValidBrandRect = (el) => {
-      if (el.matches('aside, nav, main, section, header, [role="dialog"], [role="navigation"], [data-cx-region]')) return false;
+      if (el.matches('aside, nav, main, [role="dialog"], [role="navigation"], [data-cx-region="sidebar"]')) return false;
+      if (el.querySelector('[role="treeitem"], [role="listitem"], [data-chat-turn]')) return false;
       const cs = window.getComputedStyle(el);
       if (cs.display === "none" || cs.visibility === "hidden") return false;
       const r = el.getBoundingClientRect();
       return (
         r.width > 0 &&
-        r.width <= 240 &&
+        r.width <= 320 &&
         r.height > 0 &&
-        r.height <= 56 &&
-        r.top >= 0 &&
-        r.top < 110 &&
-        r.bottom <= 130 &&
-        r.left >= 0 &&
-        r.left < 340
+        r.height <= 96 &&
+        r.top >= -4 &&
+        r.top < 120 &&
+        r.bottom > 0 &&
+        r.left >= -4 &&
+        r.left < 380
       );
     };
 
@@ -639,11 +640,11 @@ export function createEffectsEngine(opts) {
       }
     }
 
-    // 3. Fallback: small icon-only link/button/img in top-left with aria-label/alt/title = CodexHost
+    // 3. Fallback: top-left brand element (including div/svg/button/img) with aria-label/alt/title = CodexHost
     if (found.length === 0) {
-      const labelled = doc.querySelectorAll('a[aria-label*="codexhost" i], button[aria-label*="codexhost" i], img[alt*="codexhost" i], span[title*="codexhost" i]');
+      const labelled = doc.querySelectorAll('[aria-label*="codexhost" i], [title*="codexhost" i], img[alt*="codexhost" i]');
       for (const el of labelled) {
-        if (el.closest(".cs-overlay-layer") || seen.has(el) || el.childElementCount > 3) continue;
+        if (el.closest(".cs-overlay-layer") || seen.has(el)) continue;
         if (!isValidBrandRect(el)) continue;
         seen.add(el);
         found.push(el);
@@ -674,7 +675,7 @@ export function createEffectsEngine(opts) {
           if (!el.isConnected) return false;
           const cs = window.getComputedStyle(el);
           const r = el.getBoundingClientRect();
-          return cs.display !== "none" && cs.visibility !== "hidden" && r.width > 0 && r.width <= 240 && r.height > 0 && r.height <= 56 && r.top >= 0 && r.top < 110 && r.bottom <= 130 && r.left >= 0 && r.left < 340;
+          return cs.display !== "none" && cs.visibility !== "hidden" && r.width > 0 && r.width <= 320 && r.height > 0 && r.height <= 96 && r.top >= -4 && r.top < 120 && r.bottom > 0 && r.left >= -4 && r.left < 380;
         });
         if (liveTargets.length > 0) {
           targets = liveTargets;
