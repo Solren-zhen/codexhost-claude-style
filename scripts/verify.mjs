@@ -22,7 +22,7 @@ const rootDir = path.resolve(__dirname, "..");
 // 1. Validate manifest.json & settingsSchema alignment
 const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, "manifest.json"), "utf8"));
 assert.equal(manifest.manifestVersion, 2);
-assert.equal(manifest.version, "1.7.2");
+assert.equal(manifest.version, "1.7.3");
 assert.ok(Array.isArray(manifest.settingsSchema) && manifest.settingsSchema.length >= 15 && manifest.settingsSchema.length <= 24);
 assert.ok(manifest.description.en.length <= 200, "description.en should stay <= 200 chars");
 assert.ok(manifest.description["zh-CN"].length <= 120, "description.zh-CN should stay <= 120 chars");

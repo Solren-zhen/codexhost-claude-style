@@ -184,6 +184,11 @@ html[data-cs-ongoing="shimmer"] [data-cs-ongoing-item="true"] {
 .cs-peek-zone[data-hidden="true"] {
   display: none;
 }
+@media (max-width: 768px), (pointer: coarse) {
+  .cs-peek-zone {
+    display: none !important;
+  }
+}
 
 /* 5. Width Handle Dwell Highlight */
 [data-cs-width-handle="true"] {
@@ -571,11 +576,22 @@ export function createEffectsEngine(opts) {
     const seen = new Set();
     if (!doc.body) return { found, hideSiblings };
 
-    const isElementVisible = (el) => {
+    const isValidBrandRect = (el) => {
+      if (el.matches('aside, nav, main, section, header, [role="dialog"], [role="navigation"], [data-cx-region]')) return false;
       const cs = window.getComputedStyle(el);
       if (cs.display === "none" || cs.visibility === "hidden") return false;
       const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < 115 && r.left >= -4 && r.left < 380;
+      return (
+        r.width > 0 &&
+        r.width <= 240 &&
+        r.height > 0 &&
+        r.height <= 56 &&
+        r.top >= 0 &&
+        r.top < 110 &&
+        r.bottom <= 130 &&
+        r.left >= 0 &&
+        r.left < 340
+      );
     };
 
     // 1. Explicit sidebar brand selectors
@@ -584,7 +600,7 @@ export function createEffectsEngine(opts) {
     );
     for (const el of direct) {
       if (el.closest(".cs-overlay-layer") || seen.has(el)) continue;
-      if (!isElementVisible(el)) continue;
+      if (!isValidBrandRect(el)) continue;
       seen.add(el);
       found.push(el);
     }
@@ -598,28 +614,20 @@ export function createEffectsEngine(opts) {
       if (!/^codex\s*host(\s*(web|desktop|app))?$/i.test(raw)) continue;
       const el = textNode.parentElement;
       if (!el || el.closest(".cs-overlay-layer") || el.closest("input, textarea, pre, code, [data-chat-turn], [data-message-author-role]")) continue;
-      if (!isElementVisible(el)) continue;
+      if (!isValidBrandRect(el)) continue;
 
       let target = el;
       const parent = el.parentElement;
-      if (parent && !parent.closest(".cs-overlay-layer") && parent !== doc.body) {
-        const pr = parent.getBoundingClientRect();
+      if (parent && !parent.closest(".cs-overlay-layer") && parent !== doc.body && isValidBrandRect(parent)) {
         const pText = (parent.textContent || "").replace(/\s+/g, " ").trim();
-        if (
-          pr.height > 0 &&
-          pr.height <= 64 &&
-          pr.width <= 280 &&
-          parent.childElementCount <= 4 &&
-          pText.toLowerCase() === raw.toLowerCase() &&
-          parent.querySelector("svg, img")
-        ) {
+        if (parent.childElementCount <= 4 && pText.toLowerCase() === raw.toLowerCase() && parent.querySelector("svg, img")) {
           target = parent;
         } else {
           // If an adjacent small icon sibling sits right before the CodexHost label, hide it too
           const prev = el.previousElementSibling;
-          if (prev && !prev.closest(".cs-overlay-layer")) {
+          if (prev && !prev.closest(".cs-overlay-layer") && isValidBrandRect(prev)) {
             const sr = prev.getBoundingClientRect();
-            if (sr.width > 0 && sr.width <= 40 && sr.height <= 40 && (prev.matches("svg, img") || prev.querySelector("svg, img"))) {
+            if (sr.width <= 40 && sr.height <= 40 && (prev.matches("svg, img") || prev.querySelector("svg, img"))) {
               hideSiblings.push(prev);
             }
           }
@@ -631,13 +639,12 @@ export function createEffectsEngine(opts) {
       }
     }
 
-    // 3. Fallback: icon-only img/svg/button in top-left with aria-label/alt/title = CodexHost
+    // 3. Fallback: small icon-only link/button/img in top-left with aria-label/alt/title = CodexHost
     if (found.length === 0) {
-      const labelled = doc.querySelectorAll('[aria-label*="codexhost" i], [title*="codexhost" i], img[alt*="codexhost" i]');
+      const labelled = doc.querySelectorAll('a[aria-label*="codexhost" i], button[aria-label*="codexhost" i], img[alt*="codexhost" i], span[title*="codexhost" i]');
       for (const el of labelled) {
-        if (el.closest(".cs-overlay-layer") || seen.has(el)) continue;
-        const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0 || r.top < 0 || r.top > 115 || r.left < 0 || r.left > 320) continue;
+        if (el.closest(".cs-overlay-layer") || seen.has(el) || el.childElementCount > 3) continue;
+        if (!isValidBrandRect(el)) continue;
         seen.add(el);
         found.push(el);
       }
@@ -667,7 +674,7 @@ export function createEffectsEngine(opts) {
           if (!el.isConnected) return false;
           const cs = window.getComputedStyle(el);
           const r = el.getBoundingClientRect();
-          return cs.display !== "none" && cs.visibility !== "hidden" && r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < 115 && r.left >= -4 && r.left < 380;
+          return cs.display !== "none" && cs.visibility !== "hidden" && r.width > 0 && r.width <= 240 && r.height > 0 && r.height <= 56 && r.top >= 0 && r.top < 110 && r.bottom <= 130 && r.left >= 0 && r.left < 340;
         });
         if (liveTargets.length > 0) {
           targets = liveTargets;
