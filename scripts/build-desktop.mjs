@@ -1,35 +1,40 @@
-#!/usr/bin/env node
-// Rebuilds desktop/index.js classic script bundle from shared/*.mjs.
+// Builds desktop/index.js classic script bundle from shared/*.mjs in topological order.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(__dirname, "..");
+const rootDir = path.resolve(__dirname, "..");
 
-function stripModuleSyntax(source) {
-  return source
-    // Remove single-line and multi-line import statements
-    .replace(/^import\s+[\s\S]*?from\s+["'][^"']+["'];?\s*\n/gm, "")
-    // Strip leading `export ` on declarations
-    .replace(/^export\s+(?=(?:async\s+)?(?:function|const|let|var|class)\b)/gm, "")
-    .trim();
-}
-
-const parts = [
+const SHARED_ORDER = [
   "shared/presets.mjs",
   "shared/sound.mjs",
   "shared/pet.mjs",
+  "shared/chat-ux.mjs",
+  "shared/effects.mjs",
+  "shared/workspace-ux.mjs",
   "shared/host-engine.mjs",
-].map((rel) => stripModuleSyntax(fs.readFileSync(path.join(root, rel), "utf8")));
+];
 
-const desktopEntry = `define({
+function stripEsmSyntax(code) {
+  return code
+    // Strip single-line and multi-line import statements
+    .replace(/^import\s+[\s\S]*?from\s+["'][^"']+["'];?\s*$/gm, "")
+    // Convert `export const/let/var/function/async function/class` to local declarations
+    .replace(/^export\s+(async\s+function|function|const|let|var|class)\s+/gm, "$1 ")
+    .trim();
+}
+
+const DESKTOP_ENTRY = `
+define({
   activate(api) {
     const doc = document;
     let treeRunning = false;
     let treeConducting = false;
     let treeApproval = false;
     let treeError = false;
+    let activeSessions = [];
+    let activeSessionTitles = new Set();
 
     function scanTreeSnapshot(node) {
       if (!node || typeof node !== "object") return;
@@ -38,7 +43,14 @@ const desktopEntry = `define({
         return;
       }
       const status = String(node.status || node.state || node.runState || "").toLowerCase();
-      if (/running|streaming|in_progress|working|busy|active_turn/.test(status)) treeRunning = true;
+      if (/running|streaming|in_progress|working|busy|active_turn/.test(status)) {
+        treeRunning = true;
+        const title = String(node.title || node.name || node.label || node.id || "").trim().slice(0, 64);
+        if (title && !activeSessionTitles.has(title)) {
+          activeSessionTitles.add(title);
+          activeSessions.push({ title });
+        }
+      }
       if (/subagent|delegat|parallel/.test(status)) treeConducting = true;
       if (/waiting|approval|permission|pending_input|question/.test(status)) treeApproval = true;
       if (/failed|error/.test(status)) treeError = true;
@@ -89,6 +101,7 @@ const desktopEntry = `define({
           error: treeError,
         };
       },
+      getActiveSessions: () => activeSessions,
     });
 
     if (api.threads && typeof api.threads.watchTree === "function") {
@@ -98,6 +111,8 @@ const desktopEntry = `define({
           treeConducting = false;
           treeApproval = false;
           treeError = false;
+          activeSessions = [];
+          activeSessionTitles = new Set();
           scanTreeSnapshot(snapshot);
           companion.refresh();
         });
@@ -107,23 +122,30 @@ const desktopEntry = `define({
       }
     }
   },
-});`;
+});
+`.trim();
 
-const out = [
+const chunks = SHARED_ORDER.map((rel) => {
+  const full = path.join(rootDir, rel);
+  const raw = fs.readFileSync(full, "utf8");
+  return `// --- ${rel} ---\n${stripEsmSyntax(raw)}`;
+});
+
+const output = [
   "// GENERATED FROM shared/*.mjs via scripts/build-desktop.mjs",
   "// Codex Desktop classic script bundle (define({ activate }))",
   "",
   "(function () {",
   '"use strict";',
   "",
-  parts.join("\n\n"),
+  chunks.join("\n\n"),
   "",
-  desktopEntry,
+  DESKTOP_ENTRY,
   "",
   "})();",
   "",
 ].join("\n");
 
-const outPath = path.join(root, "desktop/index.js");
-fs.writeFileSync(outPath, out, "utf8");
-console.log(`Built ${outPath} (${out.length} bytes)`);
+const outPath = path.join(rootDir, "desktop/index.js");
+fs.writeFileSync(outPath, output, "utf8");
+console.log(`Built ${path.relative(rootDir, outPath)} (${output.split("\n").length} lines, ${Buffer.byteLength(output)} bytes)`);

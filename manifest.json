@@ -5,14 +5,14 @@
     "en": "Claude Style",
     "zh-CN": "Claude 风格主题"
   },
-  "version": "1.4.2",
+  "version": "1.7.2",
   "description": {
-    "en": "Editorial palettes aligned with dsh-claude-style 0.22.1, original pixel-art animated mascots (Clawd, Deepy, Whale Girl), bundled webfonts, turn outline rail & sound chimes for Desktop and Web.",
-    "zh-CN": "对齐 dsh-claude-style 0.22.1 编辑风配色与内置字体，集成原版像素帧动画小宠物（Clawd/Deepy/鲸娘）、对话大纲导览栏、完成提示音与双端阅读调校。"
+    "en": "Editorial palettes aligned with dsh-claude-style 0.22.5, Claude brand logo, pixel-art mascots, streaming reveal, smooth caret, Markdown/Math preview, active shelf & quick search.",
+    "zh-CN": "对齐 dsh-claude-style 0.22.5：编辑风多方案配色、Claude 品牌图标、像素宠物、流式淡入、丝滑光标、Markdown/公式预览、活跃会话铃铛与快捷搜索。"
   },
   "details": {
-    "en": "### Claude Style (`v1.4.2`)\n\nA unified `manifestVersion: 2` appearance & companion extension built cleanly for **Codex Desktop** and **CodexHost Web** — zero host patching required.\n\n- **6 Editorial Palettes + Host Native**: Tuned after `dsh-claude-style 0.22.1` (**Claude**, **DeepSeek Cobalt**, **Parchment**, **Forest**, **Dusk**, **Rose**, **Host Native**) with optional custom Accent, Light/Dark Canvas, and Code Tint overrides, plus transparent sidebar wallpaper support.\n- **Original Pixel-Art Animated Mascots + Vector Fallback**: Ships the original **Clawd Crab**, **Deepy Whale**, and **Whale Girl** sprite sheets driven by hardware-accelerated WAAPI `steps(1)` playback (with left/right poke, rapid-click tickle, waking, and idle extras), plus **Claude Spark** and lightweight SVG mode.\n- **Bundled Editorial Webfonts & Surface Craft**: Includes `InterVariable`, `NotoSerifVariable`, `JetBrainsMonoVariable` (regular & italic), and `ClaudeStylePixel` (OFL), paired with calibrated exponential motion, themed selection/caret/scrollbars, and responsive mobile Web polish.\n- **Floating Turn Navigator Rail (`Alt+↑` / `Alt+↓`)**: Right-edge user-turn ticks with an expandable frosted-glass prompt outline drawer, 4-step desktop reading widths (`100% / 85% / 70% / 60%`), and Web Audio chimes.",
-    "zh-CN": "### Claude 风格主题（`v1.4.2` 双端统一版）\n\n专为 **Codex Desktop** 与 **CodexHost Web** 打造的 `manifestVersion: 2` 编辑风主题与伴侣插件，无需给宿主运行时打补丁。\n\n- **七套编辑风预设 + 透明侧栏跟随壁纸**：对齐 `dsh-claude-style 0.22.1` 官方色阶（**Claude 编辑白/墨黑**、**DeepSeek 钴蓝**、**复古羊皮纸**、**苔原森林**、**暮色星澜**、**玫瑰编辑**、**宿主原生**），支持自定义强调色与画布底色，导航栏自动跟随底层背景图片。\n- **原版像素帧动画小宠物 + 矢量回退**：内置原版 **Clawd 像素蟹**、**Deepy 小鲸鱼**、**鲸娘** 精灵图，采用硬件加速 WAAPI `steps(1)` 逐帧播放，支持左右戳一戳、连点 4 次挠痒痒、苏醒与随机待机动作，后台标签页自动暂停省电；另保留 **星芒火花** 与轻量矢量 SVG 模式。\n- **内置编辑风字体与精细动效**：随包提供 `Inter`、`Noto Serif`、`JetBrains Mono` 与 `ClaudeStylePixel` 字体，搭配统一物理减速曲线、主题化选区/光标/滚动条与移动端 Web 深度适配。\n- **右侧对话大纲导览栏（`Alt+↑` / `Alt+↓`）与四档宽度**：支持 `100% / 85% / 70% / 60%` 桌面阅读宽度、侧栏密度、界面缩放与 Web Audio 提示音。"
+    "en": "### Claude Style (`v1.6.0`)\n\nA unified `manifestVersion: 2` appearance & companion extension built cleanly for **Codex Desktop** and **CodexHost Web** — zero host patching required.\n\n- **Editorial Palettes, Custom Schemes & Claude Brand**: 6 presets + Host Native + custom multi-scheme manager with WCAG contrast check, 3-role font stacks, opacity & UI font scaling, and in-place top-left Claude logo replacement.\n- **Original Pixel-Art Animated Mascots**: Ships Clawd Crab, Deepy Whale, and Whale Girl sprite sheets with poke, tickle, drag, waking & idle extras.\n- **Chat UX & Composer Enhancements**: Streaming reveal, send flight/grow, reasoning stepped/collapsed modes, smooth caret, live Markdown/Math preview, waiting timer & Sodium optimization.\n- **Peakrate, Context Meter, Studio Dashboard & Quick Search**: Off-peak countdown, ring/pie context meter, live TTFT/tok/s/cost bar, home heatmap dashboard, active sessions bell & `Cmd/Ctrl+K` quick search.\n\nOpen the **Claude Style** Studio page for all 40+ settings.",
+    "zh-CN": "### Claude 风格主题（`v1.6.0` 双端统一版）\n\n专为 **Codex Desktop** 与 **CodexHost Web** 打造的 `manifestVersion: 2` 编辑风主题与伴侣插件，无需给宿主运行时打补丁。\n\n- **编辑风配色、多方案管理与 Claude 标志**：内置 6 套官方预设 + 自定义多方案与 WCAG 对比度检测、三栏字体栈、背景不透明度与独立界面字号，自动将左上角 CodexHost 替换为原版 Claude 图标与文字标志。\n- **原版像素帧动画小宠物**：Clawd 像素蟹、Deepy 小鲸鱼、鲸娘，支持左右戳一戳、连点挠痒痒、拖拽与双击归位。\n- **对话流与输入框增强**：流式逐字淡入、发送飞入/展开、思考步进/保持折叠、丝滑光标、输入框 Markdown/公式实时预览、等待秒表与 Sodium 性能优化。\n- **峰谷计费、上下文统计、首页仪表盘与快捷搜索**：峰谷倒计时、圆环/饼图上下文占比、TTFT/速度/费用统计条、首页热力图仪表盘、活跃会话铃铛与 `Cmd/Ctrl+K` 快捷搜索。\n\n可在 **Claude 风格** 工作台页面中配置全部 40+ 项高级选项。"
   },
   "author": "Solren-zhen",
   "repository": "https://github.com/Solren-zhen/codexhost-claude-style",
@@ -43,6 +43,12 @@
         { "value": "rose", "label": { "en": "Rose", "zh-CN": "玫瑰编辑" } },
         { "value": "off", "label": { "en": "Host Native", "zh-CN": "宿主原生" } }
       ]
+    },
+    {
+      "key": "replaceBrand",
+      "type": "boolean",
+      "label": { "en": "Replace CodexHost with Claude logo", "zh-CN": "左上角替换为 Claude 图标" },
+      "default": true
     },
     {
       "key": "mascot",
@@ -124,18 +130,31 @@
       "label": { "en": "Page zoom", "zh-CN": "界面缩放" },
       "default": "100",
       "options": [
+        { "value": "80", "label": { "en": "80%", "zh-CN": "80%" } },
         { "value": "90", "label": { "en": "90%", "zh-CN": "90%" } },
         { "value": "95", "label": { "en": "95%", "zh-CN": "95%" } },
         { "value": "100", "label": { "en": "100%", "zh-CN": "100%" } },
         { "value": "105", "label": { "en": "105%", "zh-CN": "105%" } },
-        { "value": "110", "label": { "en": "110%", "zh-CN": "110%" } }
+        { "value": "110", "label": { "en": "110%", "zh-CN": "110%" } },
+        { "value": "125", "label": { "en": "125%", "zh-CN": "125%" } }
       ]
     },
     {
       "key": "navigatorRail",
       "type": "boolean",
-      "label": { "en": "Message navigator rail", "zh-CN": "右侧对话大纲导览栏" },
+      "label": { "en": "Message navigator rail", "zh-CN": "对话大纲导览栏" },
       "default": true
+    },
+    {
+      "key": "turnNavPosition",
+      "type": "select",
+      "label": { "en": "Navigator rail position", "zh-CN": "导览栏位置" },
+      "default": "right-center",
+      "options": [
+        { "value": "right-center", "label": { "en": "Right Center", "zh-CN": "右侧居中" } },
+        { "value": "left-center", "label": { "en": "Left Center", "zh-CN": "左侧居中" } },
+        { "value": "left-top", "label": { "en": "Top Left", "zh-CN": "左上角" } }
+      ]
     },
     {
       "key": "soundCue",
@@ -149,45 +168,16 @@
       ]
     },
     {
-      "key": "welcomeTagline",
-      "type": "string",
-      "label": { "en": "Welcome banner text", "zh-CN": "新对话欢迎语" },
-      "placeholder": { "en": "Optional hero banner text", "zh-CN": "可选：新对话顶部问候语" },
-      "default": ""
+      "key": "quickSearch",
+      "type": "boolean",
+      "label": { "en": "Quick search (Cmd/Ctrl+K)", "zh-CN": "快捷搜索 (Cmd/Ctrl+K)" },
+      "default": true
     },
     {
       "key": "reduceMotion",
       "type": "boolean",
       "label": { "en": "Reduce animations", "zh-CN": "减弱动画效果" },
       "default": false
-    },
-    {
-      "key": "customAccent",
-      "type": "string",
-      "label": { "en": "Custom accent (#RRGGBB)", "zh-CN": "自定义强调色（#RRGGBB）" },
-      "placeholder": { "en": "#D97757", "zh-CN": "#D97757" },
-      "default": ""
-    },
-    {
-      "key": "customLightBg",
-      "type": "string",
-      "label": { "en": "Custom light background", "zh-CN": "自定义浅色画布底色" },
-      "placeholder": { "en": "#FFFFFF", "zh-CN": "#FFFFFF" },
-      "default": ""
-    },
-    {
-      "key": "customDarkBg",
-      "type": "string",
-      "label": { "en": "Custom dark background", "zh-CN": "自定义深色画布底色" },
-      "placeholder": { "en": "#191919", "zh-CN": "#191919" },
-      "default": ""
-    },
-    {
-      "key": "customCodeBg",
-      "type": "string",
-      "label": { "en": "Custom code block tint", "zh-CN": "自定义代码块底色" },
-      "placeholder": { "en": "#FFFFFF", "zh-CN": "#FFFFFF" },
-      "default": ""
     }
   ],
   "page": {

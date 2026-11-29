@@ -4,6 +4,9 @@ import {
   MASCOTS,
   PET_STATES,
   PRESETS,
+  RECOMMENDED_FONTS,
+  contrastRatio,
+  createCustomScheme,
   loadBundledFontsCss,
   normalizeSettings,
   pickText,
@@ -12,88 +15,31 @@ import {
 } from "../shared/presets.mjs";
 import { PET_CSS, createAnimatedPet } from "../shared/pet.mjs";
 import { playCue } from "../shared/sound.mjs";
+import { EFFECTS_CSS, openBanScreen, requestNotificationPermission } from "../shared/effects.mjs";
 
-const UI_TEXT = {
-  title: { en: "Claude Style Studio", "zh-CN": "Claude 风格工作台" },
-  subtitle: {
-    en: "Editorial palettes aligned with dsh-claude-style, animated vector companion pet, turn outline rail, sound chimes & reading comfort for Desktop and Web.",
-    "zh-CN": "深度对齐 dsh-claude-style 编辑风配色与字阶，搭配矢量动态小宠物、右侧对话大纲栏、完成提示音与双端排版调校。",
-  },
-  reset: { en: "Reset defaults", "zh-CN": "恢复默认" },
-  testSound: { en: "Test Chime", "zh-CN": "试听提示音" },
-  saved: { en: "Synced to host", "zh-CN": "已双端同步" },
-  saving: { en: "Saving...", "zh-CN": "保存中…" },
-  petSection: { en: "Companion Pet", "zh-CN": "动态桌面小宠物" },
-  petHint: { en: "Click any state to preview animations live, or poke left/right on the pet (4 fast clicks = tickle)!", "zh-CN": "点击下方状态即时预览动作与气泡，或点击宠物左/右侧戳一戳（连点 4 次触发挠痒痒）：" },
-  mascotStyleLabel: { en: "Pet Art Style", "zh-CN": "宠物画风" },
-  mascotStylePixel: { en: "Original Pixel Art (dsh-claude-style)", "zh-CN": "原版像素帧动画（推荐）" },
-  mascotStyleVector: { en: "Lightweight Vector SVG", "zh-CN": "轻量矢量 SVG" },
-  chatterLabel: { en: "Thought bubbles & click quips", "zh-CN": "悬停与点击状态气泡" },
-  taglineLabel: { en: "Empty-thread welcome ribbon (optional)", "zh-CN": "新对话顶部欢迎语横幅（可选）" },
-  taglinePlaceholder: { en: "e.g. Focused calm — craft clean code", "zh-CN": "例如：专注当下，写点耐看的代码" },
-  presetSection: { en: "Editorial Palettes & Custom Colors", "zh-CN": "编辑风预设与自定义色彩" },
-  customAccent: { en: "Custom Accent", "zh-CN": "自定义强调色" },
-  customLight: { en: "Light Canvas", "zh-CN": "浅色主画布" },
-  customDark: { en: "Dark Canvas", "zh-CN": "深色主画布" },
-  customCode: { en: "Code Tint", "zh-CN": "代码块底色" },
-  clearColors: { en: "Clear custom colors", "zh-CN": "清除自定义色彩" },
-  layoutSection: { en: "Typography, Layout & Sound", "zh-CN": "字体排版、阅读布局与提示音" },
-  typographyLabel: { en: "Typography", "zh-CN": "字体排版" },
-  widthLabel: { en: "Conversation Width", "zh-CN": "对话阅读宽度" },
-  gapLabel: { en: "Composer Bottom Spacing", "zh-CN": "输入框底部留白" },
-  sidebarLabel: { en: "Sidebar Density", "zh-CN": "侧边栏列表密度" },
-  zoomLabel: { en: "Page Zoom", "zh-CN": "界面整体缩放" },
-  soundLabel: { en: "Completion Sound Cue", "zh-CN": "完成 / 待确认提示音" },
-  navRailLabel: { en: "Outline Navigator Rail (Alt+↑ / Alt+↓)", "zh-CN": "右侧对话大纲导览栏（支持 Alt+↑ / Alt+↓ 跳转）" },
-  reduceMotionLabel: { en: "Reduce motion & animations", "zh-CN": "减弱界面与宠物动画" },
-  previewSection: { en: "Live Conversation & Token Preview", "zh-CN": "实时对话视觉与配色 Token 预览" },
-};
-
-const TYPO_OPTIONS = [
-  { id: "editorial", label: { en: "Editorial Serif Headings", "zh-CN": "编辑风衬线标题 + 清晰正文" } },
-  { id: "serif", label: { en: "Full Editorial Serif", "zh-CN": "全衬线沉浸阅读" } },
-  { id: "mono", label: { en: "Technical Mono", "zh-CN": "等宽极客风" } },
-  { id: "system", label: { en: "Host Default", "zh-CN": "跟随宿主默认" } },
-];
-
-const WIDTH_OPTIONS = [
-  { id: "1", label: { en: "100% Full", "zh-CN": "100% 全宽" } },
-  { id: "0.85", label: { en: "85% Balanced", "zh-CN": "85% 均衡（780px）" } },
-  { id: "0.7", label: { en: "70% Focused", "zh-CN": "70% 聚焦（640px）" } },
-  { id: "0.6", label: { en: "60% Narrow Editorial", "zh-CN": "60% 窄栏精读（560px）" } },
-];
-
-const GAP_OPTIONS = [
-  { id: "compact", label: { en: "Compact", "zh-CN": "紧凑" } },
-  { id: "theme", label: { en: "Balanced", "zh-CN": "均衡" } },
-  { id: "roomy", label: { en: "Roomy", "zh-CN": "宽松" } },
-];
-
-const DENSITY_OPTIONS = [
-  { id: "relaxed", label: { en: "Relaxed", "zh-CN": "舒展" } },
-  { id: "compact", label: { en: "Compact", "zh-CN": "紧凑" } },
-];
-
-const SOUND_OPTIONS = [
-  { id: "off", label: { en: "Off", "zh-CN": "关闭" } },
-  { id: "soft", label: { en: "Soft Chime", "zh-CN": "轻柔风铃" } },
-  { id: "clear", label: { en: "Clear Ping", "zh-CN": "清脆提示" } },
+const TABS = [
+  { id: "appearance", label: { en: "Appearance & Fonts", "zh-CN": "外观与字体" } },
+  { id: "companion", label: { en: "Pet & Easter Eggs", "zh-CN": "宠物与彩蛋" } },
+  { id: "chat", label: { en: "Chat & Composer", "zh-CN": "对话与输入" } },
+  { id: "workspace", label: { en: "Sidebar, Nav & Perf", "zh-CN": "侧栏、导览与性能" } },
 ];
 
 export function mount(root, api) {
   let settings = normalizeSettings(DEFAULT_SETTINGS);
   let locale = api.locale || "en";
   let colorScheme = api.colorScheme || "light";
+  let activeTab = "appearance";
   let previewState = "idle";
   let saveState = "saved";
   let savingChain = Promise.resolve();
+  let closeBanOverlay = null;
 
   const resolveAssetUrl = (relPath) => {
     if (typeof api?.assets?.url === "function") {
       try {
         return api.assets.url(relPath);
       } catch {
-        // Fallback to module-relative URL below.
+        // Fallback below
       }
     }
     try {
@@ -104,13 +50,13 @@ export function mount(root, api) {
   };
 
   const styleInject = document.createElement("style");
-  styleInject.textContent = PET_CSS;
+  styleInject.textContent = `${PET_CSS}\n${EFFECTS_CSS}`;
   root.appendChild(styleInject);
 
   loadBundledFontsCss(resolveAssetUrl)
     .then((fontsCss) => {
       if (api.signal.aborted || !fontsCss) return;
-      styleInject.textContent = `${fontsCss}\n${PET_CSS}`;
+      styleInject.textContent = `${fontsCss}\n${PET_CSS}\n${EFFECTS_CSS}`;
     })
     .catch(() => {});
 
@@ -120,9 +66,14 @@ export function mount(root, api) {
 
   let showcasePet = null;
   let previewPet = null;
+  let syncPillEl = null;
 
-  function t(key) {
-    return pickText(UI_TEXT[key], locale);
+  const zh = () => typeof locale === "string" && locale.toLowerCase().startsWith("zh");
+  const tr = (en, cn) => (zh() ? cn : en);
+
+  function updateSyncPillText() {
+    if (!syncPillEl) return;
+    syncPillEl.textContent = `${api.hostTarget === "desktop" ? "Desktop" : "Web"} · ${colorScheme} · ${saveState === "saving" ? tr("Saving...", "保存中…") : tr("Synced", "已双端同步")}`;
   }
 
   function queueSave(patch) {
@@ -133,14 +84,17 @@ export function mount(root, api) {
       .then(() => api.storage.set(settings))
       .then((persisted) => {
         if (api.signal.aborted) return;
-        settings = normalizeSettings(persisted || settings);
+        const nextNorm = normalizeSettings(persisted || settings);
+        const changed = JSON.stringify(nextNorm) !== JSON.stringify(settings);
+        settings = nextNorm;
         saveState = "saved";
-        render();
+        if (changed) render();
+        else updateSyncPillText();
       })
       .catch(() => {
         if (api.signal.aborted) return;
         saveState = "saved";
-        render();
+        updateSyncPillText();
       });
   }
 
@@ -153,8 +107,7 @@ export function mount(root, api) {
     input.type = "checkbox";
     input.checked = Boolean(checked);
     input.addEventListener("change", () => onChange(input.checked));
-    label.appendChild(span);
-    label.appendChild(input);
+    label.append(span, input);
     return label;
   }
 
@@ -174,8 +127,34 @@ export function mount(root, api) {
       sel.appendChild(o);
     }
     sel.addEventListener("change", () => onChange(sel.value));
-    wrap.appendChild(lbl);
-    wrap.appendChild(sel);
+    wrap.append(lbl, sel);
+    return wrap;
+  }
+
+  function makeRangeField(labelText, value, min, max, step, unit, onChange) {
+    const wrap = document.createElement("div");
+    wrap.className = "cs-field";
+    const hd = document.createElement("div");
+    hd.className = "cs-range-hd";
+    const lbl = document.createElement("span");
+    lbl.className = "cs-field-label";
+    lbl.textContent = labelText;
+    const valEl = document.createElement("span");
+    valEl.className = "cs-range-val";
+    valEl.textContent = `${value}${unit}`;
+    hd.append(lbl, valEl);
+    const range = document.createElement("input");
+    range.type = "range";
+    range.className = "cs-range";
+    range.min = String(min);
+    range.max = String(max);
+    range.step = String(step);
+    range.value = String(value);
+    range.addEventListener("input", () => {
+      valEl.textContent = `${range.value}${unit}`;
+    });
+    range.addEventListener("change", () => onChange(range.value));
+    wrap.append(hd, range);
     return wrap;
   }
 
@@ -189,7 +168,7 @@ export function mount(root, api) {
     row.className = "cs-color-row";
     const picker = document.createElement("input");
     picker.type = "color";
-    picker.value = sanitizeHex(value) || (sanitizeHex(fallbackHex) || "#D97757");
+    picker.value = sanitizeHex(value) || sanitizeHex(fallbackHex) || "#D97757";
     picker.addEventListener("change", () => onChange(picker.value));
     const text = document.createElement("input");
     text.type = "text";
@@ -197,22 +176,131 @@ export function mount(root, api) {
     text.placeholder = fallbackHex;
     text.value = value || "";
     text.addEventListener("change", () => onChange(sanitizeHex(text.value)));
-    row.appendChild(picker);
-    row.appendChild(text);
-    wrap.appendChild(lbl);
-    wrap.appendChild(row);
+    row.append(picker, text);
+    wrap.append(lbl, row);
     return wrap;
+  }
+
+  function renderFontRoleCard(roleKey, titleText, stack, recommended) {
+    const card = document.createElement("div");
+    card.className = "cs-subcard";
+    const hd = document.createElement("div");
+    hd.className = "cs-subcard-hd";
+    const title = document.createElement("strong");
+    title.textContent = titleText;
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.className = "cs-mini-btn";
+    resetBtn.textContent = tr("Reset", "恢复默认");
+    resetBtn.disabled = stack.length === 0;
+    resetBtn.addEventListener("click", () => queueSave({ [roleKey]: [] }));
+    hd.append(title, resetBtn);
+    card.appendChild(hd);
+
+    const list = document.createElement("div");
+    list.className = "cs-font-stack";
+    if (stack.length === 0) {
+      const empty = document.createElement("span");
+      empty.className = "cs-muted cs-small";
+      empty.textContent = tr("Following theme default", "跟随主题默认字体");
+      list.appendChild(empty);
+    } else {
+      stack.forEach((fontName, idx) => {
+        const pill = document.createElement("div");
+        pill.className = "cs-font-pill";
+        const name = document.createElement("span");
+        name.textContent = fontName;
+        name.style.fontFamily = `"${fontName}", sans-serif`;
+        const ops = document.createElement("span");
+        ops.className = "cs-font-ops";
+        if (idx > 0) {
+          const up = document.createElement("button");
+          up.type = "button";
+          up.className = "cs-mini-btn";
+          up.textContent = "↑";
+          up.addEventListener("click", () => {
+            const next = [...stack];
+            [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+            queueSave({ [roleKey]: next });
+          });
+          ops.appendChild(up);
+        }
+        if (idx < stack.length - 1) {
+          const dn = document.createElement("button");
+          dn.type = "button";
+          dn.className = "cs-mini-btn";
+          dn.textContent = "↓";
+          dn.addEventListener("click", () => {
+            const next = [...stack];
+            [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
+            queueSave({ [roleKey]: next });
+          });
+          ops.appendChild(dn);
+        }
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "cs-mini-btn";
+        rm.textContent = "×";
+        rm.addEventListener("click", () => {
+          queueSave({ [roleKey]: stack.filter((_, i) => i !== idx) });
+        });
+        ops.appendChild(rm);
+        pill.append(name, ops);
+        list.appendChild(pill);
+      });
+    }
+    card.appendChild(list);
+
+    const addRow = document.createElement("div");
+    addRow.className = "cs-inline-row";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "cs-input";
+    input.placeholder = tr("Add system font family...", "输入本机字体名回车添加…");
+    const addFont = (name) => {
+      const clean = String(name || "").trim();
+      if (!clean || stack.includes(clean)) return;
+      queueSave({ [roleKey]: [...stack, clean] });
+    };
+    input.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        addFont(input.value);
+      }
+    });
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "cs-btn cs-btn-ghost";
+    addBtn.textContent = "+";
+    addBtn.addEventListener("click", () => addFont(input.value));
+    addRow.append(input, addBtn);
+    card.appendChild(addRow);
+
+    const recRow = document.createElement("div");
+    recRow.className = "cs-chip-group";
+    for (const f of recommended) {
+      if (stack.includes(f)) continue;
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "cs-chip cs-chip-sm";
+      chip.textContent = f;
+      chip.addEventListener("click", () => addFont(f));
+      recRow.appendChild(chip);
+    }
+    card.appendChild(recRow);
+    return card;
   }
 
   function render() {
     if (api.signal.aborted) return;
+    const prevScrollY = typeof window !== "undefined" ? window.scrollY : 0;
+    const prevRootScroll = root.scrollTop || 0;
     if (showcasePet) showcasePet.destroy();
     if (previewPet) previewPet.destroy();
     showcasePet = null;
     previewPet = null;
     shell.replaceChildren();
 
-    const isZh = typeof locale === "string" && locale.toLowerCase().startsWith("zh");
     const palette = resolvePalette(settings);
     const scheme = colorScheme === "dark" ? palette.dark : palette.light;
     shell.style.setProperty("--cs-preview-accent", palette.accent);
@@ -222,252 +310,726 @@ export function mount(root, api) {
     header.className = "cs-header";
     const titleBox = document.createElement("div");
     const h1 = document.createElement("h1");
-    h1.textContent = t("title");
+    h1.textContent = tr("Claude Style Studio", "Claude 风格工作台");
     const sub = document.createElement("p");
     sub.className = "cs-subtitle";
-    sub.textContent = t("subtitle");
-    titleBox.appendChild(h1);
-    titleBox.appendChild(sub);
+    sub.textContent = tr(
+      "Full frontend feature parity with dsh-claude-style 0.22.5: multi-scheme palettes with WCAG contrast, 3-role font stacks, custom brand lockup, streaming reveal, smooth caret, live Markdown/Math preview, glyph ripple & pixel pets.",
+      "全面对齐 dsh-claude-style 0.22.5 纯前端能力：多方案配色与对比度检查、三栏字体栈、自定义品牌标志、流式逐字淡入、丝滑光标、输入框 Markdown/公式预览、水波纹背景与像素宠物。"
+    );
+    titleBox.append(h1, sub);
 
     const headerActions = document.createElement("div");
     headerActions.className = "cs-header-actions";
     const syncPill = document.createElement("span");
     syncPill.className = "cs-pill";
-    syncPill.textContent = `${api.hostTarget === "desktop" ? "Desktop" : "Web"} · ${colorScheme} · ${saveState === "saving" ? t("saving") : t("saved")}`;
+    syncPillEl = syncPill;
+    updateSyncPillText();
     const soundBtn = document.createElement("button");
     soundBtn.type = "button";
     soundBtn.className = "cs-btn";
-    soundBtn.textContent = t("testSound");
-    soundBtn.addEventListener("click", () => {
-      playCue(settings.soundCue === "off" ? "soft" : settings.soundCue, "complete", true);
-    });
+    soundBtn.textContent = tr("Test Chime", "试听提示音");
+    soundBtn.addEventListener("click", () => playCue(settings.soundCue === "off" ? "soft" : settings.soundCue, "complete", true));
     const resetBtn = document.createElement("button");
     resetBtn.type = "button";
     resetBtn.className = "cs-btn cs-btn-ghost";
-    resetBtn.textContent = t("reset");
+    resetBtn.textContent = tr("Reset", "恢复默认");
     resetBtn.addEventListener("click", () => {
       previewState = "idle";
       queueSave({ ...DEFAULT_SETTINGS });
     });
-    headerActions.appendChild(syncPill);
-    headerActions.appendChild(soundBtn);
-    headerActions.appendChild(resetBtn);
-    header.appendChild(titleBox);
-    header.appendChild(headerActions);
+    headerActions.append(syncPill, soundBtn, resetBtn);
+    header.append(titleBox, headerActions);
     shell.appendChild(header);
 
-    // Section 1: Animated Companion Pet Lab
-    const petSec = document.createElement("section");
-    petSec.className = "cs-card";
-    const petH2 = document.createElement("h2");
-    petH2.textContent = t("petSection");
-    petSec.appendChild(petH2);
-
-    const petLab = document.createElement("div");
-    petLab.className = "cs-pet-lab";
-
-    const stage = document.createElement("div");
-    stage.className = "cs-pet-stage";
-    stage.style.background = scheme.surface;
-    stage.style.borderColor = scheme.border;
-
-    showcasePet = createAnimatedPet({
-      mascot: settings.mascot,
-      mascotStyle: settings.mascotStyle,
-      resolveAssetUrl,
-      state: previewState,
-      locale,
-      chatter: settings.mascotChatter,
-      reduceMotion: settings.reduceMotion,
-      size: "lg",
-      accent: palette.accent,
-      ink: scheme.text,
-      muted: scheme.muted,
-      surface: scheme.elevated,
-      border: scheme.border,
-      onClick: (_ev, side) => {
-        showcasePet.poke(isZh ? "干劲满满！" : "Ready to ship!", side);
-        playCue(settings.soundCue, "pet");
-      },
-    });
-
-    const stageHint = document.createElement("div");
-    stageHint.className = "cs-stage-caption";
-    const activeMascotMeta = MASCOTS.find((m) => m.id === settings.mascot) || MASCOTS[0];
-    stageHint.textContent = pickText(activeMascotMeta.name, locale);
-    const stageSub = document.createElement("div");
-    stageSub.className = "cs-muted cs-small";
-    stageSub.textContent = pickText(activeMascotMeta.tagline, locale);
-    stage.appendChild(showcasePet.el);
-    stage.appendChild(stageHint);
-    stage.appendChild(stageSub);
-
-    const petControls = document.createElement("div");
-    petControls.className = "cs-pet-controls";
-
-    const mascotGrid = document.createElement("div");
-    mascotGrid.className = "cs-chip-group";
-    for (const m of MASCOTS) {
+    // Tabs
+    const tabBar = document.createElement("nav");
+    tabBar.className = "cs-tabs";
+    for (const tab of TABS) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "cs-chip";
-      if (m.id === settings.mascot) btn.setAttribute("data-active", "true");
-      btn.textContent = pickText(m.name, locale);
-      btn.addEventListener("click", () => queueSave({ mascot: m.id }));
-      mascotGrid.appendChild(btn);
-    }
-    petControls.appendChild(mascotGrid);
-
-    const stateHint = document.createElement("p");
-    stateHint.className = "cs-muted cs-small";
-    stateHint.textContent = t("petHint");
-    petControls.appendChild(stateHint);
-
-    const stateGrid = document.createElement("div");
-    stateGrid.className = "cs-chip-group";
-    for (const st of PET_STATES) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "cs-chip cs-chip-sm";
-      if (st.id === previewState) btn.setAttribute("data-active", "true");
-      btn.textContent = pickText(st.label, locale);
+      btn.className = "cs-tab";
+      if (tab.id === activeTab) btn.setAttribute("data-active", "true");
+      btn.textContent = pickText(tab.label, locale);
       btn.addEventListener("click", () => {
-        previewState = st.id;
-        showcasePet.update({ state: st.id });
-        if (previewPet) previewPet.update({ state: st.id });
-        showcasePet.flashBubble(pickText(st.bubble, locale), 2400);
-        for (const el of stateGrid.children) el.removeAttribute("data-active");
-        btn.setAttribute("data-active", "true");
+        activeTab = tab.id;
+        render();
       });
-      stateGrid.appendChild(btn);
+      tabBar.appendChild(btn);
     }
-    petControls.appendChild(stateGrid);
+    shell.appendChild(tabBar);
 
-    const petMetaRow = document.createElement("div");
-    petMetaRow.className = "cs-form-grid";
-    petMetaRow.appendChild(
-      makeSelectField(
-        t("mascotStyleLabel"),
-        settings.mascotStyle,
-        [
-          { id: "pixel", label: UI_TEXT.mascotStylePixel },
-          { id: "vector", label: UI_TEXT.mascotStyleVector },
-        ],
-        (val) => queueSave({ mascotStyle: val })
-      )
-    );
-    const tagField = document.createElement("div");
-    tagField.className = "cs-field";
-    const tagLbl = document.createElement("label");
-    tagLbl.className = "cs-field-label";
-    tagLbl.textContent = t("taglineLabel");
-    const tagInput = document.createElement("input");
-    tagInput.type = "text";
-    tagInput.className = "cs-input";
-    tagInput.placeholder = t("taglinePlaceholder");
-    tagInput.value = settings.welcomeTagline;
-    tagInput.addEventListener("change", () => queueSave({ welcomeTagline: tagInput.value }));
-    tagField.appendChild(tagLbl);
-    tagField.appendChild(tagInput);
-    petMetaRow.appendChild(tagField);
-    petControls.appendChild(petMetaRow);
-    petControls.appendChild(makeToggle(t("chatterLabel"), settings.mascotChatter, (v) => queueSave({ mascotChatter: v })));
+    // TAB 1: Appearance, Multi-Scheme Palettes, Fonts, Brand
+    if (activeTab === "appearance") {
+      const sec = document.createElement("section");
+      sec.className = "cs-card";
+      const hdRow = document.createElement("div");
+      hdRow.className = "cs-subcard-hd";
+      const h2 = document.createElement("h2");
+      h2.textContent = tr("Editorial Palettes & Custom Schemes", "编辑风配色与自定义方案管理");
+      const newSchemeBtn = document.createElement("button");
+      newSchemeBtn.type = "button";
+      newSchemeBtn.className = "cs-btn";
+      newSchemeBtn.textContent = tr("+ New Scheme", "+ 新建配色方案");
+      newSchemeBtn.addEventListener("click", () => {
+        const created = createCustomScheme(
+          palette.baseId || "claude",
+          tr(`Scheme ${settings.paletteSchemes.length + 1}`, `自定义方案 ${settings.paletteSchemes.length + 1}`)
+        );
+        queueSave({
+          paletteSchemes: [...settings.paletteSchemes, created],
+          themePreset: created.id,
+        });
+      });
+      hdRow.append(h2, newSchemeBtn);
+      sec.appendChild(hdRow);
 
-    petLab.appendChild(stage);
-    petLab.appendChild(petControls);
-    petSec.appendChild(petLab);
-    shell.appendChild(petSec);
+      // WCAG Contrast Readout
+      const textRatio = contrastRatio(scheme.text, scheme.bg);
+      const accentRatio = contrastRatio(palette.accent, scheme.bg);
+      const wcagRow = document.createElement("div");
+      wcagRow.className = "cs-wcag-row";
+      const mkBadge = (label, ratio, min) => {
+        const b = document.createElement("span");
+        b.className = "cs-wcag-badge";
+        b.setAttribute("data-ok", ratio >= min ? "true" : "false");
+        b.textContent = `${label}: ${ratio.toFixed(2)}:1 ${ratio >= min ? "✓ AA" : "⚠ < " + min + ":1"}`;
+        return b;
+      };
+      wcagRow.append(
+        mkBadge(tr("Text / Canvas", "正文 / 背景"), textRatio, 4.5),
+        mkBadge(tr("Accent / Canvas", "强调色 / 背景"), accentRatio, 3.0)
+      );
+      sec.appendChild(wcagRow);
 
-    // Section 2: Presets & Custom Colors
-    const presetSec = document.createElement("section");
-    presetSec.className = "cs-card";
-    const presetH2 = document.createElement("h2");
-    presetH2.textContent = t("presetSection");
-    presetSec.appendChild(presetH2);
-
-    const presetGrid = document.createElement("div");
-    presetGrid.className = "cs-preset-grid";
-    for (const p of PRESETS) {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "cs-preset-card";
-      if (p.id === settings.themePreset) card.setAttribute("data-active", "true");
-      const swatches = document.createElement("div");
-      swatches.className = "cs-swatches";
-      for (const hex of [p.light.bg, p.light.sidebar, p.accent, p.dark.bg]) {
-        const dot = document.createElement("span");
-        dot.className = "cs-swatch-dot";
-        dot.style.background = hex;
-        swatches.appendChild(dot);
+      // Built-in presets + Custom schemes grid
+      const presetGrid = document.createElement("div");
+      presetGrid.className = "cs-preset-grid";
+      for (const p of PRESETS) {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "cs-preset-card";
+        if (p.id === settings.themePreset) card.setAttribute("data-active", "true");
+        const swatches = document.createElement("div");
+        swatches.className = "cs-swatches";
+        for (const hex of [p.light.bg, p.light.sidebar, p.accent, p.dark.bg]) {
+          const dot = document.createElement("span");
+          dot.className = "cs-swatch-dot";
+          dot.style.background = hex;
+          swatches.appendChild(dot);
+        }
+        const nameEl = document.createElement("div");
+        nameEl.className = "cs-preset-name";
+        nameEl.textContent = pickText(p.name, locale);
+        const tagEl = document.createElement("div");
+        tagEl.className = "cs-preset-tag";
+        tagEl.textContent = pickText(p.tagline, locale);
+        card.append(swatches, nameEl, tagEl);
+        card.addEventListener("click", () => queueSave({ themePreset: p.id }));
+        presetGrid.appendChild(card);
       }
-      const nameEl = document.createElement("div");
-      nameEl.className = "cs-preset-name";
-      nameEl.textContent = pickText(p.name, locale);
-      const tagEl = document.createElement("div");
-      tagEl.className = "cs-preset-tag";
-      tagEl.textContent = pickText(p.tagline, locale);
-      card.appendChild(swatches);
-      card.appendChild(nameEl);
-      card.appendChild(tagEl);
-      card.addEventListener("click", () => queueSave({ themePreset: p.id }));
-      presetGrid.appendChild(card);
+
+      for (const cs of settings.paletteSchemes) {
+        const base = PRESETS.find((p) => p.id === cs.base) || PRESETS[0];
+        const card = document.createElement("div");
+        card.className = "cs-preset-card";
+        if (cs.id === settings.themePreset) card.setAttribute("data-active", "true");
+        card.addEventListener("click", () => queueSave({ themePreset: cs.id }));
+        const swatches = document.createElement("div");
+        swatches.className = "cs-swatches";
+        for (const hex of [cs.lightBg || base.light.bg, cs.accent || base.accent, cs.darkBg || base.dark.bg, cs.codeBg || base.light.codeBg]) {
+          const dot = document.createElement("span");
+          dot.className = "cs-swatch-dot";
+          dot.style.background = hex;
+          swatches.appendChild(dot);
+        }
+        const nameEl = document.createElement("div");
+        nameEl.className = "cs-preset-name";
+        nameEl.textContent = cs.name;
+        const ops = document.createElement("div");
+        ops.className = "cs-scheme-ops";
+        const dupBtn = document.createElement("button");
+        dupBtn.type = "button";
+        dupBtn.className = "cs-mini-btn";
+        dupBtn.textContent = tr("Copy", "复制");
+        dupBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const copy = { ...cs, id: `scheme-${Date.now().toString(36)}`, name: `${cs.name} ${tr("Copy", "副本")}` };
+          queueSave({ paletteSchemes: [...settings.paletteSchemes, copy], themePreset: copy.id });
+        });
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "cs-mini-btn";
+        delBtn.textContent = tr("Delete", "删除");
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const remaining = settings.paletteSchemes.filter((x) => x.id !== cs.id);
+          queueSave({
+            paletteSchemes: remaining,
+            themePreset: settings.themePreset === cs.id ? "claude" : settings.themePreset,
+          });
+        });
+        ops.append(dupBtn, delBtn);
+        card.append(swatches, nameEl, ops);
+        presetGrid.appendChild(card);
+      }
+      sec.appendChild(presetGrid);
+
+      // Active Custom Scheme Editor
+      const activeCustom = settings.paletteSchemes.find((x) => x.id === settings.themePreset);
+      if (activeCustom) {
+        const editor = document.createElement("div");
+        editor.className = "cs-subcard";
+        const updateScheme = (patch) => {
+          const nextList = settings.paletteSchemes.map((x) => (x.id === activeCustom.id ? { ...x, ...patch } : x));
+          queueSave({ paletteSchemes: nextList });
+        };
+        const edGrid = document.createElement("div");
+        edGrid.className = "cs-form-grid";
+        const nameField = document.createElement("div");
+        nameField.className = "cs-field";
+        const nLbl = document.createElement("label");
+        nLbl.className = "cs-field-label";
+        nLbl.textContent = tr("Scheme Name", "方案名称");
+        const nInput = document.createElement("input");
+        nInput.type = "text";
+        nInput.className = "cs-input";
+        nInput.value = activeCustom.name;
+        nInput.addEventListener("change", () => updateScheme({ name: nInput.value.trim() || activeCustom.name }));
+        nameField.append(nLbl, nInput);
+        edGrid.append(
+          nameField,
+          makeSelectField(
+            tr("Base Preset", "基准预设"),
+            activeCustom.base,
+            PRESETS.filter((p) => p.id !== "off").map((p) => ({ id: p.id, label: p.name })),
+            (v) => updateScheme({ base: v })
+          ),
+          makeSelectField(
+            tr("Dark Mode Borders", "深色描边风格"),
+            activeCustom.darkEdges,
+            [
+              { id: "highlight", text: tr("Highlight Border", "高光描边") },
+              { id: "flat", text: tr("Flat Border", "平色描边") },
+            ],
+            (v) => updateScheme({ darkEdges: v })
+          )
+        );
+        const edColors = document.createElement("div");
+        edColors.className = "cs-color-grid";
+        edColors.append(
+          makeColorField(tr("Scheme Accent", "方案强调色"), activeCustom.accent, palette.accent, (v) => updateScheme({ accent: v })),
+          makeColorField(tr("Scheme Light Canvas", "方案浅色背景"), activeCustom.lightBg, palette.light.bg, (v) => updateScheme({ lightBg: v })),
+          makeColorField(tr("Scheme Dark Canvas", "方案深色背景"), activeCustom.darkBg, palette.dark.bg, (v) => updateScheme({ darkBg: v })),
+          makeColorField(tr("Scheme Code Tint", "方案代码块底色"), activeCustom.codeBg, palette.light.codeBg, (v) => updateScheme({ codeBg: v }))
+        );
+        editor.append(edGrid, edColors);
+        sec.appendChild(editor);
+      }
+
+      // Quick color overrides + Opacity & UI Font Size sliders
+      const colorGrid = document.createElement("div");
+      colorGrid.className = "cs-color-grid";
+      colorGrid.append(
+        makeColorField(tr("Quick Accent Override", "快捷强调色覆盖"), settings.customAccent, palette.accent, (v) => queueSave({ customAccent: v })),
+        makeColorField(tr("Light Canvas", "浅色画布"), settings.customLightBg, palette.light.bg, (v) => queueSave({ customLightBg: v })),
+        makeColorField(tr("Dark Canvas", "深色画布"), settings.customDarkBg, palette.dark.bg, (v) => queueSave({ customDarkBg: v })),
+        makeColorField(tr("Code Tint", "代码块底色"), settings.customCodeBg, palette.light.codeBg, (v) => queueSave({ customCodeBg: v }))
+      );
+      sec.appendChild(colorGrid);
+
+      const sliderGrid = document.createElement("div");
+      sliderGrid.className = "cs-form-grid";
+      sliderGrid.append(
+        makeRangeField(tr("Background Opacity (for wallpapers)", "背景不透明度（透出壁纸）"), settings.backgroundOpacity, 0, 100, 5, "%", (v) => queueSave({ backgroundOpacity: v })),
+        makeRangeField(tr("Interface Font Size (independent of zoom)", "独立界面字号（不随页面缩放）"), settings.interfaceFontSize, 80, 160, 5, "%", (v) => queueSave({ interfaceFontSize: v })),
+        makeSelectField(
+          tr("Typography Preset", "字体预设"),
+          settings.typography,
+          [
+            { id: "editorial", text: tr("Editorial Serif Headings", "编辑风衬线标题") },
+            { id: "serif", text: tr("Full Editorial Serif", "全衬线阅读") },
+            { id: "mono", text: tr("Technical Mono", "等宽极客风") },
+            { id: "system", text: tr("Host Default", "跟随宿主默认") },
+          ],
+          (v) => queueSave({ typography: v })
+        )
+      );
+      sec.appendChild(sliderGrid);
+      shell.appendChild(sec);
+
+      // 3-Role Font Stack Cards
+      const fontSec = document.createElement("section");
+      fontSec.className = "cs-card";
+      const fontH2 = document.createElement("h2");
+      fontH2.textContent = tr("Three-Role Font Stacks (Prose / UI / Code)", "三栏自定义字体栈（正文 / 界面 / 代码）");
+      fontSec.appendChild(fontH2);
+      const fontGrid = document.createElement("div");
+      fontGrid.className = "cs-three-col";
+      fontGrid.append(
+        renderFontRoleCard("fontProse", tr("Prose Font", "正文字体"), settings.fontProse, RECOMMENDED_FONTS.prose),
+        renderFontRoleCard("fontUi", tr("Interface Font", "界面字体"), settings.fontUi, RECOMMENDED_FONTS.ui),
+        renderFontRoleCard("fontCode", tr("Code Font", "代码字体"), settings.fontCode, RECOMMENDED_FONTS.code)
+      );
+      fontSec.appendChild(fontGrid);
+      shell.appendChild(fontSec);
+
+      // Custom Brand Lockup
+      const brandSec = document.createElement("section");
+      brandSec.className = "cs-card";
+      const brandH2 = document.createElement("h2");
+      brandH2.textContent = tr("Custom Brand Name & Logo Mark", "自定义品牌名称与 Logo 标志");
+      brandSec.appendChild(brandH2);
+      const brandGrid = document.createElement("div");
+      brandGrid.className = "cs-form-grid";
+      const bnField = document.createElement("div");
+      bnField.className = "cs-field";
+      const bnLbl = document.createElement("label");
+      bnLbl.className = "cs-field-label";
+      bnLbl.textContent = tr("Brand Name", "品牌名称");
+      const bnIn = document.createElement("input");
+      bnIn.type = "text";
+      bnIn.className = "cs-input";
+      bnIn.placeholder = tr("e.g. Claude Code Studio", "例如：Claude Code Studio");
+      bnIn.value = settings.brandName;
+      bnIn.addEventListener("change", () => queueSave({ brandName: bnIn.value }));
+      bnField.append(bnLbl, bnIn);
+
+      const uploadField = document.createElement("div");
+      uploadField.className = "cs-field";
+      const upLbl = document.createElement("label");
+      upLbl.className = "cs-field-label";
+      upLbl.textContent = tr("Logo Image (PNG/SVG/WebP ≤ 2MB)", "上传标志图片（PNG/SVG/WebP ≤ 2MB）");
+      const upRow = document.createElement("div");
+      upRow.className = "cs-inline-row";
+      const fileIn = document.createElement("input");
+      fileIn.type = "file";
+      fileIn.accept = "image/png,image/svg+xml,image/webp";
+      fileIn.className = "cs-input";
+      fileIn.addEventListener("change", () => {
+        const f = fileIn.files?.[0];
+        if (!f || f.size > 2 * 1024 * 1024) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === "string") queueSave({ brandMarkDataUrl: reader.result });
+        };
+        reader.readAsDataURL(f);
+      });
+      upRow.appendChild(fileIn);
+      if (settings.brandMarkDataUrl) {
+        const clr = document.createElement("button");
+        clr.type = "button";
+        clr.className = "cs-btn cs-btn-ghost";
+        clr.textContent = tr("Clear", "移除");
+        clr.addEventListener("click", () => queueSave({ brandMarkDataUrl: "" }));
+        upRow.appendChild(clr);
+      }
+      uploadField.append(upLbl, upRow);
+
+      brandGrid.append(
+        bnField,
+        uploadField,
+        makeSelectField(
+          tr("Logo Color Mode", "标志颜色模式"),
+          settings.brandInk,
+          [
+            { id: "original", text: tr("Original", "标志原色") },
+            { id: "accent", text: tr("Accent Color", "跟随强调色") },
+            { id: "text", text: tr("Text Color", "跟随文字色") },
+          ],
+          (v) => queueSave({ brandInk: v })
+        )
+      );
+      brandSec.appendChild(brandGrid);
+      brandSec.appendChild(
+        makeToggle(
+          tr("Replace top-left CodexHost logo with Claude mark & wordmark", "将左上角 CodexHost 替换为原版 Claude 图标与文字标志"),
+          settings.replaceBrand,
+          (v) => queueSave({ replaceBrand: v })
+        )
+      );
+      shell.appendChild(brandSec);
     }
-    presetSec.appendChild(presetGrid);
 
-    const colorGrid = document.createElement("div");
-    colorGrid.className = "cs-color-grid";
-    colorGrid.appendChild(makeColorField(t("customAccent"), settings.customAccent, palette.accent, (v) => queueSave({ customAccent: v })));
-    colorGrid.appendChild(makeColorField(t("customLight"), settings.customLightBg, palette.light.bg, (v) => queueSave({ customLightBg: v })));
-    colorGrid.appendChild(makeColorField(t("customDark"), settings.customDarkBg, palette.dark.bg, (v) => queueSave({ customDarkBg: v })));
-    colorGrid.appendChild(makeColorField(t("customCode"), settings.customCodeBg, palette.light.codeBg, (v) => queueSave({ customCodeBg: v })));
-    presetSec.appendChild(colorGrid);
+    // TAB 2: Pet Lab & Easter Eggs
+    if (activeTab === "companion") {
+      const petSec = document.createElement("section");
+      petSec.className = "cs-card";
+      const petH2 = document.createElement("h2");
+      petH2.textContent = tr("Interactive Companion Pet Lab", "动态桌面小宠物实验室");
+      petSec.appendChild(petH2);
 
-    if (settings.customAccent || settings.customLightBg || settings.customDarkBg || settings.customCodeBg) {
-      const clearBtn = document.createElement("button");
-      clearBtn.type = "button";
-      clearBtn.className = "cs-btn cs-btn-ghost cs-clear-colors";
-      clearBtn.textContent = t("clearColors");
-      clearBtn.addEventListener("click", () => queueSave({ customAccent: "", customLightBg: "", customDarkBg: "", customCodeBg: "" }));
-      presetSec.appendChild(clearBtn);
+      const petLab = document.createElement("div");
+      petLab.className = "cs-pet-lab";
+      const stage = document.createElement("div");
+      stage.className = "cs-pet-stage";
+      stage.style.background = scheme.surface;
+      stage.style.borderColor = scheme.border;
+
+      showcasePet = createAnimatedPet({
+        mascot: settings.mascot,
+        mascotStyle: settings.mascotStyle,
+        resolveAssetUrl,
+        state: previewState,
+        locale,
+        chatter: settings.mascotChatter,
+        reduceMotion: settings.reduceMotion,
+        size: "lg",
+        accent: palette.accent,
+        ink: scheme.text,
+        muted: scheme.muted,
+        surface: scheme.elevated,
+        border: scheme.border,
+        onClick: (_ev, side) => {
+          showcasePet.poke(tr("Ready to ship!", "干劲满满！"), side);
+          playCue(settings.soundCue, "pet");
+        },
+        onDragMove: () => {},
+      });
+
+      const activeMeta = MASCOTS.find((m) => m.id === settings.mascot) || MASCOTS[0];
+      const cap = document.createElement("div");
+      cap.className = "cs-stage-caption";
+      cap.textContent = pickText(activeMeta.name, locale);
+      const subCap = document.createElement("div");
+      subCap.className = "cs-muted cs-small";
+      subCap.textContent = tr("Click to poke · 4× click to tickle · Drag to play drag animation · Double-click to reset", "点击戳一戳 · 连点 4 次挠痒痒 · 按住拖动播放拖拽帧 · 双击归位");
+      stage.append(showcasePet.el, cap, subCap);
+
+      const controls = document.createElement("div");
+      controls.className = "cs-pet-controls";
+      const mascotGrid = document.createElement("div");
+      mascotGrid.className = "cs-chip-group";
+      for (const m of MASCOTS) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "cs-chip";
+        if (m.id === settings.mascot) b.setAttribute("data-active", "true");
+        b.textContent = pickText(m.name, locale);
+        b.addEventListener("click", () => queueSave({ mascot: m.id }));
+        mascotGrid.appendChild(b);
+      }
+
+      const stateGrid = document.createElement("div");
+      stateGrid.className = "cs-chip-group";
+      for (const st of PET_STATES) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "cs-chip cs-chip-sm";
+        if (st.id === previewState) b.setAttribute("data-active", "true");
+        b.textContent = pickText(st.label, locale);
+        b.addEventListener("click", () => {
+          previewState = st.id;
+          showcasePet.update({ state: st.id });
+          if (previewPet) previewPet.update({ state: st.id });
+          showcasePet.flashBubble(pickText(st.bubble, locale), 2400);
+          for (const el of stateGrid.children) el.removeAttribute("data-active");
+          b.setAttribute("data-active", "true");
+        });
+        stateGrid.appendChild(b);
+      }
+
+      const petGrid = document.createElement("div");
+      petGrid.className = "cs-form-grid";
+      petGrid.append(
+        makeSelectField(
+          tr("Pet Art Style", "宠物画风"),
+          settings.mascotStyle,
+          [
+            { id: "pixel", text: tr("Original Pixel Art", "原版像素帧动画") },
+            { id: "vector", text: tr("Vector SVG", "轻量矢量 SVG") },
+          ],
+          (v) => queueSave({ mascotStyle: v })
+        ),
+        makeSelectField(
+          tr("Pet Display Scope", "小宠物显示范围"),
+          settings.mascotScope,
+          [
+            { id: "all", text: tr("Home & Conversations", "首页与对话页") },
+            { id: "home", text: tr("New Conversation Home Only", "仅空对话首页") },
+          ],
+          (v) => queueSave({ mascotScope: v })
+        )
+      );
+
+      const tagField = document.createElement("div");
+      tagField.className = "cs-field";
+      const tagLbl = document.createElement("label");
+      tagLbl.className = "cs-field-label";
+      tagLbl.textContent = tr("Empty-thread Welcome Ribbon", "新对话顶部欢迎语");
+      const tagIn = document.createElement("input");
+      tagIn.type = "text";
+      tagIn.className = "cs-input";
+      tagIn.placeholder = tr("Optional hero banner text", "可选：例如 专注当下，写点耐看的代码");
+      tagIn.value = settings.welcomeTagline;
+      tagIn.addEventListener("change", () => queueSave({ welcomeTagline: tagIn.value }));
+      tagField.append(tagLbl, tagIn);
+
+      controls.append(
+        mascotGrid,
+        stateGrid,
+        petGrid,
+        tagField,
+        makeToggle(tr("Thought bubbles & click quips", "小宠物悬停与点击状态气泡"), settings.mascotChatter, (v) => queueSave({ mascotChatter: v }))
+      );
+      petLab.append(stage, controls);
+      petSec.appendChild(petLab);
+      shell.appendChild(petSec);
+
+      // Home Ripple & Account-Hold Easter Egg
+      const funSec = document.createElement("section");
+      funSec.className = "cs-card";
+      const funH2 = document.createElement("h2");
+      funH2.textContent = tr("Home Ripple & Account-Hold Easter Egg", "首页水波纹背景与封号彩蛋");
+      funSec.appendChild(funH2);
+      const funGrid = document.createElement("div");
+      funGrid.className = "cs-form-grid";
+      funGrid.append(
+        makeSelectField(
+          tr("Account-Hold Easter Egg (Ctrl/Cmd+Alt+B)", "封号彩蛋语言（Ctrl/Cmd+Alt+B 触发）"),
+          settings.banLocale,
+          [
+            { id: "en", text: tr("English (Original Claude)", "英文原版") },
+            { id: "zh", text: tr("Chinese", "简体中文") },
+            { id: "off", text: tr("Disabled", "关闭") },
+          ],
+          (v) => queueSave({ banLocale: v })
+        )
+      );
+      const funToggles = document.createElement("div");
+      funToggles.className = "cs-toggle-grid";
+      funToggles.appendChild(
+        makeToggle(tr("Home glyph ripple background (interactive ASCII canvas)", "首页水波纹字符背景（点击与移动荡开水波）"), settings.homeRipple, (v) => queueSave({ homeRipple: v }))
+      );
+      const banBtn = document.createElement("button");
+      banBtn.type = "button";
+      banBtn.className = "cs-btn cs-btn-ghost cs-clear-colors";
+      banBtn.textContent = tr("Preview Account-Hold Easter Egg Screen", "立即预览封号彩蛋页面");
+      banBtn.addEventListener("click", () => {
+        if (closeBanOverlay) closeBanOverlay();
+        closeBanOverlay = openBanScreen({
+          doc: document,
+          locale: settings.banLocale === "off" ? (zh() ? "zh" : "en") : settings.banLocale,
+          dark: colorScheme === "dark",
+          accent: palette.accent,
+          onClose: () => {
+            closeBanOverlay = null;
+          },
+        });
+      });
+      funSec.append(funGrid, funToggles, banBtn);
+      shell.appendChild(funSec);
     }
-    shell.appendChild(presetSec);
 
-    // Section 3: Layout, Typography & Tools
-    const layoutSec = document.createElement("section");
-    layoutSec.className = "cs-card";
-    const layoutH2 = document.createElement("h2");
-    layoutH2.textContent = t("layoutSection");
-    layoutSec.appendChild(layoutH2);
+    // TAB 3: Chat UX & Composer
+    if (activeTab === "chat") {
+      const chatSec = document.createElement("section");
+      chatSec.className = "cs-card";
+      const chatH2 = document.createElement("h2");
+      chatH2.textContent = tr("Conversation Flow & Composer Enhancements", "对话流交互与输入框增强");
+      chatSec.appendChild(chatH2);
 
-    const formGrid = document.createElement("div");
-    formGrid.className = "cs-form-grid";
-    formGrid.appendChild(makeSelectField(t("typographyLabel"), settings.typography, TYPO_OPTIONS, (v) => queueSave({ typography: v })));
-    formGrid.appendChild(makeSelectField(t("widthLabel"), settings.conversationWidth, WIDTH_OPTIONS, (v) => queueSave({ conversationWidth: v })));
-    formGrid.appendChild(makeSelectField(t("gapLabel"), settings.composerGap, GAP_OPTIONS, (v) => queueSave({ composerGap: v })));
-    formGrid.appendChild(makeSelectField(t("sidebarLabel"), settings.sidebarDensity, DENSITY_OPTIONS, (v) => queueSave({ sidebarDensity: v })));
-    formGrid.appendChild(
-      makeSelectField(
-        t("zoomLabel"),
-        settings.pageZoom,
-        ["90", "95", "100", "105", "110"].map((z) => ({ id: z, text: `${z}%` })),
-        (v) => queueSave({ pageZoom: v })
-      )
-    );
-    formGrid.appendChild(makeSelectField(t("soundLabel"), settings.soundCue, SOUND_OPTIONS, (v) => queueSave({ soundCue: v })));
-    layoutSec.appendChild(formGrid);
+      const grid = document.createElement("div");
+      grid.className = "cs-form-grid";
+      grid.append(
+        makeSelectField(
+          tr("Conversation Reading Width", "对话阅读宽度"),
+          settings.conversationWidth,
+          [
+            { id: "1", text: tr("100% Full", "100% 全宽") },
+            { id: "0.85", text: tr("85% Balanced", "85% 均衡") },
+            { id: "0.7", text: tr("70% Focused", "70% 聚焦") },
+            { id: "0.6", text: tr("60% Narrow Editorial", "60% 窄栏精读") },
+          ],
+          (v) => queueSave({ conversationWidth: v })
+        ),
+        makeSelectField(
+          tr("Composer Bottom Spacing", "输入框底部留白"),
+          settings.composerGap,
+          [
+            { id: "compact", text: tr("Compact", "紧凑") },
+            { id: "theme", text: tr("Balanced", "均衡") },
+            { id: "roomy", text: tr("Roomy", "宽松") },
+          ],
+          (v) => queueSave({ composerGap: v })
+        ),
+        makeSelectField(
+          tr("Message Send Animation", "消息发送动效"),
+          settings.chatSend,
+          [
+            { id: "off", text: tr("Off (Recommended)", "关闭（推荐）") },
+            { id: "grow", text: tr("Subtle Grow in Place", "轻柔原地淡入") },
+          ],
+          (v) => queueSave({ chatSend: v })
+        ),
+        makeSelectField(
+          tr("Reasoning Display Mode", "思考内容显示模式"),
+          settings.reasoningDisplay,
+          [
+            { id: "stepped", text: tr("2-Line Stepped Window", "两行步进窗口") },
+            { id: "continuous", text: tr("Continuous Stream", "连续展开") },
+            { id: "collapsed", text: tr("Keep Collapsed (0.22.5)", "保持折叠（0.22.5）") },
+          ],
+          (v) => queueSave({ reasoningDisplay: v })
+        ),
+        makeSelectField(
+          tr("Process Rows Layout", "过程行布局"),
+          settings.processRows,
+          [
+            { id: "flat", text: tr("Flat (Host Default)", "默认平铺") },
+            { id: "column", text: tr("Compact Bordered Card", "紧凑边框卡片列") },
+          ],
+          (v) => queueSave({ processRows: v })
+        ),
+        makeSelectField(
+          tr("Smooth Composer Caret", "输入框丝滑光标"),
+          settings.caretMotion,
+          [
+            { id: "typing", text: tr("Smooth Gliding Caret", "平滑滑动光标") },
+            { id: "off", text: tr("Browser Native", "浏览器原生光标") },
+          ],
+          (v) => queueSave({ caretMotion: v })
+        )
+      );
 
-    const toggles = document.createElement("div");
-    toggles.className = "cs-toggle-grid";
-    toggles.appendChild(makeToggle(t("navRailLabel"), settings.navigatorRail, (v) => queueSave({ navigatorRail: v })));
-    toggles.appendChild(makeToggle(t("reduceMotionLabel"), settings.reduceMotion, (v) => queueSave({ reduceMotion: v })));
-    layoutSec.appendChild(toggles);
-    shell.appendChild(layoutSec);
+      const toggles = document.createElement("div");
+      toggles.className = "cs-toggle-grid";
+      toggles.append(
+        makeToggle(tr("Streaming character fade-in (Highlight API)", "流式回复逐字淡入（Highlight API）"), settings.chatReveal, (v) => queueSave({ chatReveal: v })),
+        makeToggle(tr("Composer live Markdown & Math preview", "输入框草稿 Markdown 与数学公式实时预览"), settings.composerMarkdown, (v) => queueSave({ composerMarkdown: v })),
+        makeToggle(tr("Merge consecutive file tool rows", "自动合并连续的文件读写/搜索工具行"), settings.chatFilesMerge, (v) => queueSave({ chatFilesMerge: v })),
+        makeToggle(tr("Auto-anchor viewport when answer starts", "回答开始时自动锚定当前提问位置"), settings.answerAnchor, (v) => queueSave({ answerAnchor: v }))
+      );
 
-    // Section 4: Live Conversation Preview & Token Readout
+      chatSec.append(grid, toggles);
+      shell.appendChild(chatSec);
+
+      // Card Polish
+      const teleSec = document.createElement("section");
+      teleSec.className = "cs-card";
+      const teleH2 = document.createElement("h2");
+      teleH2.textContent = tr("Card & Effort Visual Polish", "推理力度与审批卡片美化");
+      teleSec.appendChild(teleH2);
+
+      const teleToggles = document.createElement("div");
+      teleToggles.className = "cs-toggle-grid";
+      teleToggles.append(
+        makeToggle(tr("Reasoning effort color accent", "推理力度按钮按档位着色"), settings.effortAccent, (v) => queueSave({ effortAccent: v })),
+        makeToggle(tr("Editorial approval & question card polish", "审批与问题卡片 Claude 风格美化"), settings.questionCard, (v) => queueSave({ questionCard: v }))
+      );
+
+      teleSec.appendChild(teleToggles);
+      shell.appendChild(teleSec);
+    }
+
+    // TAB 4: Sidebar, Nav, Notifications & Perf
+    if (activeTab === "workspace") {
+      const wsSec = document.createElement("section");
+      wsSec.className = "cs-card";
+      const wsH2 = document.createElement("h2");
+      wsH2.textContent = tr("Sidebar, Turn Navigator, Notifications & Performance", "侧栏交互、对话导览、通知与性能优化");
+      wsSec.appendChild(wsH2);
+
+      const grid = document.createElement("div");
+      grid.className = "cs-form-grid";
+      grid.append(
+        makeSelectField(
+          tr("Turn Navigator Position (0.22.5)", "消息导航栏位置（0.22.5）"),
+          settings.turnNavPosition,
+          [
+            { id: "right-center", text: tr("Right Center", "右侧居中") },
+            { id: "left-center", text: tr("Left Center", "左侧居中") },
+            { id: "left-top", text: tr("Top Left", "左上角") },
+          ],
+          (v) => queueSave({ turnNavPosition: v })
+        ),
+        makeSelectField(
+          tr("Sidebar Density", "侧边栏列表密度"),
+          settings.sidebarDensity,
+          [
+            { id: "relaxed", text: tr("Relaxed", "舒展") },
+            { id: "compact", text: tr("Compact", "紧凑") },
+          ],
+          (v) => queueSave({ sidebarDensity: v })
+        ),
+        makeSelectField(
+          tr("Ongoing Session Indicator", "进行中会话动效"),
+          settings.ongoingIndicator,
+          [
+            { id: "breathe", text: tr("Breathing Dot", "呼吸点") },
+            { id: "ring", text: tr("Spinning Ring", "转圈") },
+            { id: "shimmer", text: tr("Title Shimmer", "标题扫光") },
+          ],
+          (v) => queueSave({ ongoingIndicator: v })
+        ),
+        makeSelectField(
+          tr("Ongoing Indicator Side", "进行中动效位置"),
+          settings.ongoingIndicatorSide,
+          [
+            { id: "left", text: tr("Left (Leading)", "左侧行首") },
+            { id: "right", text: tr("Right (Trailing)", "右侧行尾") },
+          ],
+          (v) => queueSave({ ongoingIndicatorSide: v })
+        ),
+        makeSelectField(
+          tr("Open Popovers on Hover", "悬停自动展开弹层"),
+          settings.autoPopover,
+          [
+            { id: "all", text: tr("All Popovers", "全部弹层") },
+            { id: "account", text: tr("Account Only", "仅账号区") },
+            { id: "off", text: tr("Click Only", "关闭（仅点击）") },
+          ],
+          (v) => queueSave({ autoPopover: v })
+        ),
+        makeSelectField(
+          tr("Page Zoom", "界面整体缩放"),
+          settings.pageZoom,
+          ["80", "90", "95", "100", "105", "110", "125"].map((z) => ({ id: z, text: `${z}%` })),
+          (v) => queueSave({ pageZoom: v })
+        ),
+        makeSelectField(
+          tr("Completion Sound Cue", "完成 / 待确认提示音"),
+          settings.soundCue,
+          [
+            { id: "off", text: tr("Off", "关闭") },
+            { id: "soft", text: tr("Soft Chime", "轻柔风铃") },
+            { id: "clear", text: tr("Clear Ping", "清脆提示") },
+          ],
+          (v) => queueSave({ soundCue: v })
+        )
+      );
+
+      const notifPerm = typeof Notification !== "undefined" ? Notification.permission : "unsupported";
+      const toggles = document.createElement("div");
+      toggles.className = "cs-toggle-grid";
+      toggles.append(
+        makeToggle(tr("Outline Navigator Rail (Alt+↑ / Alt+↓)", "对话大纲导览栏（支持 Alt+↑ / Alt+↓）"), settings.navigatorRail, (v) => queueSave({ navigatorRail: v })),
+        makeToggle(tr("Active sessions bell drawer", "顶部活跃会话铃铛抽屉"), settings.activeShelf, (v) => queueSave({ activeShelf: v })),
+        makeToggle(tr("Pin running sessions to top of sidebar", "进行中会话临时置顶"), settings.activeFirst, (v) => queueSave({ activeFirst: v })),
+        makeToggle(tr("Quick search modal (Cmd/Ctrl+K)", "本地快捷搜索弹层（Cmd/Ctrl+K）"), settings.quickSearch, (v) => queueSave({ quickSearch: v })),
+        makeToggle(tr("Hover left edge to peek collapsed sidebar", "悬停左边缘自动展开已收起侧栏"), settings.sidebarPeek, (v) => queueSave({ sidebarPeek: v })),
+        makeToggle(
+          `${tr("Background System Desktop Notifications", "后台系统桌面通知")} (${notifPerm})`,
+          settings.systemNotifications,
+          async (v) => {
+            if (v) await requestNotificationPermission();
+            queueSave({ systemNotifications: v });
+          }
+        ),
+        makeToggle(tr("Offscreen Row-Skip height caching", "长对话离屏行高度缓存跳过排版"), settings.rowSkip, (v) => queueSave({ rowSkip: v })),
+        makeToggle(tr("Sodium style-containment optimization", "钠（Sodium）长对话样式性能隔离"), settings.sodiumMode, (v) => queueSave({ sodiumMode: v })),
+        makeToggle(tr("Reduce motion & animations", "减弱全部界面与宠物动画"), settings.reduceMotion, (v) => queueSave({ reduceMotion: v }))
+      );
+
+      wsSec.append(grid, toggles);
+      shell.appendChild(wsSec);
+    }
+
+    // Live Preview Canvas (always visible at bottom)
     const prevSec = document.createElement("section");
     prevSec.className = "cs-card";
     const prevH2 = document.createElement("h2");
-    prevH2.textContent = t("previewSection");
+    prevH2.textContent = tr("Live Conversation & Token Preview", "实时对话视觉与配色 Token 预览");
     prevSec.appendChild(prevH2);
 
     const canvas = document.createElement("div");
@@ -475,30 +1037,42 @@ export function mount(root, api) {
     canvas.style.background = scheme.bg;
     canvas.style.color = scheme.text;
     canvas.style.borderColor = scheme.border;
-    if (settings.typography === "mono") canvas.style.fontFamily = '"JetBrains Mono", ui-monospace, Menlo, monospace';
-    else if (settings.typography === "serif") canvas.style.fontFamily = '"New York", Georgia, "Noto Serif SC", serif';
+    if (settings.fontProse.length > 0) canvas.style.fontFamily = settings.fontProse.map((f) => `"${f}"`).join(", ");
+    else if (settings.typography === "mono") canvas.style.fontFamily = '"ClaudeStyle Mono", ui-monospace, Menlo, monospace';
+    else if (settings.typography === "serif") canvas.style.fontFamily = '"ClaudeStyle Serif", Georgia, "Noto Serif SC", serif';
 
     const mockShell = document.createElement("div");
     mockShell.className = "cs-mock-shell";
-
     const mockSidebar = document.createElement("div");
     mockSidebar.className = "cs-mock-sidebar";
     mockSidebar.style.background = scheme.sidebar;
     mockSidebar.style.borderColor = scheme.border;
+    if (settings.brandName || settings.brandMarkDataUrl) {
+      const bRow = document.createElement("div");
+      bRow.className = "cs-mock-brand";
+      if (settings.brandMarkDataUrl) {
+        const img = document.createElement("img");
+        img.src = settings.brandMarkDataUrl;
+        img.className = "cs-brand-mark-img";
+        bRow.appendChild(img);
+      }
+      if (settings.brandName) {
+        const bTxt = document.createElement("span");
+        bTxt.textContent = settings.brandName;
+        bRow.appendChild(bTxt);
+      }
+      mockSidebar.appendChild(bRow);
+    }
     for (const [idx, title] of [
-      isZh ? "Claude 主题架构设计" : "Claude Style Architecture",
-      isZh ? "排查 Web 暗色属性选择器" : "Fix Web Dark Theme Attr",
-      isZh ? "梳理大纲跳转快捷键" : "Turn Navigator Shortcuts",
+      tr("Claude Style 1.5 Architecture", "Claude 风格 1.5 架构"),
+      tr("Streaming Reveal & Caret", "流式逐字淡入与丝滑光标"),
+      tr("WCAG Contrast Checker", "多方案对比度校验"),
     ].entries()) {
       const row = document.createElement("div");
       row.className = "cs-mock-side-row";
       row.style.padding = settings.sidebarDensity === "compact" ? "4px 7px" : "7px 8px";
-      if (idx === 0) {
-        row.style.background = scheme.hoverSolid;
-        row.style.color = scheme.text;
-      } else {
-        row.style.color = scheme.secondary;
-      }
+      row.style.background = idx === 0 ? scheme.hoverSolid : "transparent";
+      row.style.color = idx === 0 ? scheme.text : scheme.secondary;
       row.textContent = title;
       mockSidebar.appendChild(row);
     }
@@ -506,35 +1080,24 @@ export function mount(root, api) {
     const inner = document.createElement("div");
     inner.className = "cs-mock-thread";
     inner.style.maxWidth = settings.conversationWidth === "0.6" ? "370px" : settings.conversationWidth === "0.7" ? "430px" : settings.conversationWidth === "0.85" ? "540px" : "100%";
-
     const userBubble = document.createElement("div");
     userBubble.className = "cs-mock-user";
     userBubble.style.background = scheme.userBubble;
     userBubble.style.color = scheme.text;
-    userBubble.textContent = isZh ? "请帮我把对话区域调校成 Claude 编辑风格，并在输入框上方安排一个小宠物。" : "Apply warm Claude editorial polish and perch a companion pet above the composer.";
+    userBubble.textContent = tr("Apply warm Claude editorial polish with live Markdown preview & custom schemes.", "应用 Claude 编辑风配色、自定义方案与输入框实时 Markdown 预览。");
 
     const assistantMsg = document.createElement("div");
     assistantMsg.className = "cs-mock-assistant";
     const heading = document.createElement("strong");
-    heading.textContent = isZh ? "已完成双端编辑风配色与挂件同步" : "Editorial Theme & Companion Active";
-    if (settings.typography === "editorial" || settings.typography === "serif") {
-      heading.style.fontFamily = '"New York", Georgia, "Noto Serif SC", serif';
-    }
-    const linkSample = document.createElement("span");
-    linkSample.className = "cs-mock-link";
-    linkSample.style.color = scheme.proseLink;
-    linkSample.textContent = isZh ? "示例链接文字 (#prose-link) · 正文对比度良好" : "Sample prose link · High-contrast editorial ink";
-
+    heading.textContent = tr("All Frontend Enhancements Ready", "全量纯前端增强功能已就绪");
     const codeChip = document.createElement("pre");
     codeChip.className = "cs-mock-code";
     codeChip.style.background = scheme.codeBg;
     codeChip.style.color = scheme.codeFg;
     codeChip.style.borderColor = scheme.border;
-    codeChip.textContent = `preset=${palette.id} | canvas=${scheme.bg} | sidebar=${scheme.sidebar} | accent=${palette.accent} | width=${Math.round(Number(settings.conversationWidth) * 100)}%`;
-
-    assistantMsg.appendChild(heading);
-    assistantMsg.appendChild(linkSample);
-    assistantMsg.appendChild(codeChip);
+    if (settings.fontCode.length > 0) codeChip.style.fontFamily = settings.fontCode.map((f) => `"${f}"`).join(", ");
+    codeChip.textContent = `preset=${palette.id} | opacity=${settings.backgroundOpacity}% | uiFont=${settings.interfaceFontSize}% | nav=${settings.turnNavPosition}`;
+    assistantMsg.append(heading, codeChip);
 
     const mockComposerWrap = document.createElement("div");
     mockComposerWrap.className = "cs-mock-composer-wrap";
@@ -567,32 +1130,19 @@ export function mount(root, api) {
     sendDot.textContent = "↑";
     const promptTxt = document.createElement("span");
     promptTxt.style.color = scheme.muted;
-    promptTxt.textContent = settings.welcomeTagline || (isZh ? "继续对话，小宠物会随状态思考、输入或庆祝…" : "Ask anything — companion reacts live as turns run...");
-    mockComposer.appendChild(promptTxt);
-    mockComposer.appendChild(sendDot);
+    promptTxt.textContent = settings.welcomeTagline || tr("Ask anything — companion reacts live...", "继续对话，小宠物会随状态思考、输入或庆祝…");
+    mockComposer.append(promptTxt, sendDot);
     mockComposerWrap.appendChild(mockComposer);
 
-    inner.appendChild(userBubble);
-    inner.appendChild(assistantMsg);
-    inner.appendChild(mockComposerWrap);
-    mockShell.appendChild(mockSidebar);
-    mockShell.appendChild(inner);
+    inner.append(userBubble, assistantMsg, mockComposerWrap);
+    mockShell.append(mockSidebar, inner);
     canvas.appendChild(mockShell);
-
-    if (settings.navigatorRail) {
-      const mockRail = document.createElement("div");
-      mockRail.className = "cs-mock-rail";
-      for (let i = 0; i < 4; i += 1) {
-        const bar = document.createElement("span");
-        bar.style.background = i === 3 ? palette.accent : scheme.muted;
-        bar.style.width = i === 3 ? "18px" : "10px";
-        mockRail.appendChild(bar);
-      }
-      canvas.appendChild(mockRail);
-    }
-
     prevSec.appendChild(canvas);
     shell.appendChild(prevSec);
+    if (prevRootScroll > 0) root.scrollTop = prevRootScroll;
+    if (prevScrollY > 0 && typeof window !== "undefined" && typeof window.scrollTo === "function") {
+      window.scrollTo(0, prevScrollY);
+    }
   }
 
   const unsubLocale = api.onLocaleChange((nextLocale) => {
@@ -618,6 +1168,7 @@ export function mount(root, api) {
   return () => {
     if (showcasePet) showcasePet.destroy();
     if (previewPet) previewPet.destroy();
+    if (closeBanOverlay) closeBanOverlay();
     if (typeof unsubLocale === "function") unsubLocale();
     if (typeof unsubColor === "function") unsubColor();
     if (typeof unsubStorage === "function") unsubStorage();

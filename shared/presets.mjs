@@ -452,31 +452,115 @@ export const PET_STATES = [
   { id: "typing", label: { en: "Typing", "zh-CN": "输入陪伴" }, bubble: { en: "Clean prompt!", "zh-CN": "这个思路很清晰~" } },
   { id: "conducting", label: { en: "Working", "zh-CN": "并发工具" }, bubble: { en: "Tools & agents busy", "zh-CN": "工具与子任务运行中" } },
   { id: "building", label: { en: "Building", "zh-CN": "构建中" }, bubble: { en: "Compiling & testing...", "zh-CN": "构建与检查中…" } },
+  { id: "compacting", label: { en: "Compacting", "zh-CN": "压缩上下文" }, bubble: { en: "Tidying context...", "zh-CN": "正在整理上下文…" } },
+  { id: "music", label: { en: "Vibing", "zh-CN": "听歌放松" }, bubble: { en: "Lo-fi coding beats~", "zh-CN": "跟着节拍写代码~" } },
   { id: "notification", label: { en: "Approval", "zh-CN": "等待确认" }, bubble: { en: "Waiting for your OK!", "zh-CN": "需要你确认一下！" } },
   { id: "error", label: { en: "Error", "zh-CN": "遇到异常" }, bubble: { en: "Hit a small snag", "zh-CN": "遇到了一点状况" } },
   { id: "happy", label: { en: "Done!", "zh-CN": "完成庆祝" }, bubble: { en: "Turn complete!", "zh-CN": "本轮已完成！" } },
   { id: "sleeping", label: { en: "Sleep", "zh-CN": "打盹小憩" }, bubble: { en: "Zzz… resting", "zh-CN": "Zzz… 休息片刻" } },
 ];
 
+export const RECOMMENDED_FONTS = Object.freeze({
+  prose: [
+    "ClaudeStyle Serif",
+    "Anthropic Serif",
+    "New York",
+    "Iowan Old Style",
+    "Georgia",
+    "Noto Serif SC",
+    "Songti SC",
+    "ClaudeStyle Inter",
+    "PingFang SC",
+  ],
+  ui: [
+    "ClaudeStyle Inter",
+    "Anthropic Sans",
+    "SF Pro Text",
+    "Inter",
+    "PingFang SC",
+    "Microsoft YaHei",
+    "Segoe UI",
+    "system-ui",
+  ],
+  code: [
+    "ClaudeStyle Mono",
+    "Anthropic Mono",
+    "JetBrains Mono",
+    "SF Mono",
+    "Fira Code",
+    "Cascadia Code",
+    "Menlo",
+    "Consolas",
+  ],
+});
+
 export const DEFAULT_SETTINGS = Object.freeze({
   themePreset: "claude",
+  paletteSchemes: [],
   customAccent: "",
   customLightBg: "",
   customDarkBg: "",
   customCodeBg: "",
   typography: "editorial",
+  fontProse: [],
+  fontUi: [],
+  fontCode: [],
+  interfaceFontSize: "100",
+  backgroundOpacity: "100",
+  brandName: "",
+  brandMarkDataUrl: "",
+  brandInk: "original",
+  replaceBrand: true,
+  autoPopover: "off",
   mascot: "crab",
   mascotStyle: "pixel",
+  mascotScope: "all",
   mascotPlacement: "composer",
   mascotChatter: true,
   conversationWidth: "1",
   composerGap: "theme",
   sidebarDensity: "relaxed",
+  sidebarPeek: true,
+  ongoingIndicator: "breathe",
+  ongoingIndicatorSide: "left",
   pageZoom: "100",
   navigatorRail: true,
+  turnNavPosition: "right-center",
   turnStats: true,
   soundCue: "soft",
+  systemNotifications: false,
   welcomeTagline: "",
+  homeRipple: false,
+  banLocale: "en",
+  chatReveal: true,
+  chatSend: "off",
+  reasoningDisplay: "stepped",
+  processRows: "flat",
+  chatFilesMerge: true,
+  chatWait: false,
+  statusMotion: "sweep",
+  caretMotion: "off",
+  composerMarkdown: true,
+  answerAnchor: false,
+  rowSkip: true,
+  sodiumMode: true,
+  peakrate: false,
+  peakrateSchedule: "deepseek",
+  statsPosition: "off",
+  contextDisplay: "ring",
+  contextRampMode: "default",
+  contextWindowK: "200",
+  statsTokenFormat: "units",
+  billingCurrency: "off",
+  billingInputRate: "2",
+  billingOutputRate: "8",
+  homeLayout: "off",
+  activeShelf: true,
+  activeFirst: true,
+  quickSearch: true,
+  effortAccent: true,
+  questionCard: true,
+  usageLedger: null,
   widgetPosition: "hidden",
   reduceMotion: false,
 });
@@ -484,13 +568,32 @@ export const DEFAULT_SETTINGS = Object.freeze({
 const PRESET_IDS = new Set(PRESETS.map((p) => p.id));
 const MASCOT_IDS = new Set(MASCOTS.map((m) => m.id));
 const MASCOT_STYLES = new Set(["pixel", "vector"]);
-const PLACEMENTS = new Set(["composer", "corner"]);
+const MASCOT_SCOPES = new Set(["all", "home"]);
 const TYPOGRAPHY_IDS = new Set(["editorial", "serif", "mono", "system"]);
 const WIDTH_IDS = new Set(["1", "0.85", "0.7", "0.6"]);
 const GAP_IDS = new Set(["compact", "theme", "roomy"]);
 const DENSITY_IDS = new Set(["relaxed", "compact"]);
-const ZOOM_IDS = new Set(["90", "95", "100", "105", "110"]);
+const ZOOM_IDS = new Set(["80", "90", "95", "100", "105", "110", "125"]);
 const SOUND_IDS = new Set(["off", "soft", "clear"]);
+const TURN_NAV_POSITIONS = new Set(["right-center", "left-center", "left-top"]);
+const BRAND_INKS = new Set(["original", "accent", "text"]);
+const AUTO_POPOVERS = new Set(["off", "account", "all"]);
+const ONGOING_INDICATORS = new Set(["breathe", "ring", "shimmer"]);
+const ONGOING_SIDES = new Set(["left", "right"]);
+const BAN_LOCALES = new Set(["en", "zh", "off"]);
+const CHAT_SEND_MODES = new Set(["grow", "off"]);
+const REASONING_MODES = new Set(["continuous", "stepped", "collapsed"]);
+const PROCESS_ROW_MODES = new Set(["flat", "column"]);
+const STATUS_MOTIONS = new Set(["sweep", "wash"]);
+const CARET_MOTIONS = new Set(["typing", "off"]);
+const PEAKRATE_SCHEDULES = new Set(["deepseek", "custom-night"]);
+const STATS_POSITIONS = new Set(["off", "footer", "inline"]);
+const CONTEXT_DISPLAYS = new Set(["pie", "ring"]);
+const CONTEXT_RAMPS = new Set(["default", "classic"]);
+const CONTEXT_WINDOWS = new Set(["64", "128", "200", "1000"]);
+const TOKEN_FORMATS = new Set(["units", "digits"]);
+const BILLING_CURRENCIES = new Set(["off", "CNY", "USD"]);
+const HOME_LAYOUTS = new Set(["off", "classic", "studio"]);
 const WIDGET_POSITIONS = new Set(["bottom-right", "bottom-left", "top-right", "hidden"]);
 
 export function sanitizeHex(value) {
@@ -499,29 +602,230 @@ export function sanitizeHex(value) {
   return /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed.toUpperCase() : "";
 }
 
+export function hexToRgb(hex) {
+  const clean = sanitizeHex(hex);
+  if (!clean) return null;
+  const n = parseInt(clean.slice(1), 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+export function relativeLuminance(hex) {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return 0;
+  const ch = [rgb.r, rgb.g, rgb.b].map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+export function contrastRatio(hexA, hexB) {
+  const l1 = relativeLuminance(hexA);
+  const l2 = relativeLuminance(hexB);
+  const bright = Math.max(l1, l2);
+  const dark = Math.min(l1, l2);
+  return Math.round(((bright + 0.05) / (dark + 0.05)) * 100) / 100;
+}
+
+function clampNumericString(raw, min, max, fallback) {
+  const n = Math.round(Number(raw));
+  if (!Number.isFinite(n)) return String(fallback);
+  return String(Math.min(max, Math.max(min, n)));
+}
+
+export function sanitizeFontStack(raw) {
+  const arr = Array.isArray(raw)
+    ? raw
+    : typeof raw === "string"
+      ? raw.split(",")
+      : [];
+  const out = [];
+  for (const item of arr) {
+    if (typeof item !== "string") continue;
+    const clean = item.replace(/["'`;{}<>\\]/g, "").trim().slice(0, 48);
+    if (!clean || out.includes(clean)) continue;
+    out.push(clean);
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
+export function sanitizeBrandDataUrl(raw) {
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 2_800_000) return "";
+  if (/^data:image\/(png|webp|svg\+xml|jpeg);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
+    return trimmed;
+  }
+  return "";
+}
+
+export function normalizePaletteSchemes(raw) {
+  let list = raw;
+  if (typeof raw === "string") {
+    try {
+      list = JSON.parse(raw);
+    } catch {
+      list = [];
+    }
+  }
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const item of list) {
+    let obj = item;
+    if (typeof item === "string") {
+      try {
+        obj = JSON.parse(item);
+      } catch {
+        continue;
+      }
+    }
+    if (!obj || typeof obj !== "object") continue;
+    const id = typeof obj.id === "string" ? obj.id.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) : "";
+    if (!id || PRESET_IDS.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    const base = PRESET_IDS.has(obj.base) && obj.base !== "off" ? obj.base : "claude";
+    out.push({
+      id,
+      name: typeof obj.name === "string" && obj.name.trim() ? obj.name.trim().slice(0, 32) : "Custom Scheme",
+      base,
+      accent: sanitizeHex(obj.accent),
+      lightBg: sanitizeHex(obj.lightBg),
+      darkBg: sanitizeHex(obj.darkBg),
+      codeBg: sanitizeHex(obj.codeBg),
+      darkEdges: obj.darkEdges === "flat" ? "flat" : "highlight",
+    });
+    if (out.length >= 16) break;
+  }
+  return out;
+}
+
+export function createCustomScheme(baseId = "claude", name = "New Scheme") {
+  const base = getPreset(baseId === "off" ? "claude" : baseId);
+  return {
+    id: `scheme-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    name: String(name || "New Scheme").trim().slice(0, 32) || "New Scheme",
+    base: base.id,
+    accent: base.accent,
+    lightBg: base.light.bg,
+    darkBg: base.dark.bg,
+    codeBg: base.light.codeBg,
+    darkEdges: "highlight",
+  };
+}
+
+function clampRateString(raw, fallback) {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0 || n > 10000) return String(fallback);
+  return String(Math.round(n * 1000) / 1000);
+}
+
+function sanitizeUsageLedger(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const days = {};
+  if (raw.days && typeof raw.days === "object") {
+    const keys = Object.keys(raw.days).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-150);
+    for (const k of keys) {
+      const d = raw.days[k];
+      if (!d || typeof d !== "object") continue;
+      days[k] = {
+        tokens: Math.max(0, Math.round(Number(d.tokens) || 0)),
+        turns: Math.max(0, Math.round(Number(d.turns) || 0)),
+        sessions: Math.max(0, Math.round(Number(d.sessions) || 0)),
+      };
+    }
+  }
+  const hours = Array.isArray(raw.hours) && raw.hours.length === 24
+    ? raw.hours.map((v) => Math.max(0, Math.round(Number(v) || 0)))
+    : Array(24).fill(0);
+  const models = {};
+  if (raw.models && typeof raw.models === "object") {
+    for (const [k, v] of Object.entries(raw.models).slice(0, 24)) {
+      const clean = String(k).trim().slice(0, 48);
+      const tok = Math.max(0, Math.round(Number(v) || 0));
+      if (clean && tok > 0) models[clean] = tok;
+    }
+  }
+  return { days, hours, models };
+}
+
 export function normalizeSettings(raw) {
   const input = raw && typeof raw === "object" ? raw : {};
   let mascot = input.mascot === "clawd" ? "crab" : input.mascot;
   if (!MASCOT_IDS.has(mascot)) mascot = DEFAULT_SETTINGS.mascot;
+  const paletteSchemes = normalizePaletteSchemes(input.paletteSchemes);
+  const schemeIds = new Set(paletteSchemes.map((s) => s.id));
+  const rawPreset = typeof input.themePreset === "string" ? input.themePreset : DEFAULT_SETTINGS.themePreset;
+  const themePreset = PRESET_IDS.has(rawPreset) || schemeIds.has(rawPreset) ? rawPreset : DEFAULT_SETTINGS.themePreset;
+
   return {
-    themePreset: PRESET_IDS.has(input.themePreset) ? input.themePreset : DEFAULT_SETTINGS.themePreset,
+    themePreset,
+    paletteSchemes,
     customAccent: sanitizeHex(input.customAccent),
     customLightBg: sanitizeHex(input.customLightBg),
     customDarkBg: sanitizeHex(input.customDarkBg),
     customCodeBg: sanitizeHex(input.customCodeBg),
     typography: TYPOGRAPHY_IDS.has(input.typography) ? input.typography : DEFAULT_SETTINGS.typography,
+    fontProse: sanitizeFontStack(input.fontProse),
+    fontUi: sanitizeFontStack(input.fontUi),
+    fontCode: sanitizeFontStack(input.fontCode),
+    interfaceFontSize: clampNumericString(input.interfaceFontSize, 80, 160, 100),
+    backgroundOpacity: clampNumericString(input.backgroundOpacity, 0, 100, 100),
+    brandName: typeof input.brandName === "string" ? input.brandName.trim().slice(0, 40) : "",
+    brandMarkDataUrl: sanitizeBrandDataUrl(input.brandMarkDataUrl),
+    brandInk: BRAND_INKS.has(input.brandInk) ? input.brandInk : DEFAULT_SETTINGS.brandInk,
+    replaceBrand: typeof input.replaceBrand === "boolean" ? input.replaceBrand : DEFAULT_SETTINGS.replaceBrand,
+    autoPopover: AUTO_POPOVERS.has(input.autoPopover) ? input.autoPopover : DEFAULT_SETTINGS.autoPopover,
     mascot,
     mascotStyle: MASCOT_STYLES.has(input.mascotStyle) ? input.mascotStyle : DEFAULT_SETTINGS.mascotStyle,
+    mascotScope: MASCOT_SCOPES.has(input.mascotScope) ? input.mascotScope : DEFAULT_SETTINGS.mascotScope,
     mascotPlacement: "composer",
     mascotChatter: typeof input.mascotChatter === "boolean" ? input.mascotChatter : DEFAULT_SETTINGS.mascotChatter,
     conversationWidth: WIDTH_IDS.has(String(input.conversationWidth)) ? String(input.conversationWidth) : DEFAULT_SETTINGS.conversationWidth,
     composerGap: GAP_IDS.has(input.composerGap) ? input.composerGap : DEFAULT_SETTINGS.composerGap,
     sidebarDensity: DENSITY_IDS.has(input.sidebarDensity) ? input.sidebarDensity : DEFAULT_SETTINGS.sidebarDensity,
+    sidebarPeek: typeof input.sidebarPeek === "boolean" ? input.sidebarPeek : DEFAULT_SETTINGS.sidebarPeek,
+    ongoingIndicator: ONGOING_INDICATORS.has(input.ongoingIndicator) ? input.ongoingIndicator : DEFAULT_SETTINGS.ongoingIndicator,
+    ongoingIndicatorSide: ONGOING_SIDES.has(input.ongoingIndicatorSide) ? input.ongoingIndicatorSide : DEFAULT_SETTINGS.ongoingIndicatorSide,
     pageZoom: ZOOM_IDS.has(String(input.pageZoom)) ? String(input.pageZoom) : DEFAULT_SETTINGS.pageZoom,
     navigatorRail: typeof input.navigatorRail === "boolean" ? input.navigatorRail : DEFAULT_SETTINGS.navigatorRail,
+    turnNavPosition: TURN_NAV_POSITIONS.has(input.turnNavPosition) ? input.turnNavPosition : DEFAULT_SETTINGS.turnNavPosition,
     turnStats: typeof input.turnStats === "boolean" ? input.turnStats : DEFAULT_SETTINGS.turnStats,
     soundCue: SOUND_IDS.has(input.soundCue) ? input.soundCue : DEFAULT_SETTINGS.soundCue,
+    systemNotifications: typeof input.systemNotifications === "boolean" ? input.systemNotifications : DEFAULT_SETTINGS.systemNotifications,
     welcomeTagline: typeof input.welcomeTagline === "string" ? input.welcomeTagline.trim().slice(0, 60) : "",
+    homeRipple: typeof input.homeRipple === "boolean" ? input.homeRipple : DEFAULT_SETTINGS.homeRipple,
+    banLocale: BAN_LOCALES.has(input.banLocale) ? input.banLocale : DEFAULT_SETTINGS.banLocale,
+    chatReveal: typeof input.chatReveal === "boolean" ? input.chatReveal : DEFAULT_SETTINGS.chatReveal,
+    chatSend: CHAT_SEND_MODES.has(input.chatSend) ? input.chatSend : DEFAULT_SETTINGS.chatSend,
+    reasoningDisplay: REASONING_MODES.has(input.reasoningDisplay) ? input.reasoningDisplay : DEFAULT_SETTINGS.reasoningDisplay,
+    processRows: PROCESS_ROW_MODES.has(input.processRows) ? input.processRows : DEFAULT_SETTINGS.processRows,
+    chatFilesMerge: typeof input.chatFilesMerge === "boolean" ? input.chatFilesMerge : DEFAULT_SETTINGS.chatFilesMerge,
+    chatWait: typeof input.chatWait === "boolean" ? input.chatWait : DEFAULT_SETTINGS.chatWait,
+    statusMotion: STATUS_MOTIONS.has(input.statusMotion) ? input.statusMotion : DEFAULT_SETTINGS.statusMotion,
+    caretMotion: CARET_MOTIONS.has(input.caretMotion) ? input.caretMotion : DEFAULT_SETTINGS.caretMotion,
+    composerMarkdown: typeof input.composerMarkdown === "boolean" ? input.composerMarkdown : DEFAULT_SETTINGS.composerMarkdown,
+    answerAnchor: typeof input.answerAnchor === "boolean" ? input.answerAnchor : DEFAULT_SETTINGS.answerAnchor,
+    rowSkip: typeof input.rowSkip === "boolean" ? input.rowSkip : DEFAULT_SETTINGS.rowSkip,
+    sodiumMode: typeof input.sodiumMode === "boolean" ? input.sodiumMode : DEFAULT_SETTINGS.sodiumMode,
+    peakrate: typeof input.peakrate === "boolean" ? input.peakrate : DEFAULT_SETTINGS.peakrate,
+    peakrateSchedule: PEAKRATE_SCHEDULES.has(input.peakrateSchedule) ? input.peakrateSchedule : DEFAULT_SETTINGS.peakrateSchedule,
+    statsPosition: STATS_POSITIONS.has(input.statsPosition) ? input.statsPosition : DEFAULT_SETTINGS.statsPosition,
+    contextDisplay: CONTEXT_DISPLAYS.has(input.contextDisplay) ? input.contextDisplay : DEFAULT_SETTINGS.contextDisplay,
+    contextRampMode: CONTEXT_RAMPS.has(input.contextRampMode) ? input.contextRampMode : DEFAULT_SETTINGS.contextRampMode,
+    contextWindowK: CONTEXT_WINDOWS.has(String(input.contextWindowK)) ? String(input.contextWindowK) : DEFAULT_SETTINGS.contextWindowK,
+    statsTokenFormat: TOKEN_FORMATS.has(input.statsTokenFormat) ? input.statsTokenFormat : DEFAULT_SETTINGS.statsTokenFormat,
+    billingCurrency: BILLING_CURRENCIES.has(input.billingCurrency) ? input.billingCurrency : DEFAULT_SETTINGS.billingCurrency,
+    billingInputRate: clampRateString(input.billingInputRate, DEFAULT_SETTINGS.billingInputRate),
+    billingOutputRate: clampRateString(input.billingOutputRate, DEFAULT_SETTINGS.billingOutputRate),
+    homeLayout: HOME_LAYOUTS.has(input.homeLayout) ? input.homeLayout : DEFAULT_SETTINGS.homeLayout,
+    activeShelf: typeof input.activeShelf === "boolean" ? input.activeShelf : DEFAULT_SETTINGS.activeShelf,
+    activeFirst: typeof input.activeFirst === "boolean" ? input.activeFirst : DEFAULT_SETTINGS.activeFirst,
+    quickSearch: typeof input.quickSearch === "boolean" ? input.quickSearch : DEFAULT_SETTINGS.quickSearch,
+    effortAccent: typeof input.effortAccent === "boolean" ? input.effortAccent : DEFAULT_SETTINGS.effortAccent,
+    questionCard: typeof input.questionCard === "boolean" ? input.questionCard : DEFAULT_SETTINGS.questionCard,
+    usageLedger: sanitizeUsageLedger(input.usageLedger),
     widgetPosition: WIDGET_POSITIONS.has(input.widgetPosition) ? input.widgetPosition : DEFAULT_SETTINGS.widgetPosition,
     reduceMotion: typeof input.reduceMotion === "boolean" ? input.reduceMotion : DEFAULT_SETTINGS.reduceMotion,
   };
@@ -533,26 +837,40 @@ export function getPreset(id) {
 
 export function resolvePalette(settings) {
   const s = normalizeSettings(settings);
-  const base = getPreset(s.themePreset);
-  const accent = s.customAccent || base.accent;
-  const hoverLight = s.customAccent || base.accentHover.light;
-  const hoverDark = s.customAccent || base.accentHover.dark;
+  const customScheme = s.paletteSchemes.find((item) => item.id === s.themePreset) || null;
+  const base = getPreset(customScheme ? customScheme.base : s.themePreset);
+  const accent = s.customAccent || customScheme?.accent || base.accent;
+  const hoverLight = s.customAccent || customScheme?.accent || base.accentHover.light;
+  const hoverDark = s.customAccent || customScheme?.accent || base.accentHover.dark;
+  const lightBg = s.customLightBg || customScheme?.lightBg || base.light.bg;
+  const darkBg = s.customDarkBg || customScheme?.darkBg || base.dark.bg;
+  const lightCodeBg = s.customCodeBg || customScheme?.codeBg || base.light.codeBg;
+  const darkCodeBg = s.customCodeBg || customScheme?.codeBg || base.dark.codeBg;
+  const darkBorder = customScheme?.darkEdges === "flat" ? "#2E2E2E" : base.dark.border;
+  const darkBorder2 = customScheme?.darkEdges === "flat" ? "#3B3B3B" : base.dark.border2;
+
   return {
     ...base,
+    id: customScheme ? customScheme.id : base.id,
+    baseId: base.id,
+    isCustomScheme: Boolean(customScheme),
+    darkEdges: customScheme?.darkEdges || "highlight",
     accent,
     accentHover: { light: hoverLight, dark: hoverDark },
     light: {
       ...base.light,
-      bg: s.customLightBg || base.light.bg,
-      surface: s.customLightBg || base.light.surface,
-      codeBg: s.customCodeBg || base.light.codeBg,
-      link: s.customAccent || base.light.link,
+      bg: lightBg,
+      surface: lightBg,
+      codeBg: lightCodeBg,
+      link: s.customAccent || customScheme?.accent || base.light.link,
     },
     dark: {
       ...base.dark,
-      bg: s.customDarkBg || base.dark.bg,
-      codeBg: s.customCodeBg || base.dark.codeBg,
-      link: s.customAccent || base.dark.link,
+      bg: darkBg,
+      codeBg: darkCodeBg,
+      border: darkBorder,
+      border2: darkBorder2,
+      link: s.customAccent || customScheme?.accent || base.dark.link,
     },
   };
 }
@@ -605,6 +923,12 @@ export async function loadBundledFontsCss(resolveAssetUrl) {
   return buildBundledFontsCssFromMap({ inter, serif, mono, monoItalic, pixel });
 }
 
+function formatCssFontList(stack, fallback) {
+  if (!Array.isArray(stack) || stack.length === 0) return "";
+  const quoted = stack.map((f) => (/^[a-zA-Z-]+$/.test(f) ? f : `"${f}"`)).join(", ");
+  return `${quoted}, ${fallback}`;
+}
+
 export function buildDynamicHostCss(settings, target, fontsCss = "") {
   const s = normalizeSettings(settings);
   const p = resolvePalette(s);
@@ -612,12 +936,18 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
   if (typeof fontsCss === "string" && fontsCss.length > 0) lines.push(fontsCss);
   const widthPx = s.conversationWidth === "0.6" ? "560px" : s.conversationWidth === "0.7" ? "640px" : s.conversationWidth === "0.85" ? "780px" : "";
   const zoomNum = Number(s.pageZoom) / 100;
+  const bgOpacity = Number(s.backgroundOpacity);
+  const uiScale = Number(s.interfaceFontSize) / 100;
+  const rootSel = target === "desktop" ? "html[data-cx-claude-style-active]" : "html[data-cx-ext-claude-style-active]";
+  const hasPaletteOverride = s.themePreset !== "off" && (p.isCustomScheme || s.customAccent || s.customLightBg || s.customDarkBg || s.customCodeBg);
+  const lightCanvas = bgOpacity < 100 ? `color-mix(in srgb, ${p.light.bg} ${bgOpacity}%, transparent)` : p.light.bg;
+  const darkCanvas = bgOpacity < 100 ? `color-mix(in srgb, ${p.dark.bg} ${bgOpacity}%, transparent)` : p.dark.bg;
 
   if (target === "desktop") {
-    if (s.themePreset !== "off" && (s.customAccent || s.customLightBg || s.customDarkBg || s.customCodeBg)) {
+    if (hasPaletteOverride || (s.themePreset !== "off" && bgOpacity < 100)) {
       lines.push(`
-        html[data-cx-claude-style-active],
-        html[data-cx-claude-style-active] [data-theme] {
+        ${rootSel},
+        ${rootSel} [data-theme] {
           --app-color-background-accent: ${p.accent} !important;
           --app-color-background-accent-hover: light-dark(${p.accentHover.light}, ${p.accentHover.dark}) !important;
           --app-color-background-button-primary: ${p.accent} !important;
@@ -625,21 +955,21 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
           --app-color-icon-accent: ${p.accent} !important;
           --app-color-text-accent: light-dark(${p.light.link}, ${p.dark.link}) !important;
           --app-color-border-focus: ${p.accent} !important;
-          --app-color-background-surface: light-dark(${p.light.bg}, ${p.dark.bg}) !important;
+          --app-color-background-surface: light-dark(${lightCanvas}, ${darkCanvas}) !important;
           --app-color-background-surface-under: transparent !important;
           --app-color-background-shell: transparent !important;
           --app-color-background-card: light-dark(${p.light.codeBg}, ${p.dark.codeBg}) !important;
-          --bg-primary: light-dark(${p.light.bg}, ${p.dark.bg}) !important;
+          --bg-primary: light-dark(${lightCanvas}, ${darkCanvas}) !important;
           --bg-secondary: transparent !important;
-          --color-background-default: light-dark(${p.light.bg}, ${p.dark.bg}) !important;
-          --color-background-surface: light-dark(${p.light.surface}, ${p.dark.surface}) !important;
+          --color-background-default: light-dark(${lightCanvas}, ${darkCanvas}) !important;
+          --color-background-surface: light-dark(${lightCanvas}, ${darkCanvas}) !important;
           --color-text-info: light-dark(${p.light.link}, ${p.dark.link}) !important;
         }
       `);
     }
     if (widthPx) {
       lines.push(`
-        html[data-cx-claude-style-active] {
+        ${rootSel} {
           --thread-content-max-width: ${widthPx};
           --thread-content-responsive-max-width: ${widthPx};
           --chat-max-width: ${widthPx};
@@ -649,19 +979,19 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
     if (s.composerGap === "compact" || s.composerGap === "roomy") {
       const mb = s.composerGap === "compact" ? "4px" : "24px";
       lines.push(`
-        html[data-cx-claude-style-active] [data-codex-composer-root],
-        html[data-cx-claude-style-active] [data-codex-composer] {
+        ${rootSel} [data-codex-composer-root],
+        ${rootSel} [data-codex-composer] {
           margin-bottom: ${mb};
         }
       `);
     }
     if (s.pageZoom !== "100" && Number.isFinite(zoomNum)) {
-      lines.push(`html[data-cx-claude-style-active] body { zoom: ${zoomNum}; }`);
+      lines.push(`${rootSel} body { zoom: ${zoomNum}; }`);
     }
   } else {
-    if (s.themePreset !== "off" && (s.customAccent || s.customLightBg || s.customDarkBg || s.customCodeBg)) {
+    if (hasPaletteOverride || (s.themePreset !== "off" && bgOpacity < 100)) {
       lines.push(`
-        html[data-cx-ext-claude-style-active] body {
+        ${rootSel} body {
           --dsw-alias-brand-primary: ${p.accent};
           --dsw-alias-brand-text: #FFFFFF;
           --dsw-alias-state-business-primary: ${p.accent};
@@ -670,26 +1000,28 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
           --dsw-alias-button-primary-hover: ${p.accentHover.light};
           --dsw-alias-label-primary-foreground: #FFFFFF;
           --dsw-alias-link: ${p.light.link};
-          --dsw-alias-bg-base: ${p.light.bg};
-          --dsw-alias-bg-module-platform: ${p.light.bg};
+          --dsw-alias-bg-base: ${lightCanvas};
+          --dsw-alias-bg-module-platform: ${lightCanvas};
           --dsw-specific-sidebar-fill: transparent;
           --dsw-alias-bg-layer-1: ${p.light.codeBg};
           --dsw-alias-markdown-code-block: ${p.light.codeBg};
           --dsw-specific-input-major: ${p.light.elevated};
           --dsw-specific-bubble: ${p.light.userBubble};
         }
-        html[data-cx-ext-claude-style-active] body[data-ds-dark-theme],
-        html[data-cx-ext-claude-style-active] body.ds-dark-theme {
+        ${rootSel} body[data-ds-dark-theme],
+        ${rootSel} body.ds-dark-theme {
           --dsw-alias-brand-text: #FBFBFB;
           --dsw-alias-state-business-tertiary: ${p.accentTint.dark};
           --dsw-alias-button-primary-hover: ${p.accentHover.dark};
           --dsw-alias-label-primary-foreground: #FBFBFB;
           --dsw-alias-link: ${p.dark.link};
-          --dsw-alias-bg-base: ${p.dark.bg};
-          --dsw-alias-bg-module-platform: ${p.dark.bg};
+          --dsw-alias-bg-base: ${darkCanvas};
+          --dsw-alias-bg-module-platform: ${darkCanvas};
           --dsw-specific-sidebar-fill: transparent;
           --dsw-alias-bg-layer-1: ${p.dark.codeBg};
           --dsw-alias-markdown-code-block: ${p.dark.codeBg};
+          --dsw-alias-border-l1: ${p.dark.border};
+          --dsw-alias-border-l2: ${p.dark.border2};
           --dsw-specific-input-major: ${p.dark.surface};
           --dsw-specific-bubble: ${p.dark.userBubble};
         }
@@ -698,7 +1030,7 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
     if (widthPx) {
       lines.push(`
         @media (min-width: 769px) {
-          html[data-cx-ext-claude-style-active] {
+          ${rootSel} {
             --dsh-chat-user-width: min(100%, ${widthPx});
             --dsh-conversation-column-width: min(100%, ${widthPx});
           }
@@ -709,15 +1041,57 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
       const mb = s.composerGap === "compact" ? "0px" : "20px";
       lines.push(`
         @media (min-width: 769px) {
-          html[data-cx-ext-claude-style-active] [data-composer-card] {
+          ${rootSel} [data-composer-card] {
             margin-bottom: ${mb};
           }
         }
       `);
     }
     if (s.pageZoom !== "100" && Number.isFinite(zoomNum)) {
-      lines.push(`@media (min-width: 769px) { html[data-cx-ext-claude-style-active] body { zoom: ${zoomNum}; margin: 0; } }`);
+      lines.push(`@media (min-width: 769px) { ${rootSel} body { zoom: ${zoomNum}; margin: 0; } }`);
     }
   }
+
+  // Independent interface font size (80% - 160%)
+  if (s.interfaceFontSize !== "100" && Number.isFinite(uiScale)) {
+    const pct = Math.round(uiScale * 100);
+    lines.push(`
+      ${rootSel} {
+        --cs-ui-font-scale: ${uiScale};
+      }
+      ${rootSel} nav,
+      ${rootSel} aside,
+      ${rootSel} [data-composer-card],
+      ${rootSel} [data-codex-composer],
+      ${rootSel} [data-codex-composer-root],
+      ${rootSel} [data-sidebar],
+      ${rootSel} [class*="sidebar"] {
+        font-size: ${pct}%;
+      }
+    `);
+  }
+
+  // Three-role custom font stacks (Prose / UI / Code)
+  const uiFonts = formatCssFontList(s.fontUi, '"ClaudeStyle Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif');
+  const proseFonts = formatCssFontList(s.fontProse, '"ClaudeStyle Serif", "New York", Georgia, "Noto Serif SC", serif');
+  const codeFonts = formatCssFontList(s.fontCode, '"ClaudeStyle Mono", "JetBrains Mono", ui-monospace, Menlo, monospace');
+  if (uiFonts) {
+    lines.push(`${rootSel} body, ${rootSel} button, ${rootSel} input, ${rootSel} select { font-family: ${uiFonts} !important; }`);
+  }
+  if (proseFonts) {
+    lines.push(`
+      ${rootSel} [data-message-author-role="assistant"] p,
+      ${rootSel} [data-message-author-role="assistant"] li,
+      ${rootSel} [data-chat-turn] .markdown-body,
+      ${rootSel} [data-chat-turn] [class*="markdown"],
+      ${rootSel} article {
+        font-family: ${proseFonts} !important;
+      }
+    `);
+  }
+  if (codeFonts) {
+    lines.push(`${rootSel} pre, ${rootSel} code, ${rootSel} kbd, ${rootSel} samp { font-family: ${codeFonts} !important; }`);
+  }
+
   return lines.join("\n");
 }

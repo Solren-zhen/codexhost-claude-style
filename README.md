@@ -1,13 +1,13 @@
-# Claude Style for CodexHost (`v1.4.2`)
+# Claude Style for CodexHost (`v1.7.2`)
 
 Unified `manifestVersion: 2` appearance & companion extension for **Codex Desktop** and **CodexHost Web** — zero host patching required, zero runtime dependencies.
 
 ## Highlights
 
-- **6 Editorial Palettes + Host Native**: Aligned with `dsh-claude-style 0.22.1` (**Claude**, **DeepSeek Cobalt**, **Parchment**, **Forest**, **Dusk**, **Rose**, **Host Native**) + custom Accent, Light/Dark Canvas, and Code Tint overrides. Sidebars stay transparent on desktop to follow custom wallpapers and switch to frosted translucent glass on mobile drawers.
-- **Original Pixel-Art Animated Mascots**: Ships the original **Clawd Crab**, **Deepy Whale**, and **Whale Girl** sprite sheets from `dsh-claude-style 0.22.1`, driven by hardware-accelerated WAAPI `steps(1)` animation with left/right poke, rapid-click tickle, waking, idle extras, and automatic background-tab pause — plus **Claude Spark** and automatic vector SVG fallback.
-- **Bundled Editorial Webfonts & Calibrated Motion**: Includes `InterVariable`, `NotoSerifVariable`, `JetBrainsMonoVariable` (regular & italic), and `ClaudeStylePixel` (SIL OFL 1.1), paired with exponential deceleration curves, GPU-composited mascot positioning, themed browser surfaces (`::selection`, `caret-color`, scrollbars), and full `prefers-reduced-motion` support.
-- **Floating Turn Navigator Rail (`Alt+↑` / `Alt+↓`) & Mobile Polish**: Right-edge user-turn ticks with frosted-glass prompt outline drawer (auto-hidden on narrow phones), 4-step desktop reading widths (`100% / 85% / 70% / 60%`), iOS WebKit composer compositing protection, status bar theme sync, and Web Audio chimes.
+- **Multi-Scheme Editorial Palettes & WCAG Contrast**: Aligned with `dsh-claude-style 0.22.5` (**Claude**, **DeepSeek Cobalt**, **Parchment**, **Forest**, **Dusk**, **Rose**, **Host Native**) + custom scheme manager (create/duplicate/rename/delete, highlight/flat dark borders, live WCAG contrast readout), independent UI font size (`80%–160%`), background opacity (`0%–100%`), and 3-role custom font stacks (Prose / Interface / Code).
+- **In-Place Claude Brand Replacement**: Seamlessly replaces the top-left `CodexHost` mark with the original inline-SVG **Claude** sunburst & serif wordmark (dark/light adaptive, React-safe, optional custom logo upload).
+- **Original Pixel-Art Animated Mascots**: Ships **Clawd Crab**, **Deepy Whale**, and **Whale Girl** sprite sheets with WAAPI `steps(1)` playback, left/right poke, 4× tickle, drag & double-click reset, home/all display scope, and vector SVG fallback.
+- **Chat UX, Workspace Tools & Performance**: Streaming character fade-in (Highlight API), reasoning stepped/collapsed modes, bordered process cards, consecutive file-op merging, safe pure-DOM composer Markdown & Math preview, `Cmd/Ctrl+K` quick search, active sessions bell drawer, active-first pinning, `IntersectionObserver` row-skip, Sodium containment, home glyph ripple, background desktop notifications, and account-hold easter egg (`Ctrl/Cmd+Alt+B`).
 
 ## Build & Verify
 

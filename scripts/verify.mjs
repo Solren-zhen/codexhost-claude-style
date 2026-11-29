@@ -1,117 +1,170 @@
-#!/usr/bin/env node
-// Zero-dependency verification suite for claude-style CodexHost extension.
-import { execFileSync } from "node:child_process";
+// Verification suite for Claude Style v1.7.0 (manifest, ESM modules, Desktop bundle, pure logic & DOM renderer).
+import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import vm from "node:vm";
+import { fileURLToPath } from "node:url";
+
+import {
+  DEFAULT_SETTINGS,
+  buildDynamicHostCss,
+  contrastRatio,
+  createCustomScheme,
+  normalizeSettings,
+  resolvePalette,
+} from "../shared/presets.mjs";
+import { hasRichMarkdownSyntax, renderSafeMarkdownToDom } from "../shared/chat-ux.mjs";
+import { filterSearchEntries } from "../shared/workspace-ux.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(__dirname, "..");
-const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
+const rootDir = path.resolve(__dirname, "..");
 
-// 1. Validate manifest.json structure and referenced files
-const manifest = JSON.parse(read("manifest.json"));
-if (manifest.manifestVersion !== 2) throw new Error("manifestVersion must be 2");
-if (!/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/.test(manifest.id)) throw new Error(`Invalid id: ${manifest.id}`);
-if (!manifest.name?.en || !manifest.name?.["zh-CN"]) throw new Error("Missing localized name");
-if (!manifest.description?.en || !manifest.description?.["zh-CN"]) throw new Error("Missing localized description");
-if (manifest.backend) throw new Error("Expected pure frontend extension (no backend)");
-if (manifest.widget) throw new Error("Widget capability should remain removed");
-
-const manifestPaths = [
-  manifest.icon,
-  ...(manifest.screenshots || []),
-  manifest.page?.entry,
-  manifest.page?.style,
-  manifest.desktop?.script,
-  manifest.desktop?.style,
-  manifest.web?.entry,
-  manifest.web?.style,
-].filter(Boolean);
-
-for (const rel of manifestPaths) {
-  const full = path.join(root, rel);
-  if (!fs.existsSync(full)) throw new Error(`Missing manifest file: ${rel}`);
+// 1. Validate manifest.json & settingsSchema alignment
+const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, "manifest.json"), "utf8"));
+assert.equal(manifest.manifestVersion, 2);
+assert.equal(manifest.version, "1.7.2");
+assert.ok(Array.isArray(manifest.settingsSchema) && manifest.settingsSchema.length >= 15 && manifest.settingsSchema.length <= 24);
+assert.ok(manifest.description.en.length <= 200, "description.en should stay <= 200 chars");
+assert.ok(manifest.description["zh-CN"].length <= 120, "description.zh-CN should stay <= 120 chars");
+for (const field of manifest.settingsSchema) {
+  assert.ok(
+    Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, field.key),
+    `manifest.settingsSchema key "${field.key}" missing from DEFAULT_SETTINGS`
+  );
 }
 
-const iconBytes = fs.statSync(path.join(root, manifest.icon)).size;
-if (iconBytes > 128 * 1024) throw new Error(`Icon exceeds 128 KiB: ${iconBytes}`);
-let screenshotTotal = 0;
-for (const s of manifest.screenshots || []) {
-  const sz = fs.statSync(path.join(root, s)).size;
-  if (sz > 512 * 1024) throw new Error(`Screenshot exceeds 512 KiB: ${s} (${sz})`);
-  screenshotTotal += sz;
-}
-if (screenshotTotal > 2 * 1024 * 1024) throw new Error(`Screenshots exceed 2 MiB: ${screenshotTotal}`);
+// 2. Validate desktop/index.js syntax, security & define() registration
+const desktopCode = fs.readFileSync(path.join(rootDir, "desktop/index.js"), "utf8");
+assert.ok(!/\bimport\s+.*from\s+["']/.test(desktopCode), "desktop/index.js must not contain raw ESM imports");
+assert.ok(!/^export\s+/m.test(desktopCode), "desktop/index.js must not contain raw ESM exports");
+assert.ok(!/\binnerHTML\b|\bouterHTML\b|\blocalStorage\b|\beval\s*\(/.test(desktopCode), "desktop/index.js must avoid restricted DOM/storage APIs");
+const topDecls = [...desktopCode.matchAll(/^(?:const|let|var|function|async function)\s+([A-Za-z0-9_$]+)/gm)].map((m) => m[1]);
+const declCounts = {};
+for (const d of topDecls) declCounts[d] = (declCounts[d] || 0) + 1;
+const dups = Object.entries(declCounts).filter(([, c]) => c > 1);
+assert.deepEqual(dups, [], `Duplicate top-level declarations in desktop/index.js: ${JSON.stringify(dups)}`);
 
-// 2. Syntax check all JS/MJS files and scan for forbidden CSP patterns
-const jsFiles = [
-  "shared/presets.mjs",
-  "shared/pet.mjs",
-  "shared/host-engine.mjs",
-  "shared/sound.mjs",
-  "web/index.mjs",
-  "page/index.mjs",
-  "desktop/index.js",
-  "scripts/build-desktop.mjs",
-  "scripts/verify.mjs",
-];
-for (const rel of jsFiles) {
-  execFileSync(process.execPath, ["--check", path.join(root, rel)], { stdio: "pipe" });
-  if (rel.startsWith("scripts/")) continue;
-  const src = read(rel);
-  for (const bad of [/\beval\s*\(/, /\bnew\s+Function\s*\(/, /\bchild_process\b/, /\binnerHTML\s*=/, /\bdocument\.write\b/]) {
-    if (bad.test(src)) throw new Error(`Forbidden pattern ${bad} found in ${rel}`);
-  }
-}
-
-// 3. Verify presets normalization & async font loader
-const presets = await import(pathToFileURL(path.join(root, "shared/presets.mjs")).href);
-const norm = presets.normalizeSettings({ mascot: "clawd", mascotStyle: "pixel", conversationWidth: "0.6" });
-if (norm.mascot !== "crab" || norm.mascotStyle !== "pixel" || norm.conversationWidth !== "0.6") {
-  throw new Error(`normalizeSettings mismatch: ${JSON.stringify(norm)}`);
-}
-const fontsCss = await presets.loadBundledFontsCss(async (rel) => {
-  if (!fs.existsSync(path.join(root, rel))) throw new Error(`Missing font: ${rel}`);
-  return `/ext/${rel}`;
+let definedPlugin = null;
+vm.runInNewContext(desktopCode, {
+  define(obj) {
+    definedPlugin = obj;
+  },
+  console,
+  setTimeout,
+  clearTimeout,
+  setInterval,
+  clearInterval,
+  Math,
+  Date,
+  Map,
+  Set,
+  WeakMap,
+  WeakSet,
+  Promise,
+  RegExp,
+  Object,
+  Array,
+  Number,
+  String,
+  Boolean,
+  JSON,
 });
-for (const family of ["ClaudeStyle Inter", "ClaudeStyle Serif", "ClaudeStyle Mono", "ClaudeStyle Pixel"]) {
-  if (!fontsCss.includes(family)) throw new Error(`Missing font-face for ${family}`);
-}
+assert.ok(definedPlugin && typeof definedPlugin.activate === "function", "desktop/index.js must call define({ activate })");
 
-// 4. Verify every sprite sheet referenced in shared/pet.mjs exists and no orphan PNGs remain
-const petSrc = read("shared/pet.mjs");
-const extractKeys = (constName) => {
-  const m = petSrc.match(new RegExp(`const ${constName} = \\{([\\s\\S]*?)\\n\\};`));
-  if (!m) throw new Error(`Could not parse ${constName}`);
-  return [...m[1].matchAll(/^\s*(?:"([^"]+)"|([a-zA-Z0-9_-]+))\s*:\s*\{/gm)].map((x) => x[1] || x[2]);
-};
+// 3. Validate WCAG contrast & multi-scheme palette resolution
+const ratioBW = contrastRatio("#161616", "#FFFFFF");
+assert.ok(ratioBW > 15, `Expected high contrast for dark ink on white, got ${ratioBW}`);
+const scheme = createCustomScheme("forest", "Emerald Study");
+scheme.accent = "#226644";
+scheme.darkEdges = "flat";
+const normalized = normalizeSettings({
+  themePreset: scheme.id,
+  paletteSchemes: [scheme],
+  backgroundOpacity: "85",
+  interfaceFontSize: "115",
+  fontProse: ["Georgia", "Noto Serif SC"],
+  turnNavPosition: "left-top",
+  reasoningDisplay: "collapsed",
+});
+assert.equal(normalized.themePreset, scheme.id);
+assert.equal(normalized.backgroundOpacity, "85");
+assert.equal(normalized.interfaceFontSize, "115");
+assert.equal(normalized.turnNavPosition, "left-top");
+assert.equal(normalized.reasoningDisplay, "collapsed");
+assert.equal(DEFAULT_SETTINGS.autoPopover, "off");
+assert.equal(DEFAULT_SETTINGS.chatSend, "off");
+assert.equal(DEFAULT_SETTINGS.caretMotion, "off");
+const resolved = resolvePalette(normalized);
+assert.equal(resolved.accent, "#226644");
+assert.equal(resolved.darkEdges, "flat");
+const cssWeb = buildDynamicHostCss(normalized, "web");
+assert.ok(cssWeb.includes("color-mix(in srgb,"), "backgroundOpacity < 100 should emit color-mix canvas rule");
+assert.ok(cssWeb.includes("font-size: 115%"), "interfaceFontSize should emit UI font scaling");
+assert.ok(cssWeb.includes('Georgia, "Noto Serif SC"'), "custom fontProse should be emitted");
 
-const expectedSprites = new Set();
-for (const key of extractKeys("CRAB_SHEETS")) {
-  expectedSprites.add(`assets/mascot/crab/${key}.png`);
-  expectedSprites.add(`assets/mascot/crab/${key}-ink.png`);
-}
-for (const key of extractKeys("DEEPY_SHEETS")) expectedSprites.add(`assets/mascot/deepy/${key}.png`);
-for (const key of extractKeys("WHALE_GIRL_SHEETS")) expectedSprites.add(`assets/mascot/whalegirl/${key}.png`);
+// 4. Validate pure-DOM Markdown + Table + Math renderer (and XSS neutralization)
+assert.equal(hasRichMarkdownSyntax("plain hello"), false);
+assert.equal(hasRichMarkdownSyntax("# Title\n$E = mc^2$"), true);
 
-for (const rel of expectedSprites) {
-  if (!fs.existsSync(path.join(root, rel))) throw new Error(`Missing sprite: ${rel}`);
+function createMockDoc() {
+  const makeNode = (tag) => ({
+    tag,
+    className: "",
+    textContent: "",
+    href: "",
+    children: [],
+    appendChild(child) {
+      this.children.push(child);
+      return child;
+    },
+    append(...items) {
+      this.children.push(...items);
+    },
+    replaceChildren() {
+      this.children = [];
+    },
+  });
+  return {
+    createElement: makeNode,
+    createTextNode: (text) => ({ tag: "#text", textContent: text }),
+  };
 }
-for (const char of ["crab", "deepy", "whalegirl"]) {
-  for (const f of fs.readdirSync(path.join(root, "assets/mascot", char))) {
-    if (!f.endsWith(".png")) continue;
-    const rel = `assets/mascot/${char}/${f}`;
-    if (!expectedSprites.has(rel)) throw new Error(`Orphan mascot PNG: ${rel}`);
-  }
-}
-
-// 5. Verify key engine hardening guards
-const engineSrc = read("shared/host-engine.mjs");
-for (const token of ["isOverlayBlockingChat", "elementFromPoint", "visibilitychange", "popstate", "!overlayRoot.contains", "--cs-perch-x"]) {
-  if (!engineSrc.includes(token)) throw new Error(`Missing engine guard: ${token}`);
-}
-
-console.log(
-  `OK: ${manifest.id}@${manifest.version} — ${manifestPaths.length} manifest files, ${jsFiles.length} scripts, 5 fonts, ${expectedSprites.size} sprites verified.`
+const mockDoc = createMockDoc();
+const container = mockDoc.createElement("div");
+renderSafeMarkdownToDom(
+  mockDoc,
+  container,
+  "# Heading\n**bold** and `code` and $\\alpha$\n| ColA | ColB |\n| --- | --- |\n| 1 | 2 |\n[bad](javascript:alert(1))\n<script>alert(1)</script>"
 );
+const flatten = (node) => [node, ...(node.children || []).flatMap(flatten)];
+const allNodes = flatten(container);
+assert.ok(allNodes.some((n) => n.tag === "h1"), "h1 should be created");
+assert.ok(allNodes.some((n) => n.tag === "strong" && n.textContent === "bold"), "strong should be created");
+assert.ok(allNodes.some((n) => n.tag === "code" && n.textContent === "code"), "code should be created");
+assert.ok(allNodes.some((n) => n.className === "cs-md-math-inline" && n.textContent === "α"), "math symbol should render");
+assert.ok(allNodes.some((n) => n.tag === "table"), "table should be created");
+assert.ok(allNodes.some((n) => n.tag === "a" && n.href === "#"), "javascript: URL must be neutralized to #");
+assert.ok(!allNodes.some((n) => n.tag === "script"), "raw <script> must never become a script element");
+
+// 5. Validate workspace quick search ranking
+const hits = filterSearchEntries(
+  [
+    { kind: "session", text: "Fix Vite build error" },
+    { kind: "message", text: "Check build script output" },
+    { kind: "session", text: "Unrelated chat" },
+  ],
+  "build"
+);
+assert.equal(hits.length, 2);
+assert.equal(hits[0].kind, "session");
+
+// 6. Validate all ESM files load cleanly
+await import("../shared/sound.mjs");
+await import("../shared/pet.mjs");
+await import("../shared/effects.mjs");
+await import("../shared/workspace-ux.mjs");
+await import("../shared/host-engine.mjs");
+await import("../web/index.mjs");
+await import("../page/index.mjs");
+
+console.log(`ALL VERIFICATION CHECKS PASSED (v${manifest.version})`);

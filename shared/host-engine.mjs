@@ -12,9 +12,15 @@ import {
 } from "./presets.mjs";
 import { PET_CSS, createAnimatedPet } from "./pet.mjs";
 import { playCue } from "./sound.mjs";
+import { CHAT_UX_CSS, createChatUxEngine } from "./chat-ux.mjs";
+import { EFFECTS_CSS, createEffectsEngine, sendSystemNotification } from "./effects.mjs";
+import { WORKSPACE_UX_CSS, createWorkspaceUxEngine } from "./workspace-ux.mjs";
 
 export const OVERLAY_CSS = `
 ${PET_CSS}
+${CHAT_UX_CSS}
+${EFFECTS_CSS}
+${WORKSPACE_UX_CSS}
 
 .cs-overlay-layer {
   position: fixed;
@@ -90,7 +96,34 @@ ${PET_CSS}
   align-items: flex-end;
   gap: 5px;
   pointer-events: none;
-  z-index: 1;
+  z-index: 2;
+}
+.cs-nav-rail[data-pos="left-center"] {
+  right: auto;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  align-items: flex-start;
+}
+.cs-nav-rail[data-pos="left-top"] {
+  right: auto;
+  left: 12px;
+  top: 64px;
+  transform: none;
+  align-items: flex-start;
+}
+.cs-nav-rail[data-pos="left-center"] .cs-nav-ticks,
+.cs-nav-rail[data-pos="left-top"] .cs-nav-ticks {
+  align-items: flex-start;
+}
+.cs-nav-rail[data-pos="left-center"] .cs-nav-drawer,
+.cs-nav-rail[data-pos="left-top"] .cs-nav-drawer {
+  right: auto;
+  left: calc(100% + 8px);
+}
+.cs-nav-rail[data-pos="left-top"] .cs-nav-drawer {
+  top: 0;
+  transform: none;
 }
 .cs-nav-ticks {
   display: flex;
@@ -269,6 +302,7 @@ export function startHostCompanion(config) {
     mountOverlayNode,
     markPrefix = "",
     detectState,
+    getActiveSessions,
     resolveAssetUrl: customResolveAssetUrl,
   } = config;
 
@@ -306,7 +340,10 @@ export function startHostCompanion(config) {
   let lastTurnsSignature = "";
   let lastPaletteSignature = "";
   let rafId = null;
+  let scrollRafId = null;
   let lastLocale = doc.documentElement?.lang || navigator.language || "en";
+  let lastFrameBlocked = false;
+  let lastFrameComposer = null;
 
   const styleEl = doc.createElement("style");
   styleEl.setAttribute("data-claude-style-dynamic", "true");
@@ -319,6 +356,11 @@ export function startHostCompanion(config) {
   const perch = doc.createElement("div");
   perch.className = "cs-pet-perch";
   perch.setAttribute("data-hidden", "true");
+
+  let dragOffsetX = 0;
+  let dragOffsetY = 0;
+  let dragBaseX = 0;
+  let dragBaseY = 0;
 
   const pet = createAnimatedPet({
     mascot: settings.mascot,
@@ -334,6 +376,27 @@ export function startHostCompanion(config) {
       quipIdx += 1;
       pet.poke(quip, side);
       playCue(settings.soundCue, "pet");
+    },
+    onDragStart: () => {
+      dragBaseX = dragOffsetX;
+      dragBaseY = dragOffsetY;
+      perch.style.transition = "none";
+    },
+    onDragMove: (dx, dy) => {
+      dragOffsetX = Math.max(-480, Math.min(480, dragBaseX + dx));
+      dragOffsetY = Math.max(-420, Math.min(260, dragBaseY + dy));
+      updatePetPlacementAndState();
+    },
+    onDragEnd: () => {
+      perch.style.transition = "";
+    },
+    onDoubleClick: () => {
+      if (dragOffsetX !== 0 || dragOffsetY !== 0) {
+        dragOffsetX = 0;
+        dragOffsetY = 0;
+        updatePetPlacementAndState();
+        pet.flashBubble(lastLocale.toLowerCase().startsWith("zh") ? "已归位~" : "Back to perch!", 1800);
+      }
     },
   });
 
@@ -367,9 +430,11 @@ export function startHostCompanion(config) {
   function syncDomMarks() {
     const target = doc.documentElement;
     if (!target) return;
+    const resolved = resolvePalette(settings);
+    const presetMarkId = resolved.baseId || settings.themePreset;
     const desired = new Set([
       `${markPrefix}active`,
-      `${markPrefix}preset-${settings.themePreset}`,
+      `${markPrefix}preset-${presetMarkId}`,
       `${markPrefix}type-${settings.typography}`,
       `${markPrefix}density-${settings.sidebarDensity}`,
     ]);
@@ -449,8 +514,9 @@ export function startHostCompanion(config) {
     return false;
   }
 
-  function findVisibleComposer() {
-    if (isOverlayBlockingChat()) return null;
+  function findVisibleComposer(blockedOverride) {
+    const blocked = blockedOverride !== undefined ? Boolean(blockedOverride) : isOverlayBlockingChat();
+    if (blocked) return null;
     const selectors = hostType === "desktop"
       ? ["[data-codex-composer]", "[data-codex-composer-root]", "[data-composer-body]", "[data-chatgpt-composer]"]
       : ["[data-composer-card]", "[data-composer-dock]", "[data-composer-input]"];
@@ -502,8 +568,9 @@ export function startHostCompanion(config) {
     }
   }
 
-  function syncNavigatorRail() {
-    if (!settings.navigatorRail || isOverlayBlockingChat()) {
+  function syncNavigatorRail(blockedOverride) {
+    const blocked = blockedOverride !== undefined ? Boolean(blockedOverride) : isOverlayBlockingChat();
+    if (!settings.navigatorRail || blocked) {
       navRail.style.display = "none";
       cachedTurns = [];
       lastTurnsSignature = "";
@@ -517,6 +584,7 @@ export function startHostCompanion(config) {
       return;
     }
     navRail.style.display = "flex";
+    navRail.setAttribute("data-pos", settings.turnNavPosition || "right-center");
 
     const midY = window.innerHeight * 0.38;
     let bestIdx = turns.length - 1;
@@ -586,14 +654,54 @@ export function startHostCompanion(config) {
     });
   }
 
-  function updatePetPlacementAndState() {
+  const chatUx = createChatUxEngine({
+    doc,
+    hostType,
+    overlayRoot,
+    getSettings: () => settings,
+    getLocale: () => lastLocale,
+    getComposer: () => lastFrameComposer || findVisibleComposer(lastFrameBlocked),
+  });
+
+  const effects = createEffectsEngine({
+    doc,
+    overlayRoot,
+    getSettings: () => settings,
+    getPalette: () => resolvePalette(settings),
+    isDark: () => isDarkScheme(),
+    getLocale: () => lastLocale,
+    isEmptyHome: () => cachedTurns.length === 0 && !lastFrameBlocked,
+    isBlocked: () => lastFrameBlocked,
+  });
+
+  const workspaceUx = createWorkspaceUxEngine({
+    doc,
+    hostType,
+    overlayRoot,
+    getSettings: () => settings,
+    getLocale: () => lastLocale,
+    getActiveSessions,
+    isBlocked: () => lastFrameBlocked,
+  });
+
+  function updatePetPlacementAndState(blockedOverride) {
     lastLocale = doc.documentElement?.lang || navigator.language || "en";
+    const blocked = blockedOverride !== undefined ? Boolean(blockedOverride) : isOverlayBlockingChat();
+    lastFrameBlocked = blocked;
+    const composer = blocked ? null : findVisibleComposer(false);
+    lastFrameComposer = composer;
     const info = typeof detectState === "function" ? detectState(doc) : { running: false, conducting: false, approval: false, error: false };
     const now = Date.now();
+    const isZh = lastLocale.toLowerCase().startsWith("zh");
 
     if (info.approval && now - lastApprovalNotifyAt > 12000) {
       lastApprovalNotifyAt = now;
       playCue(settings.soundCue, "attention");
+      sendSystemNotification({
+        enabled: settings.systemNotifications,
+        title: isZh ? "Claude Style · 等待确认" : "Claude Style · Approval Needed",
+        body: isZh ? "当前对话有待确认的操作或问题。" : "A conversation turn is waiting for your approval.",
+      });
     }
 
     if (info.running && !prevRunning) {
@@ -602,12 +710,26 @@ export function startHostCompanion(config) {
       happyUntil = now + 3800;
       lastActivityAt = now;
       playCue(settings.soundCue, info.error ? "error" : "complete");
+      sendSystemNotification({
+        enabled: settings.systemNotifications,
+        title: info.error
+          ? (isZh ? "Claude Style · 任务异常" : "Claude Style · Turn Error")
+          : (isZh ? "Claude Style · 回复已完成" : "Claude Style · Turn Complete"),
+        body: info.error
+          ? (isZh ? "刚才的对话执行遇到了问题，请返回查看。" : "The conversation hit an error. Click to inspect.")
+          : (isZh ? "本轮生成已完成，点击返回查看结果。" : "Generation finished. Click to view the result."),
+      });
     }
     prevRunning = Boolean(info.running);
+
+    const compacting = Boolean(info.compacting || doc.querySelector('[data-compacting="true"], [class*="compacting"]'));
+    const building = Boolean(info.building || (info.running && doc.querySelector('[data-tool-name*="bash" i], [data-tool-name*="terminal" i], [data-tool-name*="run" i]')));
 
     let nextState = "idle";
     if (info.error) nextState = "error";
     else if (info.approval) nextState = "notification";
+    else if (compacting) nextState = "compacting";
+    else if (building) nextState = "building";
     else if (info.conducting) nextState = "conducting";
     else if (info.running) nextState = "thinking";
     else if (now < happyUntil) nextState = "happy";
@@ -626,8 +748,8 @@ export function startHostCompanion(config) {
     });
     perch.setAttribute("data-state", nextState);
 
-    const shouldShowComposerPet = settings.mascot !== "off" && !keyboardCramped;
-    const composer = shouldShowComposerPet ? findVisibleComposer() : null;
+    const scopeAllowed = settings.mascotScope !== "home" || cachedTurns.length === 0;
+    const shouldShowComposerPet = settings.mascot !== "off" && scopeAllowed && !keyboardCramped;
     if (!shouldShowComposerPet || !composer) {
       perch.setAttribute("data-hidden", "true");
     } else {
@@ -636,8 +758,6 @@ export function startHostCompanion(config) {
       const perchH = perch.offsetHeight || (isCompactMobile ? 38 : 44);
       const rightPad = isCompactMobile ? 6 : 10;
       let anchorTop = r.top;
-      // On mobile/Hero view, if a workspace bar sits directly above the composer card,
-      // lift the mascot above it so it never overlaps workspace labels.
       if (isCompactMobile) {
         const stack = composer.el.closest("[data-composer-seat], [class*='composerHero'], [class*='composerStack']");
         const wsRow = stack?.querySelector("[class*='heroWorkspaceRow']");
@@ -649,37 +769,83 @@ export function startHostCompanion(config) {
         }
       }
       perch.setAttribute("data-hidden", "false");
-      const left = Math.min(Math.max(8, r.right - perchW - rightPad), viewportW - perchW - 8);
+      const baseLeft = Math.min(Math.max(8, r.right - perchW - rightPad), viewportW - perchW - 8);
       const feetLift = pet.el.getAttribute("data-render") === "sprite" ? (isCompactMobile ? 2 : 4) : 6;
-      const top = Math.max(8, anchorTop - perchH + feetLift);
+      const baseTop = Math.max(8, anchorTop - perchH + feetLift);
+      const left = Math.min(Math.max(8, baseLeft + dragOffsetX), viewportW - perchW - 8);
+      const top = Math.min(Math.max(8, baseTop + dragOffsetY), viewportH - perchH - 8);
       perch.style.setProperty("--cs-perch-x", `${Math.round(left)}px`);
       perch.style.setProperty("--cs-perch-y", `${Math.round(top)}px`);
     }
 
-    if (settings.welcomeTagline && cachedTurns.length === 0 && (composer || findVisibleComposer())) {
+    if (settings.welcomeTagline && cachedTurns.length === 0 && composer) {
       welcomeEl.textContent = settings.welcomeTagline;
       welcomeEl.style.display = "block";
     } else {
       welcomeEl.style.display = "none";
     }
+
+    const frame = { blocked, composer };
+    chatUx.tick(info);
+    effects.tick(frame);
+    workspaceUx.tick(frame);
   }
 
   function applyVisuals() {
     syncDomMarks();
     syncDynamicCss();
     applyPaletteVars();
-    syncNavigatorRail();
-    updatePetPlacementAndState();
+    const blocked = isOverlayBlockingChat();
+    lastFrameBlocked = blocked;
+    syncNavigatorRail(blocked);
+    chatUx.update();
+    effects.update({ blocked });
+    workspaceUx.update({ blocked });
+    updatePetPlacementAndState(blocked);
+  }
+
+  let lastRefreshAt = 0;
+  let refreshThrottleTimer = null;
+
+  function runRefreshPass() {
+    lastRefreshAt = Date.now();
+    if (api.signal.aborted) return;
+    applyPaletteVars();
+    const blocked = isOverlayBlockingChat();
+    syncNavigatorRail(blocked);
+    updatePetPlacementAndState(blocked);
   }
 
   function scheduleRefresh() {
-    if (rafId !== null || api.signal.aborted) return;
+    if (api.signal.aborted) return;
+    const elapsed = Date.now() - lastRefreshAt;
+    if (elapsed < 120) {
+      if (refreshThrottleTimer === null) {
+        refreshThrottleTimer = setTimeout(() => {
+          refreshThrottleTimer = null;
+          if (rafId === null && !api.signal.aborted) {
+            rafId = requestAnimationFrame(() => {
+              rafId = null;
+              runRefreshPass();
+            });
+          }
+        }, 120 - elapsed);
+      }
+      return;
+    }
+    if (rafId !== null) return;
     rafId = requestAnimationFrame(() => {
       rafId = null;
+      runRefreshPass();
+    });
+  }
+
+  function scheduleScrollRefresh() {
+    if (scrollRafId !== null || api.signal.aborted) return;
+    scrollRafId = requestAnimationFrame(() => {
+      scrollRafId = null;
       if (api.signal.aborted) return;
-      applyPaletteVars();
-      syncNavigatorRail();
-      updatePetPlacementAndState();
+      syncNavigatorRail(lastFrameBlocked);
     });
   }
 
@@ -719,8 +885,8 @@ export function startHostCompanion(config) {
   window.addEventListener("hashchange", onVisibilityOrRoute);
   window.addEventListener("resize", scheduleRefresh, { passive: true });
   window.visualViewport?.addEventListener("resize", scheduleRefresh, { passive: true });
-  window.visualViewport?.addEventListener("scroll", scheduleRefresh, { passive: true });
-  doc.addEventListener("scroll", scheduleRefresh, { capture: true, passive: true });
+  window.visualViewport?.addEventListener("scroll", scheduleScrollRefresh, { passive: true });
+  doc.addEventListener("scroll", scheduleScrollRefresh, { capture: true, passive: true });
 
   const observer = new MutationObserver((records) => {
     if (doc.hidden) return;
@@ -740,7 +906,7 @@ export function startHostCompanion(config) {
   }
   const tickInterval = setInterval(() => {
     if (!api.signal.aborted && !doc.hidden) updatePetPlacementAndState();
-  }, 600);
+  }, 1000);
 
   api.track(() => {
     doc.removeEventListener("input", onInputOrKey, true);
@@ -750,15 +916,20 @@ export function startHostCompanion(config) {
     window.removeEventListener("hashchange", onVisibilityOrRoute);
     window.removeEventListener("resize", scheduleRefresh);
     window.visualViewport?.removeEventListener("resize", scheduleRefresh);
-    window.visualViewport?.removeEventListener("scroll", scheduleRefresh);
-    doc.removeEventListener("scroll", scheduleRefresh, { capture: true });
+    window.visualViewport?.removeEventListener("scroll", scheduleScrollRefresh);
+    doc.removeEventListener("scroll", scheduleScrollRefresh, { capture: true });
     observer.disconnect();
     clearInterval(tickInterval);
+    if (refreshThrottleTimer !== null) clearTimeout(refreshThrottleTimer);
     if (rafId !== null) cancelAnimationFrame(rafId);
+    if (scrollRafId !== null) cancelAnimationFrame(scrollRafId);
     if (hostType === "web" && doc.documentElement) {
       doc.documentElement.style.removeProperty("background-color");
     }
     pet.destroy();
+    chatUx.destroy();
+    effects.destroy();
+    workspaceUx.destroy();
     activeMarks.clear();
   });
 

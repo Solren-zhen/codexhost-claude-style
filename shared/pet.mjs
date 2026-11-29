@@ -974,12 +974,73 @@ export function createAnimatedPet(options = {}) {
     if (quipText) flashBubble(quipText, 2200);
   }
 
+  let dragging = false;
+  let suppressNextClick = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+
+  const onPointerMove = (ev) => {
+    const dx = ev.clientX - dragStartX;
+    const dy = ev.clientY - dragStartY;
+    if (!dragging && Math.hypot(dx, dy) > 6) {
+      dragging = true;
+      suppressNextClick = true;
+      root.setAttribute("data-dragging", "true");
+      if (root.getAttribute("data-render") === "sprite" && SPRITE_SPECS[currentMascot]?.sheets?.drag) {
+        reactionKey = "drag";
+        syncSprite(true);
+      }
+      if (typeof options.onDragStart === "function") options.onDragStart();
+    }
+    if (dragging && typeof options.onDragMove === "function") {
+      options.onDragMove(dx, dy);
+    }
+  };
+
+  const onPointerUp = () => {
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerUp);
+    if (dragging) {
+      dragging = false;
+      root.removeAttribute("data-dragging");
+      if (reactionKey === "drag") {
+        reactionKey = null;
+        syncSprite(true);
+      }
+      if (typeof options.onDragEnd === "function") options.onDragEnd();
+      setTimeout(() => {
+        suppressNextClick = false;
+      }, 60);
+    }
+  };
+
+  if (typeof options.onDragMove === "function") {
+    btn.style.touchAction = "none";
+    btn.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0 && ev.pointerType === "mouse") return;
+      dragStartX = ev.clientX;
+      dragStartY = ev.clientY;
+      window.addEventListener("pointermove", onPointerMove);
+      window.addEventListener("pointerup", onPointerUp);
+      window.addEventListener("pointercancel", onPointerUp);
+    });
+  }
+
   if (typeof options.onClick === "function") {
     btn.addEventListener("click", (ev) => {
       ev.stopPropagation();
+      if (suppressNextClick) return;
       const rect = btn.getBoundingClientRect();
       const side = ev.clientX > rect.left + rect.width / 2 ? "right" : "left";
       options.onClick(ev, side);
+    });
+  }
+
+  if (typeof options.onDoubleClick === "function") {
+    btn.addEventListener("dblclick", (ev) => {
+      ev.stopPropagation();
+      options.onDoubleClick(ev);
     });
   }
 
@@ -1005,6 +1066,9 @@ export function createAnimatedPet(options = {}) {
     getState: () => currentState,
     destroy: () => {
       destroyed = true;
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       clearIdleExtraTimer();
       cancelSpriteAnim();
