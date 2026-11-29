@@ -2458,9 +2458,30 @@ function startHostCompanion(config) {
         }
       }
       perch.setAttribute("data-hidden", "false");
-      const left = Math.min(Math.max(8, r.right - perchW - rightPad), viewportW - perchW - 8);
       const feetLift = pet.el.getAttribute("data-render") === "sprite" ? (isCompactMobile ? 2 : 4) : 6;
       const top = Math.max(8, anchorTop - perchH + feetLift);
+      let rightEdge = r.right - rightPad;
+      if (hostType === "web" && !isCompactMobile && !composer.el.closest("[data-phone]")) {
+        const seat = composer.el.closest("[data-composer-seat]");
+        const queue = seat?.querySelector("[data-queue-dock]");
+        if (queue) {
+          // The queue header spans the row; only its right-side action buttons need clearance.
+          const rowMiddle = (r.left + r.right) / 2;
+          let actionsLeft = Infinity;
+          let actionsRight = -Infinity;
+          for (const button of queue.querySelectorAll("button")) {
+            const bounds = button.getBoundingClientRect();
+            if (bounds.left < rowMiddle || bounds.left >= r.right || bounds.width === 0 ||
+                bounds.height === 0 || bounds.bottom <= top || bounds.top >= top + perchH) continue;
+            actionsLeft = Math.min(actionsLeft, bounds.left);
+            actionsRight = Math.max(actionsRight, bounds.right);
+          }
+          if (actionsLeft < rightEdge && actionsRight > rightEdge - perchW) {
+            rightEdge = actionsLeft - 8;
+          }
+        }
+      }
+      const left = Math.min(Math.max(8, rightEdge - perchW), viewportW - perchW - 8);
       perch.style.setProperty("--cs-perch-x", `${Math.round(left)}px`);
       perch.style.setProperty("--cs-perch-y", `${Math.round(top)}px`);
     }

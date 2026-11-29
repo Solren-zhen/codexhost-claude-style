@@ -8,6 +8,7 @@ Unified `manifestVersion: 2` appearance & companion extension for **Codex Deskto
 - **Original Pixel-Art Animated Mascots**: Ships the original **Clawd Crab**, **Deepy Whale**, and **Whale Girl** sprite sheets from `dsh-claude-style 0.22.1`, driven by hardware-accelerated WAAPI `steps(1)` animation with left/right poke, rapid-click tickle, waking, idle extras, and automatic background-tab pause — plus **Claude Spark** and automatic vector SVG fallback.
 - **Bundled Editorial Webfonts & Calibrated Motion**: Includes `InterVariable`, `NotoSerifVariable`, `JetBrainsMonoVariable` (regular & italic), and `ClaudeStylePixel` (SIL OFL 1.1), paired with exponential deceleration curves, GPU-composited mascot positioning, themed browser surfaces (`::selection`, `caret-color`, scrollbars), and full `prefers-reduced-motion` support.
 - **Floating Turn Navigator Rail (`Alt+↑` / `Alt+↓`) & Mobile Polish**: Right-edge user-turn ticks with frosted-glass prompt outline drawer (auto-hidden on narrow phones), 4-step desktop reading widths (`100% / 85% / 70% / 60%`), iOS WebKit composer compositing protection, status bar theme sync, and Web Audio chimes.
+- On wide CH Web layouts, the mascot shifts left when it would overlap queued-message actions.
 
 ## Build & Verify
 
