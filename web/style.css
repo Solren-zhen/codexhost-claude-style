@@ -615,8 +615,10 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-cx-region="sidebar"] button {
   transition: background-color 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease;
 }
-html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-cx-region="sidebar"] [role="treeitem"]:hover {
-  transform: translateX(2px);
+@media (hover: hover) {
+  html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-cx-region="sidebar"] [role="treeitem"]:hover {
+    transform: translateX(2px);
+  }
 }
 
 /* Editorial typography modes (bundled Inter / Noto Serif / JetBrains Mono + system fallbacks) */
@@ -681,4 +683,45 @@ html[data-cx-ext-claude-style-density-compact] [data-cx-region="sidebar"] [role=
   padding-bottom: 3px !important;
   min-height: 28px !important;
   font-size: 0.92em;
+}
+
+/* Mobile Web responsive polish (<= 768px) */
+@media (max-width: 768px) {
+  /* Slide-over sidebar drawer uses frosted translucent glass so it follows wallpapers while staying readable */
+  html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"],
+  html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) aside[data-cx-region="sidebar"] {
+    background-color: color-mix(in srgb, var(--dsw-alias-bg-base, #FFFFFF) 86%, transparent) !important;
+    backdrop-filter: blur(20px) saturate(1.4);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  }
+
+  /* Compact composer card without focus jump on iOS/Android virtual keyboard */
+  html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] {
+    border-radius: 16px !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  }
+  html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card]:focus-within {
+    transform: none;
+    box-shadow:
+      0 6px 20px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 16%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 30%, transparent);
+  }
+
+  /* Keep full width, comfortable line-height & smooth horizontal scroll for code blocks */
+  html[data-cx-ext-claude-style-active] [data-conversation-content],
+  html[data-cx-ext-claude-style-active] [data-chat-flow] {
+    max-width: 100% !important;
+    overflow-wrap: anywhere;
+  }
+  html[data-cx-ext-claude-style-active] pre {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    font-size: 13px;
+  }
+
+  /* Avoid blur-in jank on mobile GPUs */
+  html[data-cx-ext-claude-style-active] [data-chat-turn][data-chat-flow-kind] {
+    animation: none;
+  }
 }

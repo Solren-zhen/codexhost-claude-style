@@ -703,22 +703,26 @@ function buildDynamicHostCss(settings, target, fontsCss = "") {
     }
     if (widthPx) {
       lines.push(`
-        html[data-cx-ext-claude-style-active] {
-          --dsh-chat-user-width: ${widthPx};
-          --dsh-conversation-column-width: ${widthPx};
+        @media (min-width: 769px) {
+          html[data-cx-ext-claude-style-active] {
+            --dsh-chat-user-width: min(100%, ${widthPx});
+            --dsh-conversation-column-width: min(100%, ${widthPx});
+          }
         }
       `);
     }
     if (s.composerGap === "compact" || s.composerGap === "roomy") {
       const mb = s.composerGap === "compact" ? "0px" : "20px";
       lines.push(`
-        html[data-cx-ext-claude-style-active] [data-composer-card] {
-          margin-bottom: ${mb};
+        @media (min-width: 769px) {
+          html[data-cx-ext-claude-style-active] [data-composer-card] {
+            margin-bottom: ${mb};
+          }
         }
       `);
     }
     if (s.pageZoom !== "100" && Number.isFinite(zoomNum)) {
-      lines.push(`html[data-cx-ext-claude-style-active] body { zoom: ${zoomNum}; margin: 0; }`);
+      lines.push(`@media (min-width: 769px) { html[data-cx-ext-claude-style-active] body { zoom: ${zoomNum}; margin: 0; } }`);
     }
   }
   return lines.join("\n");
@@ -1986,16 +1990,33 @@ ${PET_CSS}
   top: 12px;
   left: 50%;
   transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 5px 14px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
   color: var(--cs-ov-ink, #161616);
-  background: var(--cs-ov-surface, rgba(255, 255, 255, 0.88));
+  background: color-mix(in srgb, var(--cs-ov-surface, rgba(255, 255, 255, 0.88)) 80%, transparent);
+  backdrop-filter: blur(12px) saturate(1.3);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
   border: 1px solid var(--cs-ov-border, rgba(0, 0, 0, 0.1));
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
   pointer-events: none;
   z-index: 1;
+}
+
+@media (max-width: 768px) {
+  .cs-nav-rail {
+    display: none !important;
+  }
+  .cs-welcome-ribbon {
+    top: calc(env(safe-area-inset-top, 0px) + 52px);
+    font-size: 11px;
+    padding: 4px 12px;
+  }
 }
 `;
 
@@ -2401,20 +2422,30 @@ function startHostCompanion(config) {
     else if (now < typingUntil) nextState = "typing";
     else if (now - lastActivityAt > 75000) nextState = "sleeping";
 
-    pet.update({ state: nextState, locale: lastLocale });
+    const viewportW = window.visualViewport?.width || window.innerWidth;
+    const viewportH = window.visualViewport?.height || window.innerHeight;
+    const isCompactMobile = viewportW <= 768;
+    const keyboardCramped = isCompactMobile && viewportH < 360;
+
+    pet.update({
+      state: nextState,
+      locale: lastLocale,
+      size: isCompactMobile ? "sm" : "md",
+    });
     perch.setAttribute("data-state", nextState);
 
-    const shouldShowComposerPet = settings.mascot !== "off";
+    const shouldShowComposerPet = settings.mascot !== "off" && !keyboardCramped;
     const composer = shouldShowComposerPet ? findVisibleComposer() : null;
     if (!shouldShowComposerPet || !composer) {
       perch.setAttribute("data-hidden", "true");
     } else {
       perch.setAttribute("data-hidden", "false");
       const r = composer.rect;
-      const perchW = perch.offsetWidth || 96;
-      const perchH = perch.offsetHeight || 44;
-      const left = Math.min(Math.max(12, r.right - perchW - 10), window.innerWidth - perchW - 12);
-      const feetLift = pet.el.getAttribute("data-render") === "sprite" ? 4 : 6;
+      const perchW = perch.offsetWidth || (isCompactMobile ? 48 : 96);
+      const perchH = perch.offsetHeight || (isCompactMobile ? 38 : 44);
+      const rightPad = isCompactMobile ? 6 : 10;
+      const left = Math.min(Math.max(8, r.right - perchW - rightPad), viewportW - perchW - 8);
+      const feetLift = pet.el.getAttribute("data-render") === "sprite" ? (isCompactMobile ? 2 : 4) : 6;
       const top = Math.max(8, r.top - perchH + feetLift);
       perch.style.left = `${Math.round(left)}px`;
       perch.style.top = `${Math.round(top)}px`;
@@ -2475,6 +2506,8 @@ function startHostCompanion(config) {
   doc.addEventListener("input", onInputOrKey, true);
   doc.addEventListener("keydown", onInputOrKey, true);
   window.addEventListener("resize", scheduleRefresh, { passive: true });
+  window.visualViewport?.addEventListener("resize", scheduleRefresh, { passive: true });
+  window.visualViewport?.addEventListener("scroll", scheduleRefresh, { passive: true });
   doc.addEventListener("scroll", scheduleRefresh, { capture: true, passive: true });
 
   const observer = new MutationObserver(() => scheduleRefresh());
@@ -2494,6 +2527,8 @@ function startHostCompanion(config) {
     doc.removeEventListener("input", onInputOrKey, true);
     doc.removeEventListener("keydown", onInputOrKey, true);
     window.removeEventListener("resize", scheduleRefresh);
+    window.visualViewport?.removeEventListener("resize", scheduleRefresh);
+    window.visualViewport?.removeEventListener("scroll", scheduleRefresh);
     doc.removeEventListener("scroll", scheduleRefresh, { capture: true });
     observer.disconnect();
     clearInterval(tickInterval);

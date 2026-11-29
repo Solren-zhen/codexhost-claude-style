@@ -697,22 +697,26 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
     }
     if (widthPx) {
       lines.push(`
-        html[data-cx-ext-claude-style-active] {
-          --dsh-chat-user-width: ${widthPx};
-          --dsh-conversation-column-width: ${widthPx};
+        @media (min-width: 769px) {
+          html[data-cx-ext-claude-style-active] {
+            --dsh-chat-user-width: min(100%, ${widthPx});
+            --dsh-conversation-column-width: min(100%, ${widthPx});
+          }
         }
       `);
     }
     if (s.composerGap === "compact" || s.composerGap === "roomy") {
       const mb = s.composerGap === "compact" ? "0px" : "20px";
       lines.push(`
-        html[data-cx-ext-claude-style-active] [data-composer-card] {
-          margin-bottom: ${mb};
+        @media (min-width: 769px) {
+          html[data-cx-ext-claude-style-active] [data-composer-card] {
+            margin-bottom: ${mb};
+          }
         }
       `);
     }
     if (s.pageZoom !== "100" && Number.isFinite(zoomNum)) {
-      lines.push(`html[data-cx-ext-claude-style-active] body { zoom: ${zoomNum}; margin: 0; }`);
+      lines.push(`@media (min-width: 769px) { html[data-cx-ext-claude-style-active] body { zoom: ${zoomNum}; margin: 0; } }`);
     }
   }
   return lines.join("\n");
