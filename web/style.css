@@ -686,23 +686,25 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-moti
   border-radius: 16px;
 }
 
-/* Composer card — tactile machined elevation & calm focus response */
-html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] {
-  border-radius: 18px !important;
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 10px 30px -10px rgba(0, 0, 0, 0.09);
-  transition:
-    transform 240ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
-    border-color 200ms var(--cs-ease-tactile, cubic-bezier(0.22, 1, 0.36, 1)),
-    box-shadow 260ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
-}
-html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card]:focus-within {
-  transform: translate3d(0, -1px, 0);
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.05),
-    0 14px 36px -10px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 20%, rgba(0, 0, 0, 0.12)),
-    0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 34%, transparent);
+/* Composer card — tactile machined elevation & calm focus response (desktop only so mobile [data-phone] compositing stays intact) */
+@media (min-width: 769px) {
+  html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] {
+    border-radius: 18px !important;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      0 10px 30px -10px rgba(0, 0, 0, 0.09);
+    transition:
+      transform 240ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
+      border-color 200ms var(--cs-ease-tactile, cubic-bezier(0.22, 1, 0.36, 1)),
+      box-shadow 260ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+  }
+  html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card]:focus-within {
+    transform: translate3d(0, -1px, 0);
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.05),
+      0 14px 36px -10px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 20%, rgba(0, 0, 0, 0.12)),
+      0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 34%, transparent);
+  }
 }
 
 /* Tactile press feedback on primary buttons */
@@ -741,7 +743,7 @@ html[data-cx-ext-claude-style-density-compact] [data-cx-region="sidebar"] [role=
   font-size: 0.92em;
 }
 
-/* Mobile Web responsive polish (<= 768px) */
+/* Mobile Web responsive polish (<= 768px & [data-phone]) */
 @media (max-width: 768px) {
   /* Slide-over sidebar drawer uses frosted translucent glass so it follows wallpapers while staying readable */
   html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"],
@@ -751,16 +753,23 @@ html[data-cx-ext-claude-style-density-compact] [data-cx-region="sidebar"] [role=
     -webkit-backdrop-filter: blur(20px) saturate(1.4);
   }
 
-  /* Compact composer card without focus jump on iOS/Android virtual keyboard */
+  /* Prevent iOS WebKit backdrop-filter + z-index:-1 compositing bug that clips/hides composer card on [data-phone] */
   html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] {
+    isolation: isolate;
+    background: var(--dsw-specific-input-major) !important;
+    border: 1px solid var(--dsw-alias-border-l2) !important;
     border-radius: 16px !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+    transform: none !important;
+    overflow: visible !important;
+  }
+  html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card]::before {
+    display: none !important;
   }
   html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card]:focus-within {
-    transform: none;
-    box-shadow:
-      0 6px 20px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 16%, transparent),
-      0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 30%, transparent);
+    transform: none !important;
+    border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 48%, var(--dsw-alias-border-l2)) !important;
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 16%, transparent) !important;
   }
 
   /* Keep full width, comfortable line-height & smooth horizontal scroll for code blocks */

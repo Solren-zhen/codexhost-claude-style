@@ -2219,6 +2219,11 @@ function startHostCompanion(config) {
     overlayRoot.style.setProperty("--cs-ov-muted", scheme.muted);
     overlayRoot.style.setProperty("--cs-ov-surface", dark ? "rgba(33, 33, 33, 0.92)" : "rgba(255, 255, 255, 0.94)");
     overlayRoot.style.setProperty("--cs-ov-border", scheme.border);
+    // Keep iOS/mobile safe-area status bar background aligned with active theme canvas
+    if (hostType === "web" && doc.documentElement) {
+      if (settings.themePreset === "off") doc.documentElement.style.removeProperty("background-color");
+      else doc.documentElement.style.backgroundColor = scheme.bg;
+    }
     pet.update({
       mascot: settings.mascot,
       mascotStyle: settings.mascotStyle,
@@ -2446,14 +2451,27 @@ function startHostCompanion(config) {
     if (!shouldShowComposerPet || !composer) {
       perch.setAttribute("data-hidden", "true");
     } else {
-      perch.setAttribute("data-hidden", "false");
       const r = composer.rect;
       const perchW = perch.offsetWidth || (isCompactMobile ? 48 : 96);
       const perchH = perch.offsetHeight || (isCompactMobile ? 38 : 44);
       const rightPad = isCompactMobile ? 6 : 10;
+      let anchorTop = r.top;
+      // On mobile/Hero view, if a workspace bar sits directly above the composer card,
+      // lift the mascot above it so it never overlaps workspace labels.
+      if (isCompactMobile) {
+        const stack = composer.el.closest("[data-composer-seat], [class*='composerHero'], [class*='composerStack']");
+        const wsRow = stack?.querySelector("[class*='heroWorkspaceRow']");
+        if (wsRow) {
+          const wr = wsRow.getBoundingClientRect();
+          if (wr.height > 0 && wr.bottom <= r.top + 12 && wr.top > 0) {
+            anchorTop = wr.top;
+          }
+        }
+      }
+      perch.setAttribute("data-hidden", "false");
       const left = Math.min(Math.max(8, r.right - perchW - rightPad), viewportW - perchW - 8);
       const feetLift = pet.el.getAttribute("data-render") === "sprite" ? (isCompactMobile ? 2 : 4) : 6;
-      const top = Math.max(8, r.top - perchH + feetLift);
+      const top = Math.max(8, anchorTop - perchH + feetLift);
       perch.style.setProperty("--cs-perch-x", `${Math.round(left)}px`);
       perch.style.setProperty("--cs-perch-y", `${Math.round(top)}px`);
     }
@@ -2540,6 +2558,9 @@ function startHostCompanion(config) {
     observer.disconnect();
     clearInterval(tickInterval);
     if (rafId !== null) cancelAnimationFrame(rafId);
+    if (hostType === "web" && doc.documentElement) {
+      doc.documentElement.style.removeProperty("background-color");
+    }
     pet.destroy();
     activeMarks.clear();
   });
