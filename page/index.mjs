@@ -1088,16 +1088,34 @@ export function mount(root, api) {
 
     const assistantMsg = document.createElement("div");
     assistantMsg.className = "cs-mock-assistant";
+    assistantMsg.style.fontFamily =
+      settings.fontProse.length > 0
+        ? settings.fontProse.map((f) => `"${f}"`).join(", ") + ', -apple-system, "PingFang SC", sans-serif'
+        : settings.typography === "editorial"
+          ? '"Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", Georgia, -apple-system, "PingFang SC", sans-serif'
+          : settings.typography === "mono"
+            ? '"Anthropic Mono", "ClaudeStyle Mono", "JetBrains Mono", ui-monospace, Menlo, monospace'
+            : "";
+    assistantMsg.style.lineHeight = "1.65";
     const heading = document.createElement("strong");
-    heading.textContent = tr("All Frontend Enhancements Ready", "全量纯前端增强功能已就绪");
+    heading.style.fontWeight = "500";
+    heading.textContent = tr("Claude Desktop Warm Ivory & Editorial Prose", "Claude 原版暖象牙白与混排正文已就绪");
+    const proseSample = document.createElement("p");
+    proseSample.style.margin = "6px 0 8px";
+    proseSample.style.fontSize = "13px";
+    proseSample.style.color = scheme.text;
+    proseSample.textContent = tr(
+      "English & numbers use Anthropic/Noto Serif while CJK falls back cleanly to system sans.",
+      "英文与数字采用 Claude 衬线字体，中文自然回落至苹方/系统无衬线，还原原版 Claude Desktop 观感。"
+    );
     const codeChip = document.createElement("pre");
     codeChip.className = "cs-mock-code";
     codeChip.style.background = scheme.codeBg;
     codeChip.style.color = scheme.codeFg;
     codeChip.style.borderColor = scheme.border;
     if (settings.fontCode.length > 0) codeChip.style.fontFamily = settings.fontCode.map((f) => `"${f}"`).join(", ");
-    codeChip.textContent = `preset=${palette.id} | opacity=${settings.backgroundOpacity}% | uiFont=${settings.interfaceFontSize}% | nav=${settings.turnNavPosition}`;
-    assistantMsg.append(heading, codeChip);
+    codeChip.textContent = `preset=${palette.id} | bg=${scheme.bg} | opacity=${settings.backgroundOpacity}% | uiFont=${settings.interfaceFontSize}%`;
+    assistantMsg.append(heading, proseSample, codeChip);
 
     const mockComposerWrap = document.createElement("div");
     mockComposerWrap.className = "cs-mock-composer-wrap";

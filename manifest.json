@@ -5,7 +5,7 @@
     "en": "Claude Style",
     "zh-CN": "Claude 风格主题"
   },
-  "version": "1.7.4",
+  "version": "1.7.5",
   "description": {
     "en": "Editorial palettes aligned with dsh-claude-style 0.22.5, Claude brand logo, pixel-art mascots, streaming reveal, smooth caret, Markdown/Math preview, active shelf & quick search.",
     "zh-CN": "对齐 dsh-claude-style 0.22.5：编辑风多方案配色、Claude 品牌图标、像素宠物、流式淡入、丝滑光标、Markdown/公式预览、活跃会话铃铛与快捷搜索。"
@@ -35,7 +35,7 @@
       "label": { "en": "Theme preset", "zh-CN": "配色预设" },
       "default": "claude",
       "options": [
-        { "value": "claude", "label": { "en": "Claude", "zh-CN": "Claude 编辑白/墨黑" } },
+        { "value": "claude", "label": { "en": "Claude", "zh-CN": "Claude 暖白/墨黑" } },
         { "value": "deepseek", "label": { "en": "DeepSeek Cobalt", "zh-CN": "DeepSeek 钴蓝" } },
         { "value": "parchment", "label": { "en": "Parchment", "zh-CN": "复古羊皮纸" } },
         { "value": "forest", "label": { "en": "Forest", "zh-CN": "苔原森林" } },

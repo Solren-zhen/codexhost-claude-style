@@ -28,25 +28,25 @@ html[data-cx-claude-style-preset-claude] [data-theme] {
   --app-color-icon-accent: #D97757 !important;
   --app-color-text-accent: light-dark(#BF6446, #EAA088) !important;
   --app-color-border-focus: #D97757 !important;
-  --app-color-background-surface: light-dark(#FFFFFF, #191919) !important;
-  --app-color-background-surface-under: light-dark(#FAFAFA, #1F1F1F) !important;
-  --app-color-background-shell: light-dark(#FAFAFA, #1F1F1F) !important;
+  --app-color-background-surface: light-dark(#FAF9F5, #191919) !important;
+  --app-color-background-surface-under: light-dark(#F5F4EF, #1F1F1F) !important;
+  --app-color-background-shell: light-dark(#F5F4EF, #1F1F1F) !important;
   --app-color-background-card: light-dark(#FFFFFF, #282828) !important;
   --app-color-background-elevated-primary: light-dark(#FFFFFF, #282828) !important;
-  --app-color-background-elevated-secondary: light-dark(#FAFAFA, #212121) !important;
-  --app-color-border: light-dark(#E9E9E9, rgba(255, 255, 255, 0.09)) !important;
-  --app-color-border-light: light-dark(#DEDEDE, rgba(255, 255, 255, 0.18)) !important;
-  --bg-primary: light-dark(#FFFFFF, #191919) !important;
-  --bg-secondary: light-dark(#FAFAFA, #1F1F1F) !important;
-  --bg-tertiary: light-dark(#FFFFFF, #323232) !important;
-  --color-background-default: light-dark(#FFFFFF, #191919) !important;
-  --color-background-surface: light-dark(#FAFAFA, #212121) !important;
-  --color-text-primary: light-dark(#161616, #FDFDFD) !important;
-  --color-text-secondary: light-dark(#70696B, #BEB6B8) !important;
-  --color-text-tertiary: light-dark(#91888B, #9C9395) !important;
-  --color-border-default: light-dark(#E9E9E9, rgba(255, 255, 255, 0.09)) !important;
+  --app-color-background-elevated-secondary: light-dark(#F5F4EF, #212121) !important;
+  --app-color-border: light-dark(#E8E6DF, rgba(255, 255, 255, 0.09)) !important;
+  --app-color-border-light: light-dark(#DDDAD0, rgba(255, 255, 255, 0.18)) !important;
+  --bg-primary: light-dark(#FAF9F5, #191919) !important;
+  --bg-secondary: light-dark(#F5F4EF, #1F1F1F) !important;
+  --bg-tertiary: light-dark(#F0EEE6, #323232) !important;
+  --color-background-default: light-dark(#FAF9F5, #191919) !important;
+  --color-background-surface: light-dark(#F5F4EF, #212121) !important;
+  --color-text-primary: light-dark(#141413, #FDFDFD) !important;
+  --color-text-secondary: light-dark(#6E6B63, #BEB6B8) !important;
+  --color-text-tertiary: light-dark(#8F8B82, #9C9395) !important;
+  --color-border-default: light-dark(#E8E6DF, rgba(255, 255, 255, 0.09)) !important;
   --color-text-info: light-dark(#BF6446, #EAA088) !important;
-  --color-list-hover-background: light-dark(rgba(6, 6, 6, 0.08), rgba(255, 255, 255, 0.08)) !important;
+  --color-list-hover-background: light-dark(rgba(20, 20, 19, 0.06), rgba(255, 255, 255, 0.08)) !important;
   --color-token-dropdown-background: light-dark(#FFFFFF, #282828) !important;
 }
 
@@ -215,27 +215,49 @@ html[data-cx-claude-style-preset-rose] [data-theme] {
   --color-token-dropdown-background: light-dark(#F8F8F8, #2D2527) !important;
 }
 
-/* Editorial typography modes (bundled Inter / Noto Serif / JetBrains Mono + system fallbacks) */
+/* Editorial typography modes — genuine Claude Desktop mixed Latin-serif + CJK-sans prose */
 html[data-cx-claude-style-type-editorial] body {
-  font-family: "ClaudeStyle Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Anthropic Sans", "ClaudeStyle Inter", "ClaudeStyle Symbols", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] p,
+html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] li,
+html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] blockquote {
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", Georgia, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.65;
+}
+html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] p {
+  margin-top: 0;
+  margin-bottom: 0.75em;
+}
+html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] p:last-child {
+  margin-bottom: 0;
 }
 html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] h1,
 html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] h2,
-html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] h3 {
-  font-family: "ClaudeStyle Serif", "New York", "Iowan Old Style", Georgia, "Songti SC", "Noto Serif SC", serif;
+html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] h3,
+html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] h4 {
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", Georgia, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-weight: 500;
   letter-spacing: -0.015em;
+}
+html[data-cx-claude-style-type-editorial]:lang(zh) [data-message-author-role="assistant"] h1,
+html[data-cx-claude-style-type-editorial]:lang(zh) [data-message-author-role="assistant"] h2,
+html[data-cx-claude-style-type-editorial]:lang(zh) [data-message-author-role="assistant"] h3 {
+  letter-spacing: normal;
 }
 html[data-cx-claude-style-type-serif] [data-message-author-role],
 html[data-cx-claude-style-type-serif] [data-codex-composer] {
-  font-family: "ClaudeStyle Serif", "New York", "Iowan Old Style", Georgia, "Songti SC", "Noto Serif SC", serif;
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", "New York", Georgia, "Songti SC", "Noto Serif SC", serif;
 }
 html[data-cx-claude-style-type-mono] [data-message-author-role] {
-  font-family: "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
+  font-family: "Anthropic Mono", "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
   font-size: 0.94em;
 }
 html[data-cx-claude-style-active]:not([data-cx-claude-style-type-system]) pre,
-html[data-cx-claude-style-active]:not([data-cx-claude-style-type-system]) code {
-  font-family: "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
+html[data-cx-claude-style-active]:not([data-cx-claude-style-type-system]) code,
+html[data-cx-claude-style-active]:not([data-cx-claude-style-type-system]) kbd,
+html[data-cx-claude-style-active]:not([data-cx-claude-style-type-system]) samp {
+  font-family: "Anthropic Mono", "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
 }
 
 /* Browser surface craft: selection, caret & prose links */
@@ -249,6 +271,8 @@ html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [conten
   caret-color: var(--app-color-background-accent, #D97757);
 }
 html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-message-author-role] a {
+  color: light-dark(#184F95, #8AB4F8);
+  text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
 }
@@ -260,10 +284,10 @@ html[data-cx-claude-style-active]:not([data-cx-claude-style-reduced-motion]) [da
 }
 
 html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-codex-composer] {
-  border-radius: 18px !important;
+  border-radius: 20px !important;
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 10px 30px -10px rgba(0, 0, 0, 0.1);
+    0 1px 2px rgba(20, 20, 19, 0.04),
+    0 10px 28px -12px rgba(20, 20, 19, 0.09);
   transition:
     transform 240ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
     box-shadow 260ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1));

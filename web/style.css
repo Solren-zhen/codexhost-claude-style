@@ -42,39 +42,39 @@ html[data-cx-ext-claude-style-preset-claude] body {
   --dsw-alias-button-info-hover: #C46343;
   --dsw-alias-label-primary-foreground: #FFFFFF;
   --dsw-alias-interactive-bg-active: rgba(246, 136, 98, 0.26);
-  --dsw-alias-interactive-bg-hover: rgba(6, 6, 6, 0.08);
-  --dsw-alias-interactive-bg-hover-solid: #F4F4F4;
-  --dsw-alias-bg-base: #FFFFFF;
-  --dsw-alias-bg-layer-1: #FAFAFA;
+  --dsw-alias-interactive-bg-hover: rgba(20, 20, 19, 0.06);
+  --dsw-alias-interactive-bg-hover-solid: #EAE8E1;
+  --dsw-alias-bg-base: #FAF9F5;
+  --dsw-alias-bg-layer-1: #F5F4EF;
   --dsw-alias-bg-layer-2: #FFFFFF;
-  --dsw-alias-bg-layer-3: #FFFFFF;
+  --dsw-alias-bg-layer-3: #F5F4EF;
   --dsw-alias-bg-overlay: #FFFFFF;
-  --dsw-alias-bg-module-platform: #FFFFFF;
+  --dsw-alias-bg-module-platform: #FAF9F5;
   --dsw-alias-button-elevated-fill: #FFFFFF;
   --dsw-alias-button-floating-fill: #FFFFFF;
-  --dsw-alias-button-floating-hover: #FFFFFF;
+  --dsw-alias-button-floating-hover: #F5F4EF;
   --dsw-alias-settings-card-fill: #FFFFFF;
-  --dsw-alias-settings-card-stroke: #E9E9E9;
-  --dsw-specific-sidebar-fill: #FAFAFA;
-  --dsw-specific-sidebar-nav-item-active: #F4F4F4;
+  --dsw-alias-settings-card-stroke: #E8E6DF;
+  --dsw-specific-sidebar-fill: #F5F4EF;
+  --dsw-specific-sidebar-nav-item-active: #EAE8E1;
   --dsw-specific-sidebar-nav-item-active-accent: rgba(246, 136, 98, 0.26);
-  --dsw-specific-sidebar-nav-item-hover: rgba(6, 6, 6, 0.08);
-  --dsw-specific-bubble: #F4F2F3;
+  --dsw-specific-sidebar-nav-item-hover: rgba(20, 20, 19, 0.06);
+  --dsw-specific-bubble: #F0EEE6;
   --dsw-specific-bubble-highlight: #F6DED7;
   --dsw-specific-input-major: #FFFFFF;
   --dsw-specific-menu: #FFFFFF;
-  --dsw-specific-selector: #F4F4F4;
+  --dsw-specific-selector: #EAE8E1;
   --dsw-alias-markdown-code-block: #FFFFFF;
-  --dsw-alias-markdown-code-block-banner: #F4F4F4;
-  --dsw-alias-markdown-inline-code: rgba(6, 6, 6, 0.05);
-  --dsw-alias-border-l1: #E9E9E9;
-  --dsw-alias-border-l2: #DEDEDE;
-  --dsw-alias-border-l3: #CFCFCF;
-  --dsw-alias-label-primary: #161616;
-  --dsw-alias-label-primary-bluish: #161616;
-  --dsw-alias-label-secondary: #70696B;
-  --dsw-alias-label-tertiary: #91888B;
-  --dsw-alias-label-caption: #B2ACAE;
+  --dsw-alias-markdown-code-block-banner: #F5F4EF;
+  --dsw-alias-markdown-inline-code: rgba(20, 20, 19, 0.05);
+  --dsw-alias-border-l1: #E8E6DF;
+  --dsw-alias-border-l2: #DDDAD0;
+  --dsw-alias-border-l3: #CCC8BC;
+  --dsw-alias-label-primary: #141413;
+  --dsw-alias-label-primary-bluish: #141413;
+  --dsw-alias-label-secondary: #6E6B63;
+  --dsw-alias-label-tertiary: #8F8B82;
+  --dsw-alias-label-caption: #B0ACA2;
   --dsw-alias-link: #BF6446;
   --dsw-focus-ring-color: rgba(20, 20, 19, 0.42);
 }
@@ -619,18 +619,23 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])
 }
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-conversation-content] a,
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-chat-flow] a {
+  color: #184F95;
+  text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
   transition: color 160ms var(--cs-ease-tactile, cubic-bezier(0.22, 1, 0.36, 1)), opacity 160ms ease;
 }
-
-/* Editorial canvas, sidebar & composer polish — sidebar follows background image */
-html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body {
-  --dsw-specific-sidebar-fill: transparent;
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body[data-ds-dark-theme] [data-conversation-content] a,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body.ds-dark-theme [data-conversation-content] a,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body[data-ds-dark-theme] [data-chat-flow] a,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body.ds-dark-theme [data-chat-flow] a {
+  color: #8AB4F8;
 }
+
+/* Editorial canvas, sidebar & composer polish — two-tone warm sidebar (transparent when opacity < 100%) */
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"],
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) aside[data-cx-region="sidebar"] {
-  background-color: transparent !important;
+  background-color: var(--dsw-specific-sidebar-fill, #F5F4EF) !important;
   background-image: none !important;
   border-inline-end: 0.5px solid var(--dsw-alias-border-l1) !important;
   transition: background-color 260ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 220ms ease;
@@ -648,32 +653,68 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])
   transform: scale(0.985);
 }
 
-/* Editorial typography modes (bundled Inter / Noto Serif / JetBrains Mono + system fallbacks) */
+/* Editorial typography modes — genuine Claude Desktop mixed Latin-serif + CJK-sans prose */
 html[data-cx-ext-claude-style-type-editorial] body {
-  font-family: "ClaudeStyle Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Anthropic Sans", "ClaudeStyle Inter", "ClaudeStyle Symbols", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+html[data-cx-ext-claude-style-type-editorial] [data-chat-turn][data-chat-flow-kind="assistant"],
+html[data-cx-ext-claude-style-type-editorial] [data-chat-turn][data-chat-flow-kind="response"],
+html[data-cx-ext-claude-style-type-editorial] [data-chat-turn]:not([data-chat-flow-kind="user"]) .markdown-body,
+html[data-cx-ext-claude-style-type-editorial] [data-conversation-content] p,
+html[data-cx-ext-claude-style-type-editorial] [data-conversation-content] li,
+html[data-cx-ext-claude-style-type-editorial] [data-conversation-content] blockquote {
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", Georgia, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.65;
+}
+html[data-cx-ext-claude-style-type-editorial] [data-chat-turn][data-chat-flow-kind="user"],
+html[data-cx-ext-claude-style-type-editorial] [data-chat-turn][data-chat-flow-kind="user"] p {
+  font-family: "Anthropic Sans", "ClaudeStyle Inter", "ClaudeStyle Symbols", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  line-height: 1.55;
+}
+html[data-cx-ext-claude-style-type-editorial] [data-conversation-content] p,
+html[data-cx-ext-claude-style-type-editorial] [data-chat-flow] [data-chat-turn]:not([data-chat-flow-kind="user"]) p {
+  margin-top: 0;
+  margin-bottom: 0.75em;
+}
+html[data-cx-ext-claude-style-type-editorial] [data-conversation-content] p:last-child,
+html[data-cx-ext-claude-style-type-editorial] [data-chat-flow] [data-chat-turn]:not([data-chat-flow-kind="user"]) p:last-child {
+  margin-bottom: 0;
 }
 html[data-cx-ext-claude-style-type-editorial] [data-conversation-content] h1,
 html[data-cx-ext-claude-style-type-editorial] [data-conversation-content] h2,
 html[data-cx-ext-claude-style-type-editorial] [data-conversation-content] h3,
+html[data-cx-ext-claude-style-type-editorial] [data-conversation-content] h4,
 html[data-cx-ext-claude-style-type-editorial] [data-chat-flow] h1,
 html[data-cx-ext-claude-style-type-editorial] [data-chat-flow] h2,
-html[data-cx-ext-claude-style-type-editorial] [data-chat-flow] h3 {
-  font-family: "ClaudeStyle Serif", "New York", "Iowan Old Style", Georgia, "Songti SC", "Noto Serif SC", serif;
+html[data-cx-ext-claude-style-type-editorial] [data-chat-flow] h3,
+html[data-cx-ext-claude-style-type-editorial] [data-chat-flow] h4 {
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", Georgia, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-weight: 500;
   letter-spacing: -0.015em;
+}
+html[data-cx-ext-claude-style-type-editorial]:lang(zh) [data-conversation-content] h1,
+html[data-cx-ext-claude-style-type-editorial]:lang(zh) [data-conversation-content] h2,
+html[data-cx-ext-claude-style-type-editorial]:lang(zh) [data-conversation-content] h3,
+html[data-cx-ext-claude-style-type-editorial]:lang(zh) [data-chat-flow] h1,
+html[data-cx-ext-claude-style-type-editorial]:lang(zh) [data-chat-flow] h2,
+html[data-cx-ext-claude-style-type-editorial]:lang(zh) [data-chat-flow] h3 {
+  letter-spacing: normal;
 }
 html[data-cx-ext-claude-style-type-serif] [data-conversation-content],
 html[data-cx-ext-claude-style-type-serif] [data-chat-flow],
 html[data-cx-ext-claude-style-type-serif] [data-composer-input] {
-  font-family: "ClaudeStyle Serif", "New York", "Iowan Old Style", Georgia, "Songti SC", "Noto Serif SC", serif;
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", "New York", Georgia, "Songti SC", "Noto Serif SC", serif;
 }
 html[data-cx-ext-claude-style-type-mono] [data-conversation-content],
 html[data-cx-ext-claude-style-type-mono] [data-chat-flow] {
-  font-family: "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
+  font-family: "Anthropic Mono", "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
   font-size: 0.94em;
 }
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-type-system]) pre,
-html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-type-system]) code {
-  font-family: "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-type-system]) code,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-type-system]) kbd,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-type-system]) samp {
+  font-family: "Anthropic Mono", "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
 }
 
 /* Turn entrance & quiet editorial breathing state */
@@ -689,10 +730,10 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-moti
 /* Composer card — tactile machined elevation & calm focus response (desktop only so mobile [data-phone] compositing stays intact) */
 @media (min-width: 769px) {
   html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] {
-    border-radius: 18px !important;
+    border-radius: 20px !important;
     box-shadow:
-      0 1px 2px rgba(0, 0, 0, 0.04),
-      0 10px 30px -10px rgba(0, 0, 0, 0.09);
+      0 1px 2px rgba(20, 20, 19, 0.04),
+      0 10px 28px -12px rgba(20, 20, 19, 0.09);
     transition:
       transform 240ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
       border-color 200ms var(--cs-ease-tactile, cubic-bezier(0.22, 1, 0.36, 1)),

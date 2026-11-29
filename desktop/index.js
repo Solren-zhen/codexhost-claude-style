@@ -11,39 +11,39 @@
 const PRESETS = [
   {
     id: "claude",
-    name: { en: "Claude", "zh-CN": "Claude 编辑白/墨黑" },
+    name: { en: "Claude", "zh-CN": "Claude 暖白/墨黑" },
     tagline: {
-      en: "Claude Desktop alabaster & carbon ink with warm terracotta",
-      "zh-CN": "还原 Claude Desktop 纯净画布、石墨深灰与暖陶土橙",
+      en: "Genuine Claude Desktop warm ivory paper & carbon ink with terracotta",
+      "zh-CN": "还原原版 Claude Desktop 暖象牙纸白、石墨深灰与暖陶土橙",
     },
     accent: "#D97757",
     accentHover: { light: "#C46343", dark: "#EB9170" },
     accentActive: { light: "rgba(246, 136, 98, 0.26)", dark: "rgba(217, 119, 87, 0.30)" },
     accentTint: { light: "#F6DED7", dark: "#48261B" },
     light: {
-      bg: "#FFFFFF",
-      surface: "#FAFAFA",
+      bg: "#FAF9F5",
+      surface: "#F5F4EF",
       elevated: "#FFFFFF",
-      surface3: "#FFFFFF",
+      surface3: "#F5F4EF",
       overlay: "#FFFFFF",
-      sidebar: "#FAFAFA",
+      sidebar: "#F5F4EF",
       codeBg: "#FFFFFF",
-      inlineCodeBg: "rgba(6, 6, 6, 0.05)",
-      codeFg: "#161616",
-      userBubble: "#F4F2F3",
-      hoverWash: "rgba(6, 6, 6, 0.08)",
-      hoverSolid: "#F4F4F4",
-      text: "#161616",
-      secondary: "#70696B",
-      muted: "#91888B",
-      caption: "#B2ACAE",
-      border: "#E9E9E9",
-      border2: "#DEDEDE",
-      border3: "#CFCFCF",
+      inlineCodeBg: "rgba(20, 20, 19, 0.05)",
+      codeFg: "#141413",
+      userBubble: "#F0EEE6",
+      hoverWash: "rgba(20, 20, 19, 0.06)",
+      hoverSolid: "#EAE8E1",
+      text: "#141413",
+      secondary: "#6E6B63",
+      muted: "#8F8B82",
+      caption: "#B0ACA2",
+      border: "#E8E6DF",
+      border2: "#DDDAD0",
+      border3: "#CCC8BC",
       link: "#BF6446",
       proseLink: "#184F95",
       proseLinkHover: "#A35035",
-      logoInk: "#161616",
+      logoInk: "#141413",
     },
     dark: {
       bg: "#191919",
@@ -867,7 +867,7 @@ function resolvePalette(settings) {
     light: {
       ...base.light,
       bg: lightBg,
-      surface: lightBg,
+      surface: s.customLightBg || customScheme?.lightBg ? lightBg : base.light.surface,
       codeBg: lightCodeBg,
       link: s.customAccent || customScheme?.accent || base.light.link,
     },
@@ -889,17 +889,23 @@ function pickText(value, locale) {
   return (isZh ? value["zh-CN"] : value.en) || value.en || value["zh-CN"] || "";
 }
 
+const INTER_LATIN_UNICODE_RANGE =
+  "U+000D, U+0020-007E, U+00A0-017F, U+0192, U+01CD-01D4, U+01E2-01EB, U+01F4-01FF, U+0218-021B, U+0227, U+022F-0237, U+0245, U+0259, U+028C, U+02B0-02BC, U+02C6-02C7, U+02CD, U+02D8-02DD, U+02E1-02E3, U+0300-0304, U+0306-0313, U+0323-0328, U+0331, U+03A9, U+03C0, U+1D37-1D39, U+1D43-1D5B, U+1D9C-1DA0, U+1DBB, U+1E02-1EF3, U+2002-200B, U+2012-2015, U+2018-2022, U+2026, U+2030-2034, U+2039-203D, U+2044, U+2070-208E, U+20AC, U+2122, U+2153-215F, U+2190-2193, U+2196-2199, U+2202, U+2206, U+220F, U+2211-2212, U+221A, U+221E, U+222B, U+2248, U+2260, U+2264-2265, U+2329-232A, U+25CA, U+25E6, U+2E18, U+2E3A-2E3B, U+FB01-FB02";
+const SERIF_LATIN_UNICODE_RANGE =
+  "U+0020-007E, U+00A0-00B4, U+00B6-017F, U+01CD-01D4, U+01E2-01EB, U+01F4-01FF, U+0218-021B, U+0227, U+022F-0237, U+0245, U+0259, U+028C, U+02B0-02BC, U+02C6-02C7, U+02CD, U+02D8-02DD, U+02E1-02E3, U+0300-0304, U+0306-0313, U+0323-0328, U+0331, U+1D37-1D39, U+1D43-1D5B, U+1D9C-1DA0, U+1DBB, U+1E02-1EF3, U+2002-200B, U+2012-2015, U+2018-2022, U+2026, U+2030-2034, U+2039-203D, U+2044, U+2070-208E, U+20AC, U+2122, U+2153-215F, U+2212, U+2329-232A, U+25E6, U+2E18, U+2E3A-2E3B, U+E101-E116, U+FB00-FB04";
+
 function buildBundledFontsCssFromMap(urls) {
   if (!urls || typeof urls !== "object") return "";
   const rules = [];
   if (urls.inter) {
-    rules.push(`@font-face { font-family: "ClaudeStyle Inter"; src: url("${urls.inter}") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }`);
+    rules.push(`@font-face { font-family: "ClaudeStyle Inter"; src: url("${urls.inter}") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: ${INTER_LATIN_UNICODE_RANGE}; }`);
   }
   if (urls.serif) {
-    rules.push(`@font-face { font-family: "ClaudeStyle Serif"; src: url("${urls.serif}") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }`);
+    rules.push(`@font-face { font-family: "ClaudeStyle Serif"; src: url("${urls.serif}") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: ${SERIF_LATIN_UNICODE_RANGE}; }`);
   }
   if (urls.mono) {
     rules.push(`@font-face { font-family: "ClaudeStyle Mono"; src: url("${urls.mono}") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }`);
+    rules.push(`@font-face { font-family: "ClaudeStyle Symbols"; src: url("${urls.mono}") format("woff2"); font-weight: 100 800; font-style: normal; font-display: swap; unicode-range: U+00A7, U+2190-21FF, U+2200-22FF; }`);
   }
   if (urls.monoItalic) {
     rules.push(`@font-face { font-family: "ClaudeStyle Mono"; src: url("${urls.monoItalic}") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }`);
@@ -1079,9 +1085,9 @@ function buildDynamicHostCss(settings, target, fontsCss = "") {
   }
 
   // Three-role custom font stacks (Prose / UI / Code)
-  const uiFonts = formatCssFontList(s.fontUi, '"ClaudeStyle Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif');
-  const proseFonts = formatCssFontList(s.fontProse, '"ClaudeStyle Serif", "New York", Georgia, "Noto Serif SC", serif');
-  const codeFonts = formatCssFontList(s.fontCode, '"ClaudeStyle Mono", "JetBrains Mono", ui-monospace, Menlo, monospace');
+  const uiFonts = formatCssFontList(s.fontUi, '"Anthropic Sans", "ClaudeStyle Inter", "ClaudeStyle Symbols", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif');
+  const proseFonts = formatCssFontList(s.fontProse, '"Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", Georgia, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif');
+  const codeFonts = formatCssFontList(s.fontCode, '"Anthropic Mono", "ClaudeStyle Mono", "JetBrains Mono", ui-monospace, Menlo, monospace');
   if (uiFonts) {
     lines.push(`${rootSel} body, ${rootSel} button, ${rootSel} input, ${rootSel} select { font-family: ${uiFonts} !important; }`);
   }
