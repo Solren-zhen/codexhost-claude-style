@@ -22,7 +22,7 @@ const UI_TEXT = {
   testSound: { en: "Test Chime", "zh-CN": "试听提示音" },
   saved: { en: "Synced to host", "zh-CN": "已双端同步" },
   saving: { en: "Saving...", "zh-CN": "保存中…" },
-  petSection: { en: "1. Animated Companion Pet", "zh-CN": "1. 动态桌面小宠物" },
+  petSection: { en: "Companion Pet", "zh-CN": "动态桌面小宠物" },
   petHint: { en: "Click any state to preview animations live, or poke left/right on the pet (4 fast clicks = tickle)!", "zh-CN": "点击下方状态即时预览动作与气泡，或点击宠物左/右侧戳一戳（连点 4 次触发挠痒痒）：" },
   mascotStyleLabel: { en: "Pet Art Style", "zh-CN": "宠物画风" },
   mascotStylePixel: { en: "Original Pixel Art (dsh-claude-style)", "zh-CN": "原版像素帧动画（推荐）" },
@@ -33,13 +33,13 @@ const UI_TEXT = {
   chatterLabel: { en: "Thought bubbles & click quips", "zh-CN": "悬停与点击状态气泡" },
   taglineLabel: { en: "Empty-thread welcome ribbon (optional)", "zh-CN": "新对话顶部欢迎语横幅（可选）" },
   taglinePlaceholder: { en: "e.g. Focused calm — craft clean code", "zh-CN": "例如：专注当下，写点耐看的代码" },
-  presetSection: { en: "2. Theme Presets & Custom Palette", "zh-CN": "2. 编辑风预设与自定义色彩" },
+  presetSection: { en: "Editorial Palettes & Custom Colors", "zh-CN": "编辑风预设与自定义色彩" },
   customAccent: { en: "Custom Accent", "zh-CN": "自定义强调色" },
   customLight: { en: "Light Canvas", "zh-CN": "浅色主画布" },
   customDark: { en: "Dark Canvas", "zh-CN": "深色主画布" },
   customCode: { en: "Code Tint", "zh-CN": "代码块底色" },
   clearColors: { en: "Clear custom colors", "zh-CN": "清除自定义色彩" },
-  layoutSection: { en: "3. Typography, Layout & Shortcuts", "zh-CN": "3. 字体排版、阅读布局与开关" },
+  layoutSection: { en: "Typography, Layout & Sound", "zh-CN": "字体排版、阅读布局与提示音" },
   typographyLabel: { en: "Typography", "zh-CN": "字体排版" },
   widthLabel: { en: "Conversation Width", "zh-CN": "对话阅读宽度" },
   gapLabel: { en: "Composer Bottom Spacing", "zh-CN": "输入框底部留白" },
@@ -50,7 +50,7 @@ const UI_TEXT = {
   navRailLabel: { en: "Outline Navigator Rail (Alt+↑ / Alt+↓)", "zh-CN": "右侧对话大纲导览栏（支持 Alt+↑ / Alt+↓ 跳转）" },
   turnStatsLabel: { en: "Live Turn Elapsed Timer & Count", "zh-CN": "实时耗时计时与轮次状态胶囊" },
   reduceMotionLabel: { en: "Reduce motion & animations", "zh-CN": "减弱界面与宠物动画" },
-  previewSection: { en: "4. Live Conversation & Token Preview", "zh-CN": "4. 实时对话视觉与配色 Token 预览" },
+  previewSection: { en: "Live Conversation & Token Preview", "zh-CN": "实时对话视觉与配色 Token 预览" },
 };
 
 const TYPO_OPTIONS = [

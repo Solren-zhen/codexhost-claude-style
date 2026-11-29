@@ -1,25 +1,33 @@
-/* GENERATED FROM shared/presets.mjs via work/scripts/build-artifacts.mjs */
-/* CH Web full-surface palettes (matching real body[data-ds-dark-theme]), typography & motion */
+/* GENERATED FROM shared/presets.mjs — v1.4.0 Editorial Craft & Motion */
+/* CH Web full-surface palettes (matching real body[data-ds-dark-theme]), typography, browser surfaces & calibrated motion */
+
+html[data-cx-ext-claude-style-active] {
+  --cs-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --cs-ease-tactile: cubic-bezier(0.22, 1, 0.36, 1);
+  --cs-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
 
 @keyframes cs-web-turn-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.992);
-    filter: blur(2.5px);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-@keyframes cs-web-busy-glow {
+@keyframes cs-web-busy-breathe {
   0%, 100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 0%, transparent);
+    box-shadow:
+      0 2px 10px -2px rgba(0, 0, 0, 0.06),
+      0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 18%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 18%, transparent);
+    box-shadow:
+      0 6px 22px -4px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 22%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 42%, transparent);
   }
 }
 
@@ -599,6 +607,23 @@ html[data-cx-ext-claude-style-preset-rose] body.ds-dark-theme {
   --dsw-focus-ring-color: rgba(250, 249, 245, 0.58);
 }
 
+/* Browser surface craft: selection, caret, prose links & tabular figures */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) ::selection {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 22%, transparent);
+  color: inherit;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) textarea,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) input,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [contenteditable="true"] {
+  caret-color: var(--dsw-alias-brand-primary, #D97757);
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-conversation-content] a,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-chat-flow] a {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  transition: color 160ms var(--cs-ease-tactile, cubic-bezier(0.22, 1, 0.36, 1)), opacity 160ms ease;
+}
+
 /* Editorial canvas, sidebar & composer polish — sidebar follows background image */
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body {
   --dsw-specific-sidebar-fill: transparent;
@@ -608,17 +633,19 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])
   background-color: transparent !important;
   background-image: none !important;
   border-inline-end: 0.5px solid var(--dsw-alias-border-l1) !important;
-  transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease;
+  transition: background-color 260ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 220ms ease;
 }
 
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-cx-region="sidebar"] [role="treeitem"],
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-cx-region="sidebar"] button {
-  transition: background-color 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease;
+  transition:
+    background-color 160ms var(--cs-ease-tactile, cubic-bezier(0.22, 1, 0.36, 1)),
+    color 160ms var(--cs-ease-tactile, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform 140ms var(--cs-ease-tactile, cubic-bezier(0.22, 1, 0.36, 1));
 }
-@media (hover: hover) {
-  html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-cx-region="sidebar"] [role="treeitem"]:hover {
-    transform: translateX(2px);
-  }
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-cx-region="sidebar"] [role="treeitem"]:active,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-cx-region="sidebar"] button:active {
+  transform: scale(0.985);
 }
 
 /* Editorial typography modes (bundled Inter / Noto Serif / JetBrains Mono + system fallbacks) */
@@ -649,32 +676,61 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-type-system]
   font-family: "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
 }
 
-/* Turn entrance & busy halo */
+/* Turn entrance & quiet editorial breathing state */
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-motion]) [data-chat-turn][data-chat-flow-kind] {
-  animation: cs-web-turn-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cs-web-turn-in 240ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
 }
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-motion]) [data-chat-running="true"],
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-motion]) .dsh-turn-mark-busy {
-  animation: cs-web-busy-glow 2s ease-in-out infinite;
-  border-radius: 14px;
+  animation: cs-web-busy-breathe 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  border-radius: 16px;
 }
 
-/* Composer card tactile shadow */
+/* Composer card — tactile machined elevation & calm focus response */
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] {
   border-radius: 18px !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.07);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.26s ease;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 10px 30px -10px rgba(0, 0, 0, 0.09);
+  transition:
+    transform 240ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
+    border-color 200ms var(--cs-ease-tactile, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow 260ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
 }
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card]:focus-within {
-  transform: translateY(-1px);
+  transform: translate3d(0, -1px, 0);
   box-shadow:
-    0 12px 34px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 18%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 32%, transparent);
+    0 2px 6px rgba(0, 0, 0, 0.05),
+    0 14px 36px -10px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 20%, rgba(0, 0, 0, 0.12)),
+    0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 34%, transparent);
 }
 
-/* Thin rounded scrollbars */
+/* Tactile press feedback on primary buttons */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-composer-card] button {
+  transition:
+    transform 140ms var(--cs-ease-tactile, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color 160ms var(--cs-ease-tactile, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 160ms ease;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-composer-card] button:active {
+  transform: scale(0.95);
+}
+
+/* Thin rounded scrollbars tinted to palette */
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) * {
   scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--dsw-alias-label-tertiary, #91888B) 36%, transparent) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-cx-ext-claude-style-active] [data-chat-turn][data-chat-flow-kind],
+  html[data-cx-ext-claude-style-active] [data-chat-running="true"],
+  html[data-cx-ext-claude-style-active] .dsh-turn-mark-busy {
+    animation: none !important;
+  }
+  html[data-cx-ext-claude-style-active] [data-composer-card]:focus-within {
+    transform: none !important;
+  }
 }
 
 /* Sidebar compact density */

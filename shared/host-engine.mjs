@@ -29,28 +29,34 @@ ${PET_CSS}
 @keyframes cs-drawer-in {
   from {
     opacity: 0;
-    transform: translateY(-50%) translateX(8px) scale(0.96);
-    filter: blur(2px);
+    transform: translate3d(6px, -50%, 0) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateY(-50%) translateX(0) scale(1);
-    filter: blur(0);
+    transform: translate3d(0, -50%, 0) scale(1);
   }
 }
 
 .cs-pet-perch {
   position: fixed;
+  top: 0;
+  left: 0;
   display: inline-flex;
   align-items: flex-end;
   gap: 8px;
   pointer-events: none;
-  transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(var(--cs-perch-x, 0px), var(--cs-perch-y, 0px), 0);
+  transition:
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 2;
 }
 .cs-pet-perch[data-hidden="true"] {
   opacity: 0;
-  transform: translateY(6px) scale(0.94);
+  transform: translate3d(var(--cs-perch-x, 0px), calc(var(--cs-perch-y, 0px) + 5px), 0) scale(0.95);
+  transition:
+    transform 140ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 140ms cubic-bezier(0.4, 0, 1, 1);
   pointer-events: none !important;
 }
 .cs-pet-perch[data-state="thinking"] .cs-pet-btn,
@@ -181,6 +187,7 @@ ${PET_CSS}
   flex: 0 0 auto;
   font-size: 10px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   opacity: 0.65;
   min-width: 18px;
 }
@@ -652,8 +659,8 @@ export function startHostCompanion(config) {
       const left = Math.min(Math.max(8, r.right - perchW - rightPad), viewportW - perchW - 8);
       const feetLift = pet.el.getAttribute("data-render") === "sprite" ? (isCompactMobile ? 2 : 4) : 6;
       const top = Math.max(8, r.top - perchH + feetLift);
-      perch.style.left = `${Math.round(left)}px`;
-      perch.style.top = `${Math.round(top)}px`;
+      perch.style.setProperty("--cs-perch-x", `${Math.round(left)}px`);
+      perch.style.setProperty("--cs-perch-y", `${Math.round(top)}px`);
     }
 
     if (settings.welcomeTagline && cachedTurns.length === 0 && (composer || findVisibleComposer())) {

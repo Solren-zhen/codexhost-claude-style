@@ -1,16 +1,19 @@
-/* GENERATED FROM shared/presets.mjs via work/scripts/build-artifacts.mjs */
-/* Codex Desktop & shell surface tokens (--app-color-* + --color-*), typography & motion */
+/* GENERATED FROM shared/presets.mjs — v1.4.0 Editorial Craft & Motion */
+/* Codex Desktop & shell surface tokens (--app-color-* + --color-*), typography, browser surfaces & calibrated motion */
+
+html[data-cx-claude-style-active] {
+  --cs-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --cs-ease-tactile: cubic-bezier(0.22, 1, 0.36, 1);
+}
 
 @keyframes cs-desk-turn-in {
   from {
     opacity: 0;
-    transform: translateY(10px);
-    filter: blur(2px);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -235,22 +238,52 @@ html[data-cx-claude-style-active]:not([data-cx-claude-style-type-system]) code {
   font-family: "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
 }
 
-/* Desktop smooth entrance & composer aura motion */
+/* Browser surface craft: selection, caret & prose links */
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) ::selection {
+  background: color-mix(in srgb, var(--app-color-background-accent, #D97757) 22%, transparent);
+  color: inherit;
+}
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) textarea,
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) input,
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [contenteditable="true"] {
+  caret-color: var(--app-color-background-accent, #D97757);
+}
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-message-author-role] a {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+/* Desktop crisp entrance & machined composer elevation */
 html[data-cx-claude-style-active]:not([data-cx-claude-style-reduced-motion]) [data-chatgpt-conversation-turn],
 html[data-cx-claude-style-active]:not([data-cx-claude-style-reduced-motion]) [data-message-author-role] {
-  animation: cs-desk-turn-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cs-desk-turn-in 240ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
 }
 
 html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-codex-composer] {
   border-radius: 18px !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 10px 30px -10px rgba(0, 0, 0, 0.1);
+  transition:
+    transform 240ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
+    box-shadow 260ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
 }
 html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-codex-composer]:focus-within {
-  transform: translateY(-1px);
+  transform: translate3d(0, -1px, 0);
   box-shadow:
-    0 12px 34px color-mix(in srgb, var(--app-color-background-accent, #D97757) 18%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--app-color-background-accent, #D97757) 32%, transparent);
+    0 2px 6px rgba(0, 0, 0, 0.05),
+    0 14px 36px -10px color-mix(in srgb, var(--app-color-background-accent, #D97757) 20%, rgba(0, 0, 0, 0.14)),
+    0 0 0 1px color-mix(in srgb, var(--app-color-background-accent, #D97757) 34%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-cx-claude-style-active] [data-chatgpt-conversation-turn],
+  html[data-cx-claude-style-active] [data-message-author-role] {
+    animation: none !important;
+  }
+  html[data-cx-claude-style-active] [data-codex-composer]:focus-within {
+    transform: none !important;
+  }
 }
 
 /* Sidebar follows underlying window/background image */
