@@ -11,7 +11,7 @@ import {
   resolvePalette,
 } from "./presets.mjs";
 import { PET_CSS, createAnimatedPet } from "./pet.mjs";
-import { playCue } from "./sound.mjs";
+import { closeAudioContext, playCue } from "./sound.mjs";
 import { CHAT_UX_CSS, createChatUxEngine } from "./chat-ux.mjs";
 import { EFFECTS_CSS, createEffectsEngine, sendSystemNotification } from "./effects.mjs";
 import { WORKSPACE_UX_CSS, createWorkspaceUxEngine } from "./workspace-ux.mjs";
@@ -385,7 +385,7 @@ export function startHostCompanion(config) {
     onDragMove: (dx, dy) => {
       dragOffsetX = Math.max(-480, Math.min(480, dragBaseX + dx));
       dragOffsetY = Math.max(-420, Math.min(260, dragBaseY + dy));
-      updatePetPlacementAndState();
+      updatePetPlacementAndState(undefined, { dragOnly: true });
     },
     onDragEnd: () => {
       perch.style.transition = "";
@@ -684,7 +684,7 @@ export function startHostCompanion(config) {
     isBlocked: () => lastFrameBlocked,
   });
 
-  function updatePetPlacementAndState(blockedOverride) {
+  function updatePetPlacementAndState(blockedOverride, opts) {
     lastLocale = doc.documentElement?.lang || navigator.language || "en";
     const blocked = blockedOverride !== undefined ? Boolean(blockedOverride) : isOverlayBlockingChat();
     lastFrameBlocked = blocked;
@@ -778,13 +778,24 @@ export function startHostCompanion(config) {
       perch.style.setProperty("--cs-perch-y", `${Math.round(top)}px`);
     }
 
-    if (settings.welcomeTagline && cachedTurns.length === 0 && composer) {
-      welcomeEl.textContent = settings.welcomeTagline;
+    if (cachedTurns.length === 0 && composer && !blocked && (settings.welcomeTagline || settings.replaceBrand)) {
+      const isZh = lastLocale.toLowerCase().startsWith("zh");
+      const hr = new Date().getHours();
+      const autoGreeting = isZh
+        ? (hr < 12 ? "早上好" : hr < 18 ? "下午好" : "晚上好")
+        : (hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening");
+      const greetingText = settings.welcomeTagline || `✦ ${autoGreeting}`;
+      if (welcomeEl.textContent !== greetingText) welcomeEl.textContent = greetingText;
+      welcomeEl.style.fontFamily = '"Anthropic Serif", "ClaudeStyle Serif", "Noto Serif SC", "Songti SC", Georgia, serif';
+      welcomeEl.style.fontSize = settings.welcomeTagline ? "" : "24px";
+      welcomeEl.style.fontWeight = "400";
+      welcomeEl.style.letterSpacing = isZh ? "0.01em" : "-0.02em";
       welcomeEl.style.display = "block";
     } else {
       welcomeEl.style.display = "none";
     }
 
+    if (opts?.dragOnly) return;
     const frame = { blocked, composer };
     chatUx.tick(info);
     effects.tick(frame);
@@ -930,7 +941,19 @@ export function startHostCompanion(config) {
     chatUx.destroy();
     effects.destroy();
     workspaceUx.destroy();
+    closeAudioContext();
+    if (typeof api.dom?.unmark === "function") {
+      for (const [key] of activeMarks) {
+        try {
+          api.dom.unmark(doc.documentElement, key);
+        } catch {
+          // Ignore unmark errors on teardown.
+        }
+      }
+    }
     activeMarks.clear();
+    if (styleEl.isConnected) styleEl.remove();
+    if (overlayRoot.isConnected) overlayRoot.remove();
   });
 
   if (typeof api.storage?.get === "function") {

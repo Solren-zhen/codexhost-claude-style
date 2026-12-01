@@ -123,7 +123,7 @@ function preloadImage(url) {
       resolve(true);
     };
     img.onerror = () => {
-      imageStatusCache.set(url, "fail");
+      imageStatusCache.delete(url);
       resolve(false);
     };
     img.src = url;
@@ -766,7 +766,7 @@ export function createAnimatedPet(options = {}) {
     activeSpriteMascot = mascot;
 
     cancelSpriteAnim();
-    if (reduceMotion && mode !== "once") {
+    if (reduceMotion) {
       spriteStrip.style.transform = frameTransform(spec, sheet, sheet.still || 0);
       return true;
     }
@@ -939,8 +939,10 @@ export function createAnimatedPet(options = {}) {
     root.style.display = currentMascot === "off" ? "none" : "inline-flex";
     if (next.bubbleText !== undefined) customBubble = next.bubbleText;
 
-    if (svgDirty || svg.childNodes.length === 0) renderSvg();
     if (spriteDirty || !root.hasAttribute("data-render")) syncSprite(spriteDirty);
+    if ((svgDirty || svg.childNodes.length === 0) && root.getAttribute("data-render") !== "sprite") {
+      renderSvg();
+    }
     updateLabels();
   }
 

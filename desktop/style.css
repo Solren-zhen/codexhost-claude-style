@@ -236,7 +236,7 @@ html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"]
 html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] h2,
 html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] h3,
 html[data-cx-claude-style-type-editorial] [data-message-author-role="assistant"] h4 {
-  font-family: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", Georgia, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", "Noto Serif SC", "Songti SC", Georgia, serif;
   font-weight: 500;
   letter-spacing: -0.015em;
 }
@@ -277,6 +277,59 @@ html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-m
   text-decoration-thickness: 1px;
 }
 
+/* Signature Claude Editorial Craft: blockquotes, code cards, lists, tables & terracotta send */
+
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-message-author-role="assistant"] blockquote {
+  border-inline-start: 2.5px solid var(--app-color-background-accent, #D97757) !important;
+  background: color-mix(in srgb, var(--app-color-background-accent, #D97757) 6%, transparent);
+  border-radius: 0 10px 10px 0;
+  padding: 8px 14px;
+  margin: 0.75em 0;
+}
+
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-message-author-role] pre {
+  border: 1px solid light-dark(rgba(31, 30, 29, 0.12), rgba(255, 255, 255, 0.1));
+  border-radius: 12px;
+}
+
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-message-author-role] :not(pre) > code {
+  background: color-mix(in srgb, var(--app-color-background-accent, #D97757) 10%, light-dark(#F5F4EF, #2A2926));
+  border: 1px solid color-mix(in srgb, var(--app-color-background-accent, #D97757) 16%, transparent);
+  border-radius: 5px;
+  padding: 0.1em 0.36em;
+  font-size: 0.88em;
+}
+
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-codex-composer] button[type="submit"]:not(:disabled),
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-codex-composer] button[aria-label*="Send" i]:not(:disabled),
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-codex-composer] button[aria-label*="发送"]:not(:disabled) {
+  background-color: var(--app-color-background-accent, #D97757) !important;
+  color: #FFFFFF !important;
+  border-radius: 11px !important;
+}
+
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-message-author-role="assistant"] li::marker {
+  color: color-mix(in srgb, var(--app-color-background-accent, #D97757) 78%, currentColor);
+}
+
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-message-author-role="assistant"] hr {
+  border: none;
+  border-top: 1px solid light-dark(rgba(31, 30, 29, 0.1), rgba(255, 255, 255, 0.1));
+  margin: 1.25em 0;
+}
+
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-message-author-role="assistant"] table {
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid light-dark(rgba(31, 30, 29, 0.14), rgba(255, 255, 255, 0.12));
+  border-radius: 10px;
+  overflow: hidden;
+}
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-message-author-role="assistant"] th {
+  background: light-dark(#F3F1E9, #2B2A27);
+  font-weight: 600;
+}
+
 /* Desktop crisp entrance & machined composer elevation */
 html[data-cx-claude-style-active]:not([data-cx-claude-style-reduced-motion]) [data-chatgpt-conversation-turn],
 html[data-cx-claude-style-active]:not([data-cx-claude-style-reduced-motion]) [data-message-author-role] {
@@ -300,6 +353,15 @@ html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-c
     0 0 0 1px color-mix(in srgb, var(--app-color-background-accent, #D97757) 34%, transparent);
 }
 
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-codex-composer] button:focus-visible {
+  outline: 2px solid var(--app-color-background-accent, #D97757);
+  outline-offset: 2px;
+}
+
+html[data-cx-claude-style-active][data-cx-claude-style-reduced-motion] [data-codex-composer]:focus-within {
+  transform: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html[data-cx-claude-style-active] [data-chatgpt-conversation-turn],
   html[data-cx-claude-style-active] [data-message-author-role] {
@@ -307,6 +369,7 @@ html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-c
   }
   html[data-cx-claude-style-active] [data-codex-composer]:focus-within {
     transform: none !important;
+    transition: none !important;
   }
 }
 
@@ -316,6 +379,12 @@ html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-t
   --app-color-background-surface-under: transparent !important;
   --app-color-background-shell: transparent !important;
   --bg-secondary: transparent !important;
+}
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-cx-region="sidebar"],
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) aside[data-cx-region="sidebar"],
+html[data-cx-claude-style-active]:not([data-cx-claude-style-preset-off]) [data-sidebar] {
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 /* Sidebar compact density */

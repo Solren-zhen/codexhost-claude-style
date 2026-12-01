@@ -619,7 +619,7 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])
 }
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-conversation-content] a,
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-chat-flow] a {
-  color: #184F95;
+  color: var(--dsw-alias-link, #184F95);
   text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
@@ -629,13 +629,13 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body.ds-dark-theme [data-conversation-content] a,
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body[data-ds-dark-theme] [data-chat-flow] a,
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body.ds-dark-theme [data-chat-flow] a {
-  color: #8AB4F8;
+  color: var(--dsw-alias-link, #8AB4F8);
 }
 
-/* Editorial canvas, sidebar & composer polish — two-tone warm sidebar (transparent when opacity < 100%) */
+/* Editorial canvas, sidebar & composer polish — transparent sidebar so canvas/wallpaper shows through */
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"],
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) aside[data-cx-region="sidebar"] {
-  background-color: var(--dsw-specific-sidebar-fill, #F5F4EF) !important;
+  background-color: transparent !important;
   background-image: none !important;
   border-inline-end: 0.5px solid var(--dsw-alias-border-l1) !important;
   transition: background-color 260ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 220ms ease;
@@ -688,7 +688,7 @@ html[data-cx-ext-claude-style-type-editorial] [data-chat-flow] h1,
 html[data-cx-ext-claude-style-type-editorial] [data-chat-flow] h2,
 html[data-cx-ext-claude-style-type-editorial] [data-chat-flow] h3,
 html[data-cx-ext-claude-style-type-editorial] [data-chat-flow] h4 {
-  font-family: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", Georgia, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", "Noto Serif SC", "Songti SC", Georgia, serif;
   font-weight: 500;
   letter-spacing: -0.015em;
 }
@@ -759,10 +759,94 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])
   transform: scale(0.95);
 }
 
+/* Signature Claude Editorial Craft: blockquotes, code cards, lists, tables & terracotta send */
+
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-conversation-content] blockquote,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-chat-flow] blockquote {
+  border-inline-start: 2.5px solid var(--dsw-alias-brand-primary, #D97757) !important;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 6%, transparent);
+  border-radius: 0 10px 10px 0;
+  padding: 8px 14px;
+  margin: 0.75em 0;
+}
+
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-conversation-content] pre,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-chat-flow] pre {
+  border: 1px solid var(--dsw-alias-border-l2, rgba(31, 30, 29, 0.14));
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.03);
+}
+
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-conversation-content] :not(pre) > code,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-chat-flow] :not(pre) > code {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 10%, var(--dsw-alias-bg-layer-2, #F5F4EF));
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 16%, transparent);
+  border-radius: 5px;
+  padding: 0.1em 0.36em;
+  font-size: 0.88em;
+}
+
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] button[type="submit"]:not(:disabled),
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] button[aria-label*="Send" i]:not(:disabled),
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] button[aria-label*="发送"]:not(:disabled) {
+  background-color: var(--dsw-alias-brand-primary, #D97757) !important;
+  color: #FFFFFF !important;
+  border-radius: 11px !important;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] button[type="submit"]:not(:disabled):hover,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] button[aria-label*="Send" i]:not(:disabled):hover,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] button[aria-label*="发送"]:not(:disabled):hover {
+  background-color: var(--dsw-alias-brand-primary-hover, #C46343) !important;
+}
+
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"] [role="treeitem"] {
+  border-radius: 10px;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"] [role="treeitem"][aria-selected="true"],
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"] [role="treeitem"][data-active="true"] {
+  background-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 13%, transparent) !important;
+}
+
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-conversation-content] li::marker,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-chat-flow] li::marker {
+  color: color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 78%, currentColor);
+}
+
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-conversation-content] hr,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-chat-flow] hr {
+  border: none;
+  border-top: 1px solid var(--dsw-alias-border-l1, rgba(31, 30, 29, 0.1));
+  margin: 1.25em 0;
+}
+
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-conversation-content] table,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-chat-flow] table {
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(31, 30, 29, 0.14));
+  border-radius: 10px;
+  overflow: hidden;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-conversation-content] th,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-chat-flow] th {
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2, #F5F4EF) 85%, var(--dsw-alias-brand-primary, #D97757) 4%);
+  font-weight: 600;
+}
+
 /* Thin rounded scrollbars tinted to palette */
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) * {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--dsw-alias-label-tertiary, #91888B) 36%, transparent) transparent;
+}
+
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] button:focus-visible,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"] [role="treeitem"]:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary, #D97757);
+  outline-offset: 2px;
+}
+
+html[data-cx-ext-claude-style-active][data-cx-ext-claude-style-reduced-motion] [data-composer-card]:focus-within {
+  transform: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -771,8 +855,10 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])
   html[data-cx-ext-claude-style-active] .dsh-turn-mark-busy {
     animation: none !important;
   }
-  html[data-cx-ext-claude-style-active] [data-composer-card]:focus-within {
+  html[data-cx-ext-claude-style-active] [data-composer-card]:focus-within,
+  html[data-cx-ext-claude-style-active] [data-composer-card] button:active {
     transform: none !important;
+    transition: none !important;
   }
 }
 

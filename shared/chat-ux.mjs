@@ -731,10 +731,14 @@ export function createChatUxEngine(opts) {
     };
 
     for (const row of toolRows) {
-      row.setAttribute("data-cs-process-row", "true");
-      row.parentElement?.setAttribute("data-cs-process-group", "true");
+      if (row.getAttribute("data-cs-process-row") !== "true") {
+        row.setAttribute("data-cs-process-row", "true");
+      }
+      if (row.parentElement && row.parentElement.getAttribute("data-cs-process-group") !== "true") {
+        row.parentElement.setAttribute("data-cs-process-group", "true");
+      }
       const txt = (row.textContent || "").toLowerCase();
-      const isFileOp = /\b(read|write|edit|grep|glob|search|view|file|读取|编辑|搜索)\b/.test(txt);
+      const isFileOp = /(?:\b(?:read|write|edit|grep|glob|search|view|file)\b|读取|编辑|搜索)/.test(txt);
       if (isFileOp && (fileRun.length === 0 || fileRun[fileRun.length - 1].nextElementSibling === row)) {
         fileRun.push(row);
       } else {

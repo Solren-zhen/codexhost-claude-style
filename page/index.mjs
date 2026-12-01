@@ -73,7 +73,12 @@ export function mount(root, api) {
 
   function updateSyncPillText() {
     if (!syncPillEl) return;
-    syncPillEl.textContent = `${api.hostTarget === "desktop" ? "Desktop" : "Web"} · ${colorScheme} · ${saveState === "saving" ? tr("Saving...", "保存中…") : tr("Synced", "已双端同步")}`;
+    const statusText = saveState === "saving"
+      ? tr("Saving...", "保存中…")
+      : saveState === "error"
+        ? tr("Save failed", "保存失败")
+        : tr("Synced", "已双端同步");
+    syncPillEl.textContent = `${api.hostTarget === "desktop" ? "Desktop" : "Web"} · ${colorScheme} · ${statusText}`;
   }
 
   function queueSave(patch) {
@@ -93,7 +98,7 @@ export function mount(root, api) {
       })
       .catch(() => {
         if (api.signal.aborted) return;
-        saveState = "saved";
+        saveState = "error";
         updateSyncPillText();
       });
   }
@@ -175,9 +180,31 @@ export function mount(root, api) {
     text.className = "cs-input cs-hex-input";
     text.placeholder = fallbackHex;
     text.value = value || "";
-    text.addEventListener("change", () => onChange(sanitizeHex(text.value)));
+    const hint = document.createElement("span");
+    hint.className = "cs-muted cs-small";
+    hint.style.display = "none";
+    hint.style.color = "#C94A38";
+    text.addEventListener("change", () => {
+      const raw = text.value.trim();
+      if (!raw) {
+        text.removeAttribute("aria-invalid");
+        hint.style.display = "none";
+        onChange("");
+        return;
+      }
+      const clean = sanitizeHex(raw);
+      if (!clean) {
+        text.setAttribute("aria-invalid", "true");
+        hint.textContent = tr("Use 6-digit hex, e.g. #D97757", "请输入 6 位十六进制色值，如 #D97757");
+        hint.style.display = "block";
+        return;
+      }
+      text.removeAttribute("aria-invalid");
+      hint.style.display = "none";
+      onChange(clean);
+    });
     row.append(picker, text);
-    wrap.append(lbl, row);
+    wrap.append(lbl, row, hint);
     return wrap;
   }
 
@@ -218,6 +245,7 @@ export function mount(root, api) {
           up.type = "button";
           up.className = "cs-mini-btn";
           up.textContent = "↑";
+          up.setAttribute("aria-label", tr(`Move ${fontName} up`, `上移字体 ${fontName}`));
           up.addEventListener("click", () => {
             const next = [...stack];
             [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
@@ -230,6 +258,7 @@ export function mount(root, api) {
           dn.type = "button";
           dn.className = "cs-mini-btn";
           dn.textContent = "↓";
+          dn.setAttribute("aria-label", tr(`Move ${fontName} down`, `下移字体 ${fontName}`));
           dn.addEventListener("click", () => {
             const next = [...stack];
             [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
@@ -241,6 +270,7 @@ export function mount(root, api) {
         rm.type = "button";
         rm.className = "cs-mini-btn";
         rm.textContent = "×";
+        rm.setAttribute("aria-label", tr(`Remove ${fontName}`, `移除字体 ${fontName}`));
         rm.addEventListener("click", () => {
           queueSave({ [roleKey]: stack.filter((_, i) => i !== idx) });
         });
@@ -272,6 +302,7 @@ export function mount(root, api) {
     addBtn.type = "button";
     addBtn.className = "cs-btn cs-btn-ghost";
     addBtn.textContent = "+";
+    addBtn.setAttribute("aria-label", tr(`Add font to ${titleText}`, `添加字体到${titleText}`));
     addBtn.addEventListener("click", () => addFont(input.value));
     addRow.append(input, addBtn);
     card.appendChild(addRow);
@@ -345,18 +376,30 @@ export function mount(root, api) {
     // Tabs
     const tabBar = document.createElement("nav");
     tabBar.className = "cs-tabs";
-    for (const tab of TABS) {
+    tabBar.setAttribute("role", "tablist");
+    TABS.forEach((tab, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "cs-tab";
-      if (tab.id === activeTab) btn.setAttribute("data-active", "true");
+      btn.setAttribute("role", "tab");
+      const isSelected = tab.id === activeTab;
+      btn.setAttribute("aria-selected", isSelected ? "true" : "false");
+      if (isSelected) btn.setAttribute("data-active", "true");
       btn.textContent = pickText(tab.label, locale);
       btn.addEventListener("click", () => {
         activeTab = tab.id;
         render();
       });
+      btn.addEventListener("keydown", (ev) => {
+        if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+        ev.preventDefault();
+        const nextIdx = (idx + (ev.key === "ArrowRight" ? 1 : -1) + TABS.length) % TABS.length;
+        activeTab = TABS[nextIdx].id;
+        render();
+        tabBar.children[nextIdx]?.focus?.();
+      });
       tabBar.appendChild(btn);
-    }
+    });
     shell.appendChild(tabBar);
 
     // TAB 1: Appearance, Multi-Scheme Palettes, Fonts, Brand
@@ -433,8 +476,16 @@ export function mount(root, api) {
         const base = PRESETS.find((p) => p.id === cs.base) || PRESETS[0];
         const card = document.createElement("div");
         card.className = "cs-preset-card";
+        card.setAttribute("role", "button");
+        card.tabIndex = 0;
         if (cs.id === settings.themePreset) card.setAttribute("data-active", "true");
         card.addEventListener("click", () => queueSave({ themePreset: cs.id }));
+        card.addEventListener("keydown", (e) => {
+          if (e.target === card && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            queueSave({ themePreset: cs.id });
+          }
+        });
         const swatches = document.createElement("div");
         swatches.className = "cs-swatches";
         for (const hex of [cs.lightBg || base.light.bg, cs.accent || base.accent, cs.darkBg || base.dark.bg, cs.codeBg || base.light.codeBg]) {
@@ -606,15 +657,27 @@ export function mount(root, api) {
       fileIn.type = "file";
       fileIn.accept = "image/png,image/svg+xml,image/webp";
       fileIn.className = "cs-input";
+      const uploadHint = document.createElement("span");
+      uploadHint.className = "cs-muted cs-small";
+      uploadHint.style.display = "none";
+      uploadHint.style.color = "#C94A38";
       fileIn.addEventListener("change", () => {
         const f = fileIn.files?.[0];
-        if (!f || f.size > 2 * 1024 * 1024) return;
+        if (!f) return;
+        if (f.size > 2 * 1024 * 1024) {
+          uploadHint.textContent = tr("File exceeds 2MB limit.", "图片超过 2MB 大小限制。");
+          uploadHint.style.display = "block";
+          fileIn.value = "";
+          return;
+        }
+        uploadHint.style.display = "none";
         const reader = new FileReader();
         reader.onload = () => {
           if (typeof reader.result === "string") queueSave({ brandMarkDataUrl: reader.result });
         };
         reader.readAsDataURL(f);
       });
+      uploadField.appendChild(uploadHint);
       upRow.appendChild(fileIn);
       if (settings.brandMarkDataUrl) {
         const clr = document.createElement("button");
@@ -1172,9 +1235,12 @@ export function mount(root, api) {
     render();
   });
   const unsubStorage = api.storage.onChange((next) => {
-    settings = normalizeSettings(next);
+    const nextNorm = normalizeSettings(next);
+    const changed = JSON.stringify(nextNorm) !== JSON.stringify(settings);
+    settings = nextNorm;
     saveState = "saved";
-    render();
+    if (changed) render();
+    else updateSyncPillText();
   });
 
   api.storage.get().then((stored) => {

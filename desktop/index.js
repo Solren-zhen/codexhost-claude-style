@@ -621,9 +621,26 @@ function relativeLuminance(hex) {
   if (!rgb) return 0;
   const ch = [rgb.r, rgb.g, rgb.b].map((v) => {
     const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
   });
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+function mixHex(hexA, hexB, weightB) {
+  const a = hexToRgb(hexA);
+  const b = hexToRgb(hexB);
+  if (!a || !b) return hexA;
+  const t = Math.max(0, Math.min(1, weightB));
+  const r = Math.round(a.r + (b.r - a.r) * t);
+  const g = Math.round(a.g + (b.g - a.g) * t);
+  const bl = Math.round(a.b + (b.b - a.b) * t);
+  return `#${[r, g, bl].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+}
+
+function hexToRgba(hex, alpha) {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return "";
+  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
 }
 
 function contrastRatio(hexA, hexB) {
@@ -846,9 +863,16 @@ function resolvePalette(settings) {
   const s = normalizeSettings(settings);
   const customScheme = s.paletteSchemes.find((item) => item.id === s.themePreset) || null;
   const base = getPreset(customScheme ? customScheme.base : s.themePreset);
-  const accent = s.customAccent || customScheme?.accent || base.accent;
-  const hoverLight = s.customAccent || customScheme?.accent || base.accentHover.light;
-  const hoverDark = s.customAccent || customScheme?.accent || base.accentHover.dark;
+  const customAccent = s.customAccent || customScheme?.accent || "";
+  const accent = customAccent || base.accent;
+  const hoverLight = customAccent ? mixHex(customAccent, "#000000", 0.14) : base.accentHover.light;
+  const hoverDark = customAccent ? mixHex(customAccent, "#FFFFFF", 0.16) : base.accentHover.dark;
+  const accentTint = customAccent
+    ? { light: mixHex(customAccent, "#FFFFFF", 0.84), dark: mixHex(customAccent, "#000000", 0.72) }
+    : base.accentTint;
+  const accentActive = customAccent
+    ? { light: hexToRgba(customAccent, 0.24), dark: hexToRgba(customAccent, 0.3) }
+    : base.accentActive;
   const lightBg = s.customLightBg || customScheme?.lightBg || base.light.bg;
   const darkBg = s.customDarkBg || customScheme?.darkBg || base.dark.bg;
   const lightCodeBg = s.customCodeBg || customScheme?.codeBg || base.light.codeBg;
@@ -864,6 +888,8 @@ function resolvePalette(settings) {
     darkEdges: customScheme?.darkEdges || "highlight",
     accent,
     accentHover: { light: hoverLight, dark: hoverDark },
+    accentTint,
+    accentActive,
     light: {
       ...base.light,
       bg: lightBg,
@@ -1119,17 +1145,25 @@ function getAudioContext() {
   if (typeof window === "undefined") return null;
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return null;
-  if (!sharedAudioCtx) {
+  if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
     try {
       sharedAudioCtx = new Ctx();
     } catch {
       return null;
     }
   }
-  if (sharedAudioCtx.state === "suspended") {
-    sharedAudioCtx.resume().catch(() => {});
-  }
   return sharedAudioCtx;
+}
+
+function closeAudioContext() {
+  if (!sharedAudioCtx) return;
+  const ctx = sharedAudioCtx;
+  sharedAudioCtx = null;
+  try {
+    if (ctx.state !== "closed") ctx.close().catch(() => {});
+  } catch {
+    // Ignore close errors.
+  }
 }
 
 function playTone(ctx, freq, startOffset, duration, gainPeak, type = "sine") {
@@ -1147,21 +1181,7 @@ function playTone(ctx, freq, startOffset, duration, gainPeak, type = "sine") {
   osc.stop(now + duration + 0.02);
 }
 
-/**
- * Play a gentle synthesized studio chime.
- * @param {"off"|"soft"|"clear"} mode
- * @param {"complete"|"attention"|"error"|"pet"} kind
- * @param {boolean} [force]
- */
-function playCue(mode, kind = "complete", force = false) {
-  if (!force && (mode === "off" || !mode)) return;
-  const nowMs = Date.now();
-  if (!force && nowMs - lastPlayedAt < 1200) return;
-  lastPlayedAt = nowMs;
-
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
+function scheduleCue(ctx, mode, kind) {
   const vol = mode === "clear" ? 0.095 : 0.045;
   const wave = mode === "clear" ? "triangle" : "sine";
 
@@ -1184,6 +1204,30 @@ function playCue(mode, kind = "complete", force = false) {
   playTone(ctx, 523.25, 0, 0.18, vol, wave); // C5
   playTone(ctx, 659.25, 0.09, 0.2, vol, wave); // E5
   playTone(ctx, 783.99, 0.18, 0.34, vol * 0.9, wave); // G5
+}
+
+/**
+ * Play a gentle synthesized studio chime.
+ * @param {"off"|"soft"|"clear"} mode
+ * @param {"complete"|"attention"|"error"|"pet"} kind
+ * @param {boolean} [force]
+ */
+function playCue(mode, kind = "complete", force = false) {
+  if (!force && (mode === "off" || !mode)) return;
+  const nowMs = Date.now();
+  if (!force && nowMs - lastPlayedAt < 1200) return;
+  lastPlayedAt = nowMs;
+
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  if (ctx.state === "suspended") {
+    ctx.resume().then(() => {
+      if (ctx.state === "running") scheduleCue(ctx, mode, kind);
+    }).catch(() => {});
+    return;
+  }
+  scheduleCue(ctx, mode, kind);
 }
 
 // --- shared/pet.mjs ---
@@ -1311,7 +1355,7 @@ function preloadImage(url) {
       resolve(true);
     };
     img.onerror = () => {
-      imageStatusCache.set(url, "fail");
+      imageStatusCache.delete(url);
       resolve(false);
     };
     img.src = url;
@@ -1954,7 +1998,7 @@ function createAnimatedPet(options = {}) {
     activeSpriteMascot = mascot;
 
     cancelSpriteAnim();
-    if (reduceMotion && mode !== "once") {
+    if (reduceMotion) {
       spriteStrip.style.transform = frameTransform(spec, sheet, sheet.still || 0);
       return true;
     }
@@ -2127,8 +2171,10 @@ function createAnimatedPet(options = {}) {
     root.style.display = currentMascot === "off" ? "none" : "inline-flex";
     if (next.bubbleText !== undefined) customBubble = next.bubbleText;
 
-    if (svgDirty || svg.childNodes.length === 0) renderSvg();
     if (spriteDirty || !root.hasAttribute("data-render")) syncSprite(spriteDirty);
+    if ((svgDirty || svg.childNodes.length === 0) && root.getAttribute("data-render") !== "sprite") {
+      renderSvg();
+    }
     updateLabels();
   }
 
@@ -3000,10 +3046,14 @@ function createChatUxEngine(opts) {
     };
 
     for (const row of toolRows) {
-      row.setAttribute("data-cs-process-row", "true");
-      row.parentElement?.setAttribute("data-cs-process-group", "true");
+      if (row.getAttribute("data-cs-process-row") !== "true") {
+        row.setAttribute("data-cs-process-row", "true");
+      }
+      if (row.parentElement && row.parentElement.getAttribute("data-cs-process-group") !== "true") {
+        row.parentElement.setAttribute("data-cs-process-group", "true");
+      }
       const txt = (row.textContent || "").toLowerCase();
-      const isFileOp = /\b(read|write|edit|grep|glob|search|view|file|读取|编辑|搜索)\b/.test(txt);
+      const isFileOp = /(?:\b(?:read|write|edit|grep|glob|search|view|file)\b|读取|编辑|搜索)/.test(txt);
       if (isFileOp && (fileRun.length === 0 || fileRun[fileRun.length - 1].nextElementSibling === row)) {
         fileRun.push(row);
       } else {
@@ -3686,25 +3736,41 @@ function createEffectsEngine(opts) {
     const pal = getPalette();
     const dark = isDark();
     const cell = 34;
+    const baseAlpha = dark ? 0.045 : 0.055;
+    const baseFill = dark ? "#FFFFFF" : "#161616";
     ctx.font = '11px "ClaudeStyle Mono", ui-monospace, Menlo, monospace';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
+    // Precompute per-ripple kinematics once per frame
+    const activeRipples = ripples.map((r) => {
+      const age = (now - r.t) / 1000;
+      const radius = age * 260;
+      return {
+        x: r.x,
+        y: r.y,
+        radius,
+        maxDist: radius + 140,
+        decay: Math.max(0, 1 - age / 1.6) * r.strength,
+      };
+    });
+
     for (let y = cell / 2; y < h; y += cell) {
       for (let x = cell / 2; x < w; x += cell) {
         let energy = 0;
-        for (const r of ripples) {
-          const age = (now - r.t) / 1000;
-          const radius = age * 260;
-          const dist = Math.hypot(x - r.x, y - r.y);
-          const band = Math.exp(-Math.pow((dist - radius) / 42, 2)) * Math.max(0, 1 - age / 1.6);
-          energy += band * r.strength;
+        for (let i = 0; i < activeRipples.length; i += 1) {
+          const r = activeRipples[i];
+          const dx = x - r.x;
+          const dy = y - r.y;
+          if (Math.abs(dx) > r.maxDist || Math.abs(dy) > r.maxDist) continue;
+          const dist = Math.hypot(dx, dy);
+          const diff = (dist - r.radius) / 42;
+          if (diff * diff > 9) continue;
+          energy += Math.exp(-(diff * diff)) * r.decay;
         }
-        const baseAlpha = dark ? 0.045 : 0.055;
         const alpha = Math.min(0.55, baseAlpha + energy * 0.42);
-        if (alpha < 0.04) continue;
-        const idx = Math.abs(Math.floor((x * 7 + y * 13 + energy * 19))) % glyphs.length;
-        ctx.fillStyle = energy > 0.14 ? pal.accent : (dark ? "#FFFFFF" : "#161616");
+        const idx = Math.abs(Math.floor(x * 7 + y * 13 + energy * 19)) % glyphs.length;
+        ctx.fillStyle = energy > 0.14 ? pal.accent : baseFill;
         ctx.globalAlpha = alpha;
         ctx.fillText(glyphs[idx], x, y);
       }
@@ -3992,6 +4058,22 @@ function createEffectsEngine(opts) {
   // 4. Ongoing Sidebar Indicator & Width Handle Dwell & Auto-Popover
   const dwellTimers = new WeakMap();
   const hoverPopoverTimers = new WeakMap();
+  const pendingTimers = new Set();
+
+  function trackTimeout(fn, delay) {
+    const id = setTimeout(() => {
+      pendingTimers.delete(id);
+      fn();
+    }, delay);
+    pendingTimers.add(id);
+    return id;
+  }
+
+  function cancelTrackedTimeout(id) {
+    if (!id) return;
+    clearTimeout(id);
+    pendingTimers.delete(id);
+  }
 
   function syncSidebarAndHandles() {
     const s = getSettings();
@@ -4002,12 +4084,19 @@ function createEffectsEngine(opts) {
     }
     peekZone.setAttribute("data-hidden", s.sidebarPeek ? "false" : "true");
 
-    // Tag ongoing sidebar rows if host marks running state
-    const runningRows = doc.querySelectorAll(
-      '[data-session-running="true"], [data-thread-running="true"], [class*="sidebar"] [data-running="true"]'
+    // Tag ongoing sidebar rows if host marks running state, and clear stale tags
+    const runningRows = new Set(
+      doc.querySelectorAll(
+        '[data-session-running="true"], [data-thread-running="true"], [class*="sidebar"] [data-running="true"]'
+      )
     );
+    for (const prev of doc.querySelectorAll("[data-cs-ongoing-item]")) {
+      if (!runningRows.has(prev)) prev.removeAttribute("data-cs-ongoing-item");
+    }
     for (const row of runningRows) {
-      row.setAttribute("data-cs-ongoing-item", "true");
+      if (row.getAttribute("data-cs-ongoing-item") !== "true") {
+        row.setAttribute("data-cs-ongoing-item", "true");
+      }
     }
 
     // Width handle dwell guard (AbortSignal-scoped for clean teardown)
@@ -4016,11 +4105,11 @@ function createEffectsEngine(opts) {
       if (h.hasAttribute("data-cs-width-handle")) continue;
       h.setAttribute("data-cs-width-handle", "true");
       h.addEventListener("mouseenter", () => {
-        clearTimeout(dwellTimers.get(h));
-        dwellTimers.set(h, setTimeout(() => h.setAttribute("data-cs-dwell", "true"), 180));
+        cancelTrackedTimeout(dwellTimers.get(h));
+        dwellTimers.set(h, trackTimeout(() => h.setAttribute("data-cs-dwell", "true"), 180));
       }, { signal });
       h.addEventListener("mouseleave", () => {
-        clearTimeout(dwellTimers.get(h));
+        cancelTrackedTimeout(dwellTimers.get(h));
         h.removeAttribute("data-cs-dwell");
       }, { signal });
     }
@@ -4061,38 +4150,51 @@ function createEffectsEngine(opts) {
     if (s.autoPopover === "account") {
       if (!/(account|profile|user|账号|账户)/.test(label)) return;
     }
-    clearTimeout(hoverPopoverTimers.get(target));
+    cancelTrackedTimeout(hoverPopoverTimers.get(target));
     hoverPopoverTimers.set(
       target,
-      setTimeout(() => {
-        if (target.matches(":hover") && target.getAttribute("aria-expanded") !== "true") {
+      trackTimeout(() => {
+        if (target.isConnected && target.matches(":hover") && target.getAttribute("aria-expanded") !== "true") {
           target.click();
         }
       }, 260)
     );
   };
 
+  const onMouseOut = (ev) => {
+    const target = ev.target instanceof Element ? ev.target.closest('button[aria-haspopup="menu"], button[aria-haspopup="listbox"], [data-popover-trigger]') : null;
+    if (!target) return;
+    if (ev.relatedTarget instanceof Node && target.contains(ev.relatedTarget)) return;
+    cancelTrackedTimeout(hoverPopoverTimers.get(target));
+  };
+
   // Shortcut Ctrl+Alt+B / Cmd+Alt+B triggers Ban Screen Easter Egg
   let closeBan = null;
+  function showBanScreen(localeOverride) {
+    if (closeBan) closeBan();
+    const s = getSettings();
+    const pal = getPalette();
+    closeBan = openBanScreen({
+      doc,
+      locale: localeOverride || s.banLocale,
+      dark: isDark(),
+      accent: pal.accent,
+      onClose: () => {
+        closeBan = null;
+      },
+    });
+  }
   const onKeyDown = (ev) => {
     const s = getSettings();
     if (s.banLocale === "off") return;
     if ((ev.ctrlKey || ev.metaKey) && ev.altKey && ev.key.toLowerCase() === "b") {
       ev.preventDefault();
-      const pal = getPalette();
-      closeBan = openBanScreen({
-        doc,
-        locale: s.banLocale,
-        dark: isDark(),
-        accent: pal.accent,
-        onClose: () => {
-          closeBan = null;
-        },
-      });
+      showBanScreen(s.banLocale);
     }
   };
 
   doc.addEventListener("mouseover", onMouseOver, { capture: true, signal });
+  doc.addEventListener("mouseout", onMouseOut, { capture: true, signal });
   doc.addEventListener("keydown", onKeyDown, { capture: true, signal });
   syncRippleListeners();
 
@@ -4119,19 +4221,12 @@ function createEffectsEngine(opts) {
     },
     triggerBanScreen() {
       const s = getSettings();
-      const pal = getPalette();
-      closeBan = openBanScreen({
-        doc,
-        locale: s.banLocale === "off" ? (getLocale().startsWith("zh") ? "zh" : "en") : s.banLocale,
-        dark: isDark(),
-        accent: pal.accent,
-        onClose: () => {
-          closeBan = null;
-        },
-      });
+      showBanScreen(s.banLocale === "off" ? (getLocale().startsWith("zh") ? "zh" : "en") : s.banLocale);
     },
     destroy() {
       ac.abort();
+      for (const id of pendingTimers) clearTimeout(id);
+      pendingTimers.clear();
       if (rippleListenersAttached) {
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerdown", onPointerDown);
@@ -4567,6 +4662,9 @@ function createWorkspaceUxEngine(opts) {
     });
   }
 
+  let searchFlashTimer = null;
+  let searchFocusRaf = null;
+
   function activateResult(entry) {
     closeSearch();
     if (!entry?.el || !entry.el.isConnected) return;
@@ -4576,7 +4674,11 @@ function createWorkspaceUxEngine(opts) {
       const s = getSettings();
       entry.el.scrollIntoView({ behavior: s.reduceMotion ? "auto" : "smooth", block: "center" });
       entry.el.setAttribute("data-cs-search-flash", "true");
-      setTimeout(() => entry.el.removeAttribute("data-cs-search-flash"), 1450);
+      if (searchFlashTimer) clearTimeout(searchFlashTimer);
+      searchFlashTimer = setTimeout(() => {
+        searchFlashTimer = null;
+        entry.el.removeAttribute("data-cs-search-flash");
+      }, 1450);
     }
   }
 
@@ -4591,7 +4693,11 @@ function createWorkspaceUxEngine(opts) {
     searchInput.value = "";
     backdrop.setAttribute("data-open", "true");
     renderSearchResults();
-    requestAnimationFrame(() => searchInput.focus());
+    if (searchFocusRaf !== null) cancelAnimationFrame(searchFocusRaf);
+    searchFocusRaf = requestAnimationFrame(() => {
+      searchFocusRaf = null;
+      searchInput.focus();
+    });
   }
 
   function closeSearch() {
@@ -4617,12 +4723,21 @@ function createWorkspaceUxEngine(opts) {
     return partial;
   }
 
-  function renderActiveDrawer() {
+  let lastDrawerSignature = "";
+
+  function renderActiveDrawer(force = false) {
     const isZh = getLocale().toLowerCase().startsWith("zh");
     const active = collectActiveRows();
     bellCount.textContent = String(active.length);
     bellCount.style.display = active.length > 0 ? "inline-flex" : "none";
-    if (!drawerOpen) return;
+    if (!drawerOpen) {
+      lastDrawerSignature = "";
+      return;
+    }
+
+    const sig = `${isZh ? "zh" : "en"}|${active.map((a) => a.title || "").join("\u001f")}`;
+    if (!force && sig === lastDrawerSignature) return;
+    lastDrawerSignature = sig;
 
     drawer.replaceChildren();
     const hd = doc.createElement("div");
@@ -4689,10 +4804,10 @@ function createWorkspaceUxEngine(opts) {
       for (const b of btns) {
         const txt = `${b.textContent || ""} ${b.getAttribute("aria-label") || ""}`.toLowerCase();
         if (!/(effort|reasoning|think|推理|思考)/.test(txt)) continue;
-        if (/\b(xhigh|max|最高|极高)\b/.test(txt)) b.setAttribute("data-cs-effort-rung", "max");
-        else if (/\b(high|高)\b/.test(txt)) b.setAttribute("data-cs-effort-rung", "high");
-        else if (/\b(medium|med|中)\b/.test(txt)) b.setAttribute("data-cs-effort-rung", "medium");
-        else if (/\b(low|低)\b/.test(txt)) b.setAttribute("data-cs-effort-rung", "low");
+        if (/(?:\b(?:xhigh|max)\b|最高|极高)/.test(txt)) b.setAttribute("data-cs-effort-rung", "max");
+        else if (/(?:\bhigh\b|高)/.test(txt)) b.setAttribute("data-cs-effort-rung", "high");
+        else if (/(?:\b(?:medium|med)\b|中)/.test(txt)) b.setAttribute("data-cs-effort-rung", "medium");
+        else if (/(?:\blow\b|低)/.test(txt)) b.setAttribute("data-cs-effort-rung", "low");
       }
     } else {
       for (const el of doc.querySelectorAll("[data-cs-effort-rung]")) {
@@ -4768,6 +4883,8 @@ function createWorkspaceUxEngine(opts) {
       renderActiveDrawer();
     },
     destroy() {
+      if (searchFlashTimer) clearTimeout(searchFlashTimer);
+      if (searchFocusRaf !== null) cancelAnimationFrame(searchFocusRaf);
       doc.removeEventListener("keydown", onDocKeyDown, true);
       doc.removeEventListener("click", onDocClick);
       const root = doc.documentElement;
@@ -5164,7 +5281,7 @@ function startHostCompanion(config) {
     onDragMove: (dx, dy) => {
       dragOffsetX = Math.max(-480, Math.min(480, dragBaseX + dx));
       dragOffsetY = Math.max(-420, Math.min(260, dragBaseY + dy));
-      updatePetPlacementAndState();
+      updatePetPlacementAndState(undefined, { dragOnly: true });
     },
     onDragEnd: () => {
       perch.style.transition = "";
@@ -5463,7 +5580,7 @@ function startHostCompanion(config) {
     isBlocked: () => lastFrameBlocked,
   });
 
-  function updatePetPlacementAndState(blockedOverride) {
+  function updatePetPlacementAndState(blockedOverride, opts) {
     lastLocale = doc.documentElement?.lang || navigator.language || "en";
     const blocked = blockedOverride !== undefined ? Boolean(blockedOverride) : isOverlayBlockingChat();
     lastFrameBlocked = blocked;
@@ -5557,13 +5674,24 @@ function startHostCompanion(config) {
       perch.style.setProperty("--cs-perch-y", `${Math.round(top)}px`);
     }
 
-    if (settings.welcomeTagline && cachedTurns.length === 0 && composer) {
-      welcomeEl.textContent = settings.welcomeTagline;
+    if (cachedTurns.length === 0 && composer && !blocked && (settings.welcomeTagline || settings.replaceBrand)) {
+      const isZh = lastLocale.toLowerCase().startsWith("zh");
+      const hr = new Date().getHours();
+      const autoGreeting = isZh
+        ? (hr < 12 ? "早上好" : hr < 18 ? "下午好" : "晚上好")
+        : (hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening");
+      const greetingText = settings.welcomeTagline || `✦ ${autoGreeting}`;
+      if (welcomeEl.textContent !== greetingText) welcomeEl.textContent = greetingText;
+      welcomeEl.style.fontFamily = '"Anthropic Serif", "ClaudeStyle Serif", "Noto Serif SC", "Songti SC", Georgia, serif';
+      welcomeEl.style.fontSize = settings.welcomeTagline ? "" : "24px";
+      welcomeEl.style.fontWeight = "400";
+      welcomeEl.style.letterSpacing = isZh ? "0.01em" : "-0.02em";
       welcomeEl.style.display = "block";
     } else {
       welcomeEl.style.display = "none";
     }
 
+    if (opts?.dragOnly) return;
     const frame = { blocked, composer };
     chatUx.tick(info);
     effects.tick(frame);
@@ -5709,7 +5837,19 @@ function startHostCompanion(config) {
     chatUx.destroy();
     effects.destroy();
     workspaceUx.destroy();
+    closeAudioContext();
+    if (typeof api.dom?.unmark === "function") {
+      for (const [key] of activeMarks) {
+        try {
+          api.dom.unmark(doc.documentElement, key);
+        } catch {
+          // Ignore unmark errors on teardown.
+        }
+      }
+    }
     activeMarks.clear();
+    if (styleEl.isConnected) styleEl.remove();
+    if (overlayRoot.isConnected) overlayRoot.remove();
   });
 
   if (typeof api.storage?.get === "function") {

@@ -571,3 +571,25 @@
   border-bottom: 1px solid rgba(128, 128, 128, 0.16);
   margin-bottom: 4px;
 }
+
+.cs-studio .cs-btn:focus-visible,
+.cs-studio .cs-tab:focus-visible,
+.cs-studio .cs-chip:focus-visible,
+.cs-studio .cs-preset-card:focus-visible,
+.cs-studio .cs-mini-btn:focus-visible,
+.cs-studio .cs-select:focus-visible,
+.cs-studio .cs-input:focus-visible,
+.cs-studio .cs-toggle-row:focus-within {
+  outline: 2px solid var(--cs-preview-accent, #D97757);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-studio *,
+  .cs-studio *::before,
+  .cs-studio *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

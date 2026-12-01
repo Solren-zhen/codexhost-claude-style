@@ -614,9 +614,26 @@ export function relativeLuminance(hex) {
   if (!rgb) return 0;
   const ch = [rgb.r, rgb.g, rgb.b].map((v) => {
     const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
   });
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+function mixHex(hexA, hexB, weightB) {
+  const a = hexToRgb(hexA);
+  const b = hexToRgb(hexB);
+  if (!a || !b) return hexA;
+  const t = Math.max(0, Math.min(1, weightB));
+  const r = Math.round(a.r + (b.r - a.r) * t);
+  const g = Math.round(a.g + (b.g - a.g) * t);
+  const bl = Math.round(a.b + (b.b - a.b) * t);
+  return `#${[r, g, bl].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+}
+
+function hexToRgba(hex, alpha) {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return "";
+  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
 }
 
 export function contrastRatio(hexA, hexB) {
@@ -839,9 +856,16 @@ export function resolvePalette(settings) {
   const s = normalizeSettings(settings);
   const customScheme = s.paletteSchemes.find((item) => item.id === s.themePreset) || null;
   const base = getPreset(customScheme ? customScheme.base : s.themePreset);
-  const accent = s.customAccent || customScheme?.accent || base.accent;
-  const hoverLight = s.customAccent || customScheme?.accent || base.accentHover.light;
-  const hoverDark = s.customAccent || customScheme?.accent || base.accentHover.dark;
+  const customAccent = s.customAccent || customScheme?.accent || "";
+  const accent = customAccent || base.accent;
+  const hoverLight = customAccent ? mixHex(customAccent, "#000000", 0.14) : base.accentHover.light;
+  const hoverDark = customAccent ? mixHex(customAccent, "#FFFFFF", 0.16) : base.accentHover.dark;
+  const accentTint = customAccent
+    ? { light: mixHex(customAccent, "#FFFFFF", 0.84), dark: mixHex(customAccent, "#000000", 0.72) }
+    : base.accentTint;
+  const accentActive = customAccent
+    ? { light: hexToRgba(customAccent, 0.24), dark: hexToRgba(customAccent, 0.3) }
+    : base.accentActive;
   const lightBg = s.customLightBg || customScheme?.lightBg || base.light.bg;
   const darkBg = s.customDarkBg || customScheme?.darkBg || base.dark.bg;
   const lightCodeBg = s.customCodeBg || customScheme?.codeBg || base.light.codeBg;
@@ -857,6 +881,8 @@ export function resolvePalette(settings) {
     darkEdges: customScheme?.darkEdges || "highlight",
     accent,
     accentHover: { light: hoverLight, dark: hoverDark },
+    accentTint,
+    accentActive,
     light: {
       ...base.light,
       bg: lightBg,

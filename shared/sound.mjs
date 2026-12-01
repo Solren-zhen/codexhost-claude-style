@@ -7,17 +7,25 @@ function getAudioContext() {
   if (typeof window === "undefined") return null;
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return null;
-  if (!sharedAudioCtx) {
+  if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
     try {
       sharedAudioCtx = new Ctx();
     } catch {
       return null;
     }
   }
-  if (sharedAudioCtx.state === "suspended") {
-    sharedAudioCtx.resume().catch(() => {});
-  }
   return sharedAudioCtx;
+}
+
+export function closeAudioContext() {
+  if (!sharedAudioCtx) return;
+  const ctx = sharedAudioCtx;
+  sharedAudioCtx = null;
+  try {
+    if (ctx.state !== "closed") ctx.close().catch(() => {});
+  } catch {
+    // Ignore close errors.
+  }
 }
 
 function playTone(ctx, freq, startOffset, duration, gainPeak, type = "sine") {
@@ -35,21 +43,7 @@ function playTone(ctx, freq, startOffset, duration, gainPeak, type = "sine") {
   osc.stop(now + duration + 0.02);
 }
 
-/**
- * Play a gentle synthesized studio chime.
- * @param {"off"|"soft"|"clear"} mode
- * @param {"complete"|"attention"|"error"|"pet"} kind
- * @param {boolean} [force]
- */
-export function playCue(mode, kind = "complete", force = false) {
-  if (!force && (mode === "off" || !mode)) return;
-  const nowMs = Date.now();
-  if (!force && nowMs - lastPlayedAt < 1200) return;
-  lastPlayedAt = nowMs;
-
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
+function scheduleCue(ctx, mode, kind) {
   const vol = mode === "clear" ? 0.095 : 0.045;
   const wave = mode === "clear" ? "triangle" : "sine";
 
@@ -72,4 +66,28 @@ export function playCue(mode, kind = "complete", force = false) {
   playTone(ctx, 523.25, 0, 0.18, vol, wave); // C5
   playTone(ctx, 659.25, 0.09, 0.2, vol, wave); // E5
   playTone(ctx, 783.99, 0.18, 0.34, vol * 0.9, wave); // G5
+}
+
+/**
+ * Play a gentle synthesized studio chime.
+ * @param {"off"|"soft"|"clear"} mode
+ * @param {"complete"|"attention"|"error"|"pet"} kind
+ * @param {boolean} [force]
+ */
+export function playCue(mode, kind = "complete", force = false) {
+  if (!force && (mode === "off" || !mode)) return;
+  const nowMs = Date.now();
+  if (!force && nowMs - lastPlayedAt < 1200) return;
+  lastPlayedAt = nowMs;
+
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  if (ctx.state === "suspended") {
+    ctx.resume().then(() => {
+      if (ctx.state === "running") scheduleCue(ctx, mode, kind);
+    }).catch(() => {});
+    return;
+  }
+  scheduleCue(ctx, mode, kind);
 }

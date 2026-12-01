@@ -505,25 +505,41 @@ export function createEffectsEngine(opts) {
     const pal = getPalette();
     const dark = isDark();
     const cell = 34;
+    const baseAlpha = dark ? 0.045 : 0.055;
+    const baseFill = dark ? "#FFFFFF" : "#161616";
     ctx.font = '11px "ClaudeStyle Mono", ui-monospace, Menlo, monospace';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
+    // Precompute per-ripple kinematics once per frame
+    const activeRipples = ripples.map((r) => {
+      const age = (now - r.t) / 1000;
+      const radius = age * 260;
+      return {
+        x: r.x,
+        y: r.y,
+        radius,
+        maxDist: radius + 140,
+        decay: Math.max(0, 1 - age / 1.6) * r.strength,
+      };
+    });
+
     for (let y = cell / 2; y < h; y += cell) {
       for (let x = cell / 2; x < w; x += cell) {
         let energy = 0;
-        for (const r of ripples) {
-          const age = (now - r.t) / 1000;
-          const radius = age * 260;
-          const dist = Math.hypot(x - r.x, y - r.y);
-          const band = Math.exp(-Math.pow((dist - radius) / 42, 2)) * Math.max(0, 1 - age / 1.6);
-          energy += band * r.strength;
+        for (let i = 0; i < activeRipples.length; i += 1) {
+          const r = activeRipples[i];
+          const dx = x - r.x;
+          const dy = y - r.y;
+          if (Math.abs(dx) > r.maxDist || Math.abs(dy) > r.maxDist) continue;
+          const dist = Math.hypot(dx, dy);
+          const diff = (dist - r.radius) / 42;
+          if (diff * diff > 9) continue;
+          energy += Math.exp(-(diff * diff)) * r.decay;
         }
-        const baseAlpha = dark ? 0.045 : 0.055;
         const alpha = Math.min(0.55, baseAlpha + energy * 0.42);
-        if (alpha < 0.04) continue;
-        const idx = Math.abs(Math.floor((x * 7 + y * 13 + energy * 19))) % glyphs.length;
-        ctx.fillStyle = energy > 0.14 ? pal.accent : (dark ? "#FFFFFF" : "#161616");
+        const idx = Math.abs(Math.floor(x * 7 + y * 13 + energy * 19)) % glyphs.length;
+        ctx.fillStyle = energy > 0.14 ? pal.accent : baseFill;
         ctx.globalAlpha = alpha;
         ctx.fillText(glyphs[idx], x, y);
       }
@@ -811,6 +827,22 @@ export function createEffectsEngine(opts) {
   // 4. Ongoing Sidebar Indicator & Width Handle Dwell & Auto-Popover
   const dwellTimers = new WeakMap();
   const hoverPopoverTimers = new WeakMap();
+  const pendingTimers = new Set();
+
+  function trackTimeout(fn, delay) {
+    const id = setTimeout(() => {
+      pendingTimers.delete(id);
+      fn();
+    }, delay);
+    pendingTimers.add(id);
+    return id;
+  }
+
+  function cancelTrackedTimeout(id) {
+    if (!id) return;
+    clearTimeout(id);
+    pendingTimers.delete(id);
+  }
 
   function syncSidebarAndHandles() {
     const s = getSettings();
@@ -821,12 +853,19 @@ export function createEffectsEngine(opts) {
     }
     peekZone.setAttribute("data-hidden", s.sidebarPeek ? "false" : "true");
 
-    // Tag ongoing sidebar rows if host marks running state
-    const runningRows = doc.querySelectorAll(
-      '[data-session-running="true"], [data-thread-running="true"], [class*="sidebar"] [data-running="true"]'
+    // Tag ongoing sidebar rows if host marks running state, and clear stale tags
+    const runningRows = new Set(
+      doc.querySelectorAll(
+        '[data-session-running="true"], [data-thread-running="true"], [class*="sidebar"] [data-running="true"]'
+      )
     );
+    for (const prev of doc.querySelectorAll("[data-cs-ongoing-item]")) {
+      if (!runningRows.has(prev)) prev.removeAttribute("data-cs-ongoing-item");
+    }
     for (const row of runningRows) {
-      row.setAttribute("data-cs-ongoing-item", "true");
+      if (row.getAttribute("data-cs-ongoing-item") !== "true") {
+        row.setAttribute("data-cs-ongoing-item", "true");
+      }
     }
 
     // Width handle dwell guard (AbortSignal-scoped for clean teardown)
@@ -835,11 +874,11 @@ export function createEffectsEngine(opts) {
       if (h.hasAttribute("data-cs-width-handle")) continue;
       h.setAttribute("data-cs-width-handle", "true");
       h.addEventListener("mouseenter", () => {
-        clearTimeout(dwellTimers.get(h));
-        dwellTimers.set(h, setTimeout(() => h.setAttribute("data-cs-dwell", "true"), 180));
+        cancelTrackedTimeout(dwellTimers.get(h));
+        dwellTimers.set(h, trackTimeout(() => h.setAttribute("data-cs-dwell", "true"), 180));
       }, { signal });
       h.addEventListener("mouseleave", () => {
-        clearTimeout(dwellTimers.get(h));
+        cancelTrackedTimeout(dwellTimers.get(h));
         h.removeAttribute("data-cs-dwell");
       }, { signal });
     }
@@ -880,38 +919,51 @@ export function createEffectsEngine(opts) {
     if (s.autoPopover === "account") {
       if (!/(account|profile|user|账号|账户)/.test(label)) return;
     }
-    clearTimeout(hoverPopoverTimers.get(target));
+    cancelTrackedTimeout(hoverPopoverTimers.get(target));
     hoverPopoverTimers.set(
       target,
-      setTimeout(() => {
-        if (target.matches(":hover") && target.getAttribute("aria-expanded") !== "true") {
+      trackTimeout(() => {
+        if (target.isConnected && target.matches(":hover") && target.getAttribute("aria-expanded") !== "true") {
           target.click();
         }
       }, 260)
     );
   };
 
+  const onMouseOut = (ev) => {
+    const target = ev.target instanceof Element ? ev.target.closest('button[aria-haspopup="menu"], button[aria-haspopup="listbox"], [data-popover-trigger]') : null;
+    if (!target) return;
+    if (ev.relatedTarget instanceof Node && target.contains(ev.relatedTarget)) return;
+    cancelTrackedTimeout(hoverPopoverTimers.get(target));
+  };
+
   // Shortcut Ctrl+Alt+B / Cmd+Alt+B triggers Ban Screen Easter Egg
   let closeBan = null;
+  function showBanScreen(localeOverride) {
+    if (closeBan) closeBan();
+    const s = getSettings();
+    const pal = getPalette();
+    closeBan = openBanScreen({
+      doc,
+      locale: localeOverride || s.banLocale,
+      dark: isDark(),
+      accent: pal.accent,
+      onClose: () => {
+        closeBan = null;
+      },
+    });
+  }
   const onKeyDown = (ev) => {
     const s = getSettings();
     if (s.banLocale === "off") return;
     if ((ev.ctrlKey || ev.metaKey) && ev.altKey && ev.key.toLowerCase() === "b") {
       ev.preventDefault();
-      const pal = getPalette();
-      closeBan = openBanScreen({
-        doc,
-        locale: s.banLocale,
-        dark: isDark(),
-        accent: pal.accent,
-        onClose: () => {
-          closeBan = null;
-        },
-      });
+      showBanScreen(s.banLocale);
     }
   };
 
   doc.addEventListener("mouseover", onMouseOver, { capture: true, signal });
+  doc.addEventListener("mouseout", onMouseOut, { capture: true, signal });
   doc.addEventListener("keydown", onKeyDown, { capture: true, signal });
   syncRippleListeners();
 
@@ -938,19 +990,12 @@ export function createEffectsEngine(opts) {
     },
     triggerBanScreen() {
       const s = getSettings();
-      const pal = getPalette();
-      closeBan = openBanScreen({
-        doc,
-        locale: s.banLocale === "off" ? (getLocale().startsWith("zh") ? "zh" : "en") : s.banLocale,
-        dark: isDark(),
-        accent: pal.accent,
-        onClose: () => {
-          closeBan = null;
-        },
-      });
+      showBanScreen(s.banLocale === "off" ? (getLocale().startsWith("zh") ? "zh" : "en") : s.banLocale);
     },
     destroy() {
       ac.abort();
+      for (const id of pendingTimers) clearTimeout(id);
+      pendingTimers.clear();
       if (rippleListenersAttached) {
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerdown", onPointerDown);

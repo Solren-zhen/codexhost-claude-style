@@ -405,6 +405,9 @@ export function createWorkspaceUxEngine(opts) {
     });
   }
 
+  let searchFlashTimer = null;
+  let searchFocusRaf = null;
+
   function activateResult(entry) {
     closeSearch();
     if (!entry?.el || !entry.el.isConnected) return;
@@ -414,7 +417,11 @@ export function createWorkspaceUxEngine(opts) {
       const s = getSettings();
       entry.el.scrollIntoView({ behavior: s.reduceMotion ? "auto" : "smooth", block: "center" });
       entry.el.setAttribute("data-cs-search-flash", "true");
-      setTimeout(() => entry.el.removeAttribute("data-cs-search-flash"), 1450);
+      if (searchFlashTimer) clearTimeout(searchFlashTimer);
+      searchFlashTimer = setTimeout(() => {
+        searchFlashTimer = null;
+        entry.el.removeAttribute("data-cs-search-flash");
+      }, 1450);
     }
   }
 
@@ -429,7 +436,11 @@ export function createWorkspaceUxEngine(opts) {
     searchInput.value = "";
     backdrop.setAttribute("data-open", "true");
     renderSearchResults();
-    requestAnimationFrame(() => searchInput.focus());
+    if (searchFocusRaf !== null) cancelAnimationFrame(searchFocusRaf);
+    searchFocusRaf = requestAnimationFrame(() => {
+      searchFocusRaf = null;
+      searchInput.focus();
+    });
   }
 
   function closeSearch() {
@@ -455,12 +466,21 @@ export function createWorkspaceUxEngine(opts) {
     return partial;
   }
 
-  function renderActiveDrawer() {
+  let lastDrawerSignature = "";
+
+  function renderActiveDrawer(force = false) {
     const isZh = getLocale().toLowerCase().startsWith("zh");
     const active = collectActiveRows();
     bellCount.textContent = String(active.length);
     bellCount.style.display = active.length > 0 ? "inline-flex" : "none";
-    if (!drawerOpen) return;
+    if (!drawerOpen) {
+      lastDrawerSignature = "";
+      return;
+    }
+
+    const sig = `${isZh ? "zh" : "en"}|${active.map((a) => a.title || "").join("\u001f")}`;
+    if (!force && sig === lastDrawerSignature) return;
+    lastDrawerSignature = sig;
 
     drawer.replaceChildren();
     const hd = doc.createElement("div");
@@ -527,10 +547,10 @@ export function createWorkspaceUxEngine(opts) {
       for (const b of btns) {
         const txt = `${b.textContent || ""} ${b.getAttribute("aria-label") || ""}`.toLowerCase();
         if (!/(effort|reasoning|think|推理|思考)/.test(txt)) continue;
-        if (/\b(xhigh|max|最高|极高)\b/.test(txt)) b.setAttribute("data-cs-effort-rung", "max");
-        else if (/\b(high|高)\b/.test(txt)) b.setAttribute("data-cs-effort-rung", "high");
-        else if (/\b(medium|med|中)\b/.test(txt)) b.setAttribute("data-cs-effort-rung", "medium");
-        else if (/\b(low|低)\b/.test(txt)) b.setAttribute("data-cs-effort-rung", "low");
+        if (/(?:\b(?:xhigh|max)\b|最高|极高)/.test(txt)) b.setAttribute("data-cs-effort-rung", "max");
+        else if (/(?:\bhigh\b|高)/.test(txt)) b.setAttribute("data-cs-effort-rung", "high");
+        else if (/(?:\b(?:medium|med)\b|中)/.test(txt)) b.setAttribute("data-cs-effort-rung", "medium");
+        else if (/(?:\blow\b|低)/.test(txt)) b.setAttribute("data-cs-effort-rung", "low");
       }
     } else {
       for (const el of doc.querySelectorAll("[data-cs-effort-rung]")) {
@@ -606,6 +626,8 @@ export function createWorkspaceUxEngine(opts) {
       renderActiveDrawer();
     },
     destroy() {
+      if (searchFlashTimer) clearTimeout(searchFlashTimer);
+      if (searchFocusRaf !== null) cancelAnimationFrame(searchFocusRaf);
       doc.removeEventListener("keydown", onDocKeyDown, true);
       doc.removeEventListener("click", onDocClick);
       const root = doc.documentElement;
