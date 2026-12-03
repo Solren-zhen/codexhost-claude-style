@@ -19,51 +19,21 @@ import { filterSearchEntries } from "../shared/workspace-ux.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 
-// 1. Validate manifest.json (omit settingsSchema like theme-background so Studio freeform storage keys are never rejected by host)
+// 1. Validate manifest.json (Web-only: no desktop entry, omit settingsSchema for freeform Studio storage)
 const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, "manifest.json"), "utf8"));
 assert.equal(manifest.manifestVersion, 2);
-assert.equal(manifest.version, "1.9.4");
+assert.equal(manifest.version, "1.9.5");
 assert.equal(manifest.settingsSchema, undefined, "manifest.settingsSchema should be omitted for freeform Studio storage");
+assert.equal(manifest.desktop, undefined, "manifest.desktop should be omitted (CodexHost Web only)");
+assert.equal(manifest.slots, undefined, "manifest.slots should be omitted when desktop entry is removed");
+assert.equal(manifest.web?.entry, "web/index.mjs");
+assert.equal(manifest.page?.entry, "page/index.mjs");
 assert.ok(manifest.description.en.length <= 200, "description.en should stay <= 200 chars");
 assert.ok(manifest.description["zh-CN"].length <= 120, "description.zh-CN should stay <= 120 chars");
 
-// 2. Validate desktop/index.js syntax, security & define() registration
-const desktopCode = fs.readFileSync(path.join(rootDir, "desktop/index.js"), "utf8");
-assert.ok(!/\bimport\s+.*from\s+["']/.test(desktopCode), "desktop/index.js must not contain raw ESM imports");
-assert.ok(!/^export\s+/m.test(desktopCode), "desktop/index.js must not contain raw ESM exports");
-assert.ok(!/\binnerHTML\b|\bouterHTML\b|\blocalStorage\b|\beval\s*\(/.test(desktopCode), "desktop/index.js must avoid restricted DOM/storage APIs");
-const topDecls = [...desktopCode.matchAll(/^(?:const|let|var|function|async function)\s+([A-Za-z0-9_$]+)/gm)].map((m) => m[1]);
-const declCounts = {};
-for (const d of topDecls) declCounts[d] = (declCounts[d] || 0) + 1;
-const dups = Object.entries(declCounts).filter(([, c]) => c > 1);
-assert.deepEqual(dups, [], `Duplicate top-level declarations in desktop/index.js: ${JSON.stringify(dups)}`);
-
-let definedPlugin = null;
-vm.runInNewContext(desktopCode, {
-  define(obj) {
-    definedPlugin = obj;
-  },
-  console,
-  setTimeout,
-  clearTimeout,
-  setInterval,
-  clearInterval,
-  Math,
-  Date,
-  Map,
-  Set,
-  WeakMap,
-  WeakSet,
-  Promise,
-  RegExp,
-  Object,
-  Array,
-  Number,
-  String,
-  Boolean,
-  JSON,
-});
-assert.ok(definedPlugin && typeof definedPlugin.activate === "function", "desktop/index.js must call define({ activate })");
+// 2. Validate web/index.mjs security
+const webCode = fs.readFileSync(path.join(rootDir, "web/index.mjs"), "utf8");
+assert.ok(!/\binnerHTML\b|\bouterHTML\b|\blocalStorage\b|\beval\s*\(/.test(webCode), "web/index.mjs must avoid restricted DOM/storage APIs");
 
 // 3. Validate WCAG contrast & multi-scheme palette resolution
 const ratioBW = contrastRatio("#161616", "#FFFFFF");
