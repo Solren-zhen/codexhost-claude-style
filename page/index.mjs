@@ -718,21 +718,78 @@ export function mount(root, api) {
         bgFile.type = "file";
         bgFile.accept = "image/png,image/jpeg,image/webp";
         bgFile.className = "cs-input";
-        bgFile.addEventListener("change", () => {
+        bgFile.addEventListener("change", async () => {
           const f = bgFile.files?.[0];
           if (!f) return;
-          if (f.size > 360 * 1024) {
-            lastSaveError = tr("Wallpaper must be <= 360KB", "本地壁纸需 ≤ 360KB（大图建议用 theme-background 插件）");
+          if (f.size > 20 * 1024 * 1024) {
+            lastSaveError = tr("Wallpaper file must be <= 20MB", "壁纸原图不能超过 20MB");
             saveState = "error";
             updateSyncPillText();
             bgFile.value = "";
             return;
           }
-          const reader = new FileReader();
-          reader.onload = () => {
-            if (typeof reader.result === "string") queueSave({ themeBackground: "custom", customBgDataUrl: reader.result });
-          };
-          reader.readAsDataURL(f);
+          try {
+            const readRaw = () =>
+              new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => (typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("read failed")));
+                reader.onerror = () => reject(new Error("read failed"));
+                reader.readAsDataURL(f);
+              });
+
+            const rawUrl = await readRaw();
+            // Small files (<= 360KB) can be stored directly without re-encoding
+            if (rawUrl.length <= 490_000) {
+              queueSave({ themeBackground: "custom", customBgDataUrl: rawUrl });
+              return;
+            }
+
+            // Auto-downscale & compress large wallpapers in-browser so any photo uploads smoothly
+            const img = await new Promise((resolve, reject) => {
+              const el = new Image();
+              el.onload = () => resolve(el);
+              el.onerror = () => reject(new Error("image decode failed"));
+              el.src = rawUrl;
+            });
+
+            const maxTargetChars = 480_000;
+            const attempts = [
+              { maxDim: 1920, q: 0.84 },
+              { maxDim: 1920, q: 0.70 },
+              { maxDim: 1440, q: 0.72 },
+              { maxDim: 1280, q: 0.62 },
+              { maxDim: 1080, q: 0.56 },
+            ];
+            let compressed = "";
+            for (const { maxDim, q } of attempts) {
+              const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+              const w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+              const h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              if (!ctx) break;
+              ctx.drawImage(img, 0, 0, w, h);
+              let out = canvas.toDataURL("image/webp", q);
+              if (!out.startsWith("data:image/webp")) out = canvas.toDataURL("image/jpeg", q);
+              compressed = out;
+              if (out.length <= maxTargetChars) break;
+            }
+            if (compressed && compressed.length <= 1_800_000) {
+              queueSave({ themeBackground: "custom", customBgDataUrl: compressed });
+            } else {
+              lastSaveError = tr("Wallpaper compression failed", "壁纸压缩失败，请换一张图片重试");
+              saveState = "error";
+              updateSyncPillText();
+            }
+          } catch {
+            lastSaveError = tr("Failed to read wallpaper image", "读取壁纸图片失败");
+            saveState = "error";
+            updateSyncPillText();
+          } finally {
+            bgFile.value = "";
+          }
         });
         bgRow.appendChild(bgFile);
         if (settings.customBgDataUrl) {

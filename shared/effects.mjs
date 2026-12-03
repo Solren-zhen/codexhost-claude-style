@@ -586,84 +586,90 @@ export function createEffectsEngine(opts) {
     brandOverlay.setAttribute("data-hidden", "true");
   }
 
-  function findHostBrandTargets() {
+  function findHostBrandTargets(sidebarEl, sidebarRect) {
     const found = [];
     const hideSiblings = [];
     const seen = new Set();
-    if (!doc.body) return { found, hideSiblings };
+    if (!doc.body || !sidebarEl || !sidebarRect) return { found, hideSiblings };
+
+    const EXCLUDE_ANCESTOR =
+      '.cs-overlay-layer, main, [role="main"], [role="dialog"], [role="tree"], [role="treeitem"], [role="list"], [role="listitem"], [data-thread-id], [data-thread-row], [data-thread-branch], [data-group-id], [data-chat-turn], [data-message-author-role], input, textarea, [contenteditable="true"], pre, code';
 
     const isValidBrandRect = (el) => {
+      if (!sidebarEl.contains(el)) return false;
+      if (el.closest(EXCLUDE_ANCESTOR)) return false;
       if (el.matches('aside, nav, main, [role="dialog"], [role="navigation"], [data-cx-region="sidebar"]')) return false;
-      if (el.querySelector('[role="treeitem"], [role="listitem"], [data-chat-turn]')) return false;
+      if (el.querySelector('[role="treeitem"], [role="listitem"], [data-chat-turn], [data-thread-id]')) return false;
       const cs = window.getComputedStyle(el);
       if (cs.display === "none" || cs.visibility === "hidden") return false;
       const r = el.getBoundingClientRect();
       return (
         r.width > 0 &&
-        r.width <= 320 &&
+        r.width <= 260 &&
         r.height > 0 &&
-        r.height <= 96 &&
-        r.top >= -4 &&
-        r.top < 120 &&
+        r.height <= 64 &&
+        r.top >= sidebarRect.top - 4 &&
+        r.top <= sidebarRect.top + 64 &&
         r.bottom > 0 &&
-        r.left >= -4 &&
-        r.left < 380
+        r.left >= sidebarRect.left - 4 &&
+        r.right <= sidebarRect.right + 4
       );
     };
 
-    // 1. Explicit sidebar brand selectors
-    const direct = doc.querySelectorAll(
+    // 1. Explicit sidebar brand selectors (scoped strictly to sidebar)
+    const direct = sidebarEl.querySelectorAll(
       '[data-sidebar-brand], [data-cx-brand], [class*="sidebarBrand" i], [class*="brandLockup" i]'
     );
     for (const el of direct) {
-      if (el.closest(".cs-overlay-layer") || seen.has(el)) continue;
-      if (!isValidBrandRect(el)) continue;
+      if (seen.has(el) || !isValidBrandRect(el)) continue;
       seen.add(el);
       found.push(el);
+      break;
     }
 
-    // 2. TreeWalker over text nodes in the top-left corner (works regardless of tag names / div wrappers)
-    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
-    let textNode;
-    while ((textNode = walker.nextNode())) {
-      const raw = (textNode.nodeValue || "").replace(/\s+/g, " ").trim();
-      if (!raw || raw.length > 28) continue;
-      if (!/^codex\s*host(\s*(web|desktop|app))?$/i.test(raw)) continue;
-      const el = textNode.parentElement;
-      if (!el || el.closest(".cs-overlay-layer") || el.closest("input, textarea, pre, code, [data-chat-turn], [data-message-author-role]")) continue;
-      if (!isValidBrandRect(el)) continue;
+    // 2. TreeWalker over text nodes strictly inside sidebar header (never main pane, group names, or thread rows)
+    if (found.length === 0) {
+      const walker = doc.createTreeWalker(sidebarEl, NodeFilter.SHOW_TEXT);
+      let textNode;
+      while ((textNode = walker.nextNode())) {
+        const raw = (textNode.nodeValue || "").replace(/\s+/g, " ").trim();
+        if (!raw || raw.length > 28) continue;
+        if (!/^codex\s*host(\s*(web|desktop|app))?$/i.test(raw)) continue;
+        const el = textNode.parentElement;
+        if (!el || !isValidBrandRect(el)) continue;
 
-      let target = el;
-      const parent = el.parentElement;
-      if (parent && !parent.closest(".cs-overlay-layer") && parent !== doc.body && isValidBrandRect(parent)) {
-        const pText = (parent.textContent || "").replace(/\s+/g, " ").trim();
-        if (parent.childElementCount <= 4 && pText.toLowerCase() === raw.toLowerCase() && parent.querySelector("svg, img")) {
-          target = parent;
-        } else {
-          // If an adjacent small icon sibling sits right before the CodexHost label, hide it too
-          const prev = el.previousElementSibling;
-          if (prev && !prev.closest(".cs-overlay-layer") && isValidBrandRect(prev)) {
-            const sr = prev.getBoundingClientRect();
-            if (sr.width <= 40 && sr.height <= 40 && (prev.matches("svg, img") || prev.querySelector("svg, img"))) {
-              hideSiblings.push(prev);
+        let target = el;
+        const parent = el.parentElement;
+        if (parent && parent !== sidebarEl && parent !== doc.body && isValidBrandRect(parent)) {
+          const pText = (parent.textContent || "").replace(/\s+/g, " ").trim();
+          if (parent.childElementCount <= 4 && pText.toLowerCase() === raw.toLowerCase() && parent.querySelector("svg, img")) {
+            target = parent;
+          } else {
+            const prev = el.previousElementSibling;
+            if (prev && isValidBrandRect(prev)) {
+              const sr = prev.getBoundingClientRect();
+              if (sr.width <= 40 && sr.height <= 40 && (prev.matches("svg, img") || prev.querySelector("svg, img"))) {
+                hideSiblings.push(prev);
+              }
             }
           }
         }
-      }
-      if (!seen.has(target)) {
-        seen.add(target);
-        found.push(target);
+        if (!seen.has(target)) {
+          seen.add(target);
+          found.push(target);
+          break;
+        }
       }
     }
 
-    // 3. Fallback: top-left brand element (including div/svg/button/img) with aria-label/alt/title = CodexHost
+    // 3. Fallback: top-left sidebar brand element with aria-label/alt/title = CodexHost
     if (found.length === 0) {
-      const labelled = doc.querySelectorAll('[aria-label*="codexhost" i], [title*="codexhost" i], img[alt*="codexhost" i]');
+      const labelled = sidebarEl.querySelectorAll('[aria-label*="codexhost" i], [title*="codexhost" i], img[alt*="codexhost" i]');
       for (const el of labelled) {
-        if (el.closest(".cs-overlay-layer") || seen.has(el)) continue;
-        if (!isValidBrandRect(el)) continue;
+        if (seen.has(el) || !isValidBrandRect(el)) continue;
         seen.add(el);
         found.push(el);
+        break;
       }
     }
 
@@ -690,23 +696,23 @@ export function createEffectsEngine(opts) {
       let targets = [];
       let hideSiblings = [];
 
-      // Reuse cached targets if still connected & visible; rescan periodically to catch newly mounted top-left CodexHost nodes
+      // Reuse cached targets if still connected & visible inside sidebar header
       if (!forceRescan && cachedBrandTargets.length > 0 && now - lastBrandScanAt <= 1200) {
         const liveTargets = cachedBrandTargets.filter((el) => {
-          if (!el.isConnected) return false;
+          if (!el.isConnected || !sidebarEl.contains(el)) return false;
           const cs = window.getComputedStyle(el);
           const r = el.getBoundingClientRect();
-          return cs.display !== "none" && cs.visibility !== "hidden" && r.width > 0 && r.width <= 320 && r.height > 0 && r.height <= 96 && r.top >= -4 && r.top < 120 && r.bottom > 0 && r.left >= -4 && r.left < 380;
+          return cs.display !== "none" && cs.visibility !== "hidden" && r.width > 0 && r.width <= 260 && r.height > 0 && r.height <= 64 && r.top >= sidebarRect.top - 4 && r.top <= sidebarRect.top + 64 && r.bottom > 0 && r.left >= sidebarRect.left - 4 && r.right <= sidebarRect.right + 4;
         });
         if (liveTargets.length > 0) {
           targets = liveTargets;
-          hideSiblings = cachedBrandSiblings.filter((sib) => sib.isConnected);
+          hideSiblings = cachedBrandSiblings.filter((sib) => sib.isConnected && sidebarEl.contains(sib));
         }
       }
 
       if (targets.length === 0 || forceRescan || now - lastBrandScanAt > 1200) {
         lastBrandScanAt = now;
-        const scanned = findHostBrandTargets();
+        const scanned = findHostBrandTargets(sidebarEl, sidebarRect);
         targets = scanned.found;
         hideSiblings = scanned.hideSiblings;
         cachedBrandTargets = targets;
