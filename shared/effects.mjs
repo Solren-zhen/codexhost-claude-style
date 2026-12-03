@@ -26,6 +26,8 @@ function createClaudeSvgNode(doc, viewBox, pathD, fill, width, height) {
   return svg;
 }
 
+const SIDEBAR_ROOT_SELECTOR = 'aside[data-cx-region="sidebar"], [data-cx-region="sidebar"], aside, nav[class*="sidebar"], [data-sidebar]';
+
 export const EFFECTS_CSS = `
 /* 0. In-place Top-Left CodexHost -> Claude Brand Replacement (inline SVG overlay + invisible host) */
 [data-cs-brand-host="true"],
@@ -592,6 +594,13 @@ export function createEffectsEngine(opts) {
     const seen = new Set();
     if (!doc.body) return { found, hideSiblings };
 
+    // Only the sidebar's own brand slot may be replaced: same-named content elsewhere (a "codexhost" group title)
+    // or inside sidebar rows (a "codexhost" group/session item) must never be hidden. Same container as syncBrandBadge.
+    const sidebarRoot = doc.querySelector(SIDEBAR_ROOT_SELECTOR);
+    const inBrandScope = (el) =>
+      Boolean(sidebarRoot && sidebarRoot.contains(el)) &&
+      !el.closest('[role="treeitem"], [role="listitem"], [role="option"], [role="menuitem"], [data-row-key], [data-group-room-id]');
+
     const isValidBrandRect = (el) => {
       if (el.matches('aside, nav, main, [role="dialog"], [role="navigation"], [data-cx-region="sidebar"]')) return false;
       if (el.querySelector('[role="treeitem"], [role="listitem"], [data-chat-turn]')) return false;
@@ -611,16 +620,22 @@ export function createEffectsEngine(opts) {
       );
     };
 
-    // 1. Explicit sidebar brand selectors
-    const direct = doc.querySelectorAll(
-      '[data-sidebar-brand], [data-cx-brand], [class*="sidebarBrand" i], [class*="brandLockup" i]'
-    );
-    for (const el of direct) {
-      if (el.closest(".cs-overlay-layer") || seen.has(el)) continue;
-      if (!isValidBrandRect(el)) continue;
-      seen.add(el);
-      found.push(el);
-    }
+    const collect = (selector) => {
+      for (const el of doc.querySelectorAll(selector)) {
+        if (el.closest(".cs-overlay-layer") || seen.has(el)) continue;
+        if (!inBrandScope(el) || !isValidBrandRect(el)) continue;
+        seen.add(el);
+        found.push(el);
+      }
+    };
+
+    // 0. Exact host brand markers (ui-brand-official Brand.tsx); a hit ends the scan.
+    collect("[data-codexhost-mark], [data-codexhost-wordmark]");
+    if (found.length > 0) return { found, hideSiblings };
+
+    // 1. Explicit sidebar brand selectors; a hit ends the scan.
+    collect('[data-sidebar-brand], [data-cx-brand], [class*="sidebarBrand" i], [class*="brandLockup" i]');
+    if (found.length > 0) return { found, hideSiblings };
 
     // 2. TreeWalker over text nodes in the top-left corner (works regardless of tag names / div wrappers)
     const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
@@ -631,18 +646,18 @@ export function createEffectsEngine(opts) {
       if (!/^codex\s*host(\s*(web|desktop|app))?$/i.test(raw)) continue;
       const el = textNode.parentElement;
       if (!el || el.closest(".cs-overlay-layer") || el.closest("input, textarea, pre, code, [data-chat-turn], [data-message-author-role]")) continue;
-      if (!isValidBrandRect(el)) continue;
+      if (!inBrandScope(el) || !isValidBrandRect(el)) continue;
 
       let target = el;
       const parent = el.parentElement;
-      if (parent && !parent.closest(".cs-overlay-layer") && parent !== doc.body && isValidBrandRect(parent)) {
+      if (parent && !parent.closest(".cs-overlay-layer") && parent !== doc.body && inBrandScope(parent) && isValidBrandRect(parent)) {
         const pText = (parent.textContent || "").replace(/\s+/g, " ").trim();
         if (parent.childElementCount <= 4 && pText.toLowerCase() === raw.toLowerCase() && parent.querySelector("svg, img")) {
           target = parent;
         } else {
           // If an adjacent small icon sibling sits right before the CodexHost label, hide it too
           const prev = el.previousElementSibling;
-          if (prev && !prev.closest(".cs-overlay-layer") && isValidBrandRect(prev)) {
+          if (prev && !prev.closest(".cs-overlay-layer") && inBrandScope(prev) && isValidBrandRect(prev)) {
             const sr = prev.getBoundingClientRect();
             if (sr.width <= 40 && sr.height <= 40 && (prev.matches("svg, img") || prev.querySelector("svg, img"))) {
               hideSiblings.push(prev);
@@ -658,13 +673,7 @@ export function createEffectsEngine(opts) {
 
     // 3. Fallback: top-left brand element (including div/svg/button/img) with aria-label/alt/title = CodexHost
     if (found.length === 0) {
-      const labelled = doc.querySelectorAll('[aria-label*="codexhost" i], [title*="codexhost" i], img[alt*="codexhost" i]');
-      for (const el of labelled) {
-        if (el.closest(".cs-overlay-layer") || seen.has(el)) continue;
-        if (!isValidBrandRect(el)) continue;
-        seen.add(el);
-        found.push(el);
-      }
+      collect('[aria-label*="codexhost" i], [title*="codexhost" i], img[alt*="codexhost" i]');
     }
 
     return { found, hideSiblings };
