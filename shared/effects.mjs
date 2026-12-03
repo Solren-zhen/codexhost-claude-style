@@ -593,13 +593,13 @@ export function createEffectsEngine(opts) {
     if (!doc.body || !sidebarEl || !sidebarRect) return { found, hideSiblings };
 
     const EXCLUDE_ANCESTOR =
-      '.cs-overlay-layer, main, [role="main"], [role="dialog"], [role="tree"], [role="treeitem"], [role="list"], [role="listitem"], [data-thread-id], [data-thread-row], [data-thread-branch], [data-group-id], [data-chat-turn], [data-message-author-role], input, textarea, [contenteditable="true"], pre, code';
+      '.cs-overlay-layer, main, [role="main"], [role="dialog"], [role="tree"], [role="treeitem"], [role="list"], [role="listitem"], [role="option"], [role="menuitem"], [data-row-key], [data-group-room-id], [data-thread-id], [data-thread-row], [data-thread-branch], [data-group-id], [data-chat-turn], [data-message-author-role], input, textarea, [contenteditable="true"], pre, code';
 
     const isValidBrandRect = (el) => {
       if (!sidebarEl.contains(el)) return false;
       if (el.closest(EXCLUDE_ANCESTOR)) return false;
       if (el.matches('aside, nav, main, [role="dialog"], [role="navigation"], [data-cx-region="sidebar"]')) return false;
-      if (el.querySelector('[role="treeitem"], [role="listitem"], [data-chat-turn], [data-thread-id]')) return false;
+      if (el.querySelector('[role="treeitem"], [role="listitem"], [data-chat-turn], [data-thread-id], [data-row-key], [data-group-room-id]')) return false;
       const cs = window.getComputedStyle(el);
       if (cs.display === "none" || cs.visibility === "hidden") return false;
       const r = el.getBoundingClientRect();
@@ -616,16 +616,21 @@ export function createEffectsEngine(opts) {
       );
     };
 
-    // 1. Explicit sidebar brand selectors (scoped strictly to sidebar)
-    const direct = sidebarEl.querySelectorAll(
-      '[data-sidebar-brand], [data-cx-brand], [class*="sidebarBrand" i], [class*="brandLockup" i]'
-    );
-    for (const el of direct) {
-      if (seen.has(el) || !isValidBrandRect(el)) continue;
-      seen.add(el);
-      found.push(el);
-      break;
-    }
+    const collect = (selector) => {
+      for (const el of sidebarEl.querySelectorAll(selector)) {
+        if (seen.has(el) || !isValidBrandRect(el)) continue;
+        seen.add(el);
+        found.push(el);
+      }
+    };
+
+    // 0. Exact CodexHost official brand markers (ui-brand-official Brand.tsx); a hit ends the scan immediately.
+    collect("[data-codexhost-mark], [data-codexhost-wordmark]");
+    if (found.length > 0) return { found, hideSiblings };
+
+    // 1. Explicit sidebar brand selectors (scoped strictly to sidebar); a hit ends the scan immediately.
+    collect('[data-sidebar-brand], [data-cx-brand], [class*="sidebarBrand" i], [class*="brandLockup" i]');
+    if (found.length > 0) return { found, hideSiblings };
 
     // 2. TreeWalker over text nodes strictly inside sidebar header (never main pane, group names, or thread rows)
     if (found.length === 0) {
