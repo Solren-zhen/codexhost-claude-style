@@ -19,19 +19,13 @@ import { filterSearchEntries } from "../shared/workspace-ux.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 
-// 1. Validate manifest.json & settingsSchema alignment
+// 1. Validate manifest.json (omit settingsSchema like theme-background so Studio freeform storage keys are never rejected by host)
 const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, "manifest.json"), "utf8"));
 assert.equal(manifest.manifestVersion, 2);
-assert.equal(manifest.version, "1.8.1");
-assert.ok(Array.isArray(manifest.settingsSchema) && manifest.settingsSchema.length >= 15 && manifest.settingsSchema.length <= 24);
+assert.equal(manifest.version, "1.9.1");
+assert.equal(manifest.settingsSchema, undefined, "manifest.settingsSchema should be omitted for freeform Studio storage");
 assert.ok(manifest.description.en.length <= 200, "description.en should stay <= 200 chars");
 assert.ok(manifest.description["zh-CN"].length <= 120, "description.zh-CN should stay <= 120 chars");
-for (const field of manifest.settingsSchema) {
-  assert.ok(
-    Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, field.key),
-    `manifest.settingsSchema key "${field.key}" missing from DEFAULT_SETTINGS`
-  );
-}
 
 // 2. Validate desktop/index.js syntax, security & define() registration
 const desktopCode = fs.readFileSync(path.join(rootDir, "desktop/index.js"), "utf8");
@@ -166,5 +160,29 @@ await import("../shared/workspace-ux.mjs");
 await import("../shared/host-engine.mjs");
 await import("../web/index.mjs");
 await import("../page/index.mjs");
+
+const webCss = fs.readFileSync(path.join(rootDir, "web/style.css"), "utf8");
+const desktopCss = fs.readFileSync(path.join(rootDir, "desktop/style.css"), "utf8");
+assert.ok(webCss.includes("sidebar-glass-frosted") && webCss.includes("sidebar-glass-liquid"), "web/style.css must define frosted & liquid sidebar glass modes");
+assert.ok(desktopCss.includes("sidebar-glass-frosted") && desktopCss.includes("sidebar-glass-liquid"), "desktop/style.css must define frosted & liquid sidebar glass modes");
+assert.ok(!webCss.includes("animation: cs-web-turn-in"), "blanket opacity:0 turn-in animation should be removed to prevent flicker");
+assert.ok(!desktopCss.includes("animation: cs-desk-turn-in"), "blanket opacity:0 turn-in animation should be removed to prevent flicker");
+
+const glassNorm = normalizeSettings({ sidebarGlassEnabled: true, sidebarGlassStyle: "liquid", sidebarGlassBlur: "28", themeBackground: "prism-mist", typography: "cjk-kai", fontWeight: "500", frostedMenus: true, highContrast: true, cornerStyle: "soft" });
+assert.equal(glassNorm.fontWeight, "500");
+assert.equal(glassNorm.rowSkip, false);
+assert.equal(glassNorm.frostedMenus, true);
+assert.equal(glassNorm.highContrast, true);
+assert.equal(glassNorm.cornerStyle, "soft");
+assert.equal(glassNorm.sidebarGlassEnabled, true);
+assert.equal(glassNorm.sidebarGlassStyle, "liquid");
+assert.equal(glassNorm.sidebarGlassBlur, "28");
+assert.equal(glassNorm.themeBackground, "prism-mist");
+assert.equal(glassNorm.typography, "cjk-kai");
+const glassCss = buildDynamicHostCss(glassNorm, "web");
+assert.ok(glassCss.includes("--cs-sidebar-blur: 28px;"), "dynamic CSS must emit --cs-sidebar-blur");
+assert.ok(glassCss.includes("radial-gradient"), "themeBackground prism-mist must emit ambient gradient CSS");
+assert.ok(webCss.includes("cs-liquid-glass-refract") && desktopCss.includes("cs-liquid-glass-refract"), "Liquid Glass must reference SVG optical refraction filter");
+assert.ok(webCss.includes("type-cjk-kai") && webCss.includes("type-humanist") && webCss.includes("type-cjk-song") && webCss.includes("type-rounded"), "expanded typography presets must exist in web/style.css");
 
 console.log(`ALL VERIFICATION CHECKS PASSED (v${manifest.version})`);

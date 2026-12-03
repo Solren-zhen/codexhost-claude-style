@@ -31,6 +31,7 @@ export function mount(root, api) {
   let activeTab = "appearance";
   let previewState = "idle";
   let saveState = "saved";
+  let lastSaveError = "";
   let savingChain = Promise.resolve();
   let closeBanOverlay = null;
 
@@ -73,33 +74,62 @@ export function mount(root, api) {
 
   function updateSyncPillText() {
     if (!syncPillEl) return;
+    const shortErr = lastSaveError.length > 140 ? `…${lastSaveError.slice(-140)}` : lastSaveError;
     const statusText = saveState === "saving"
       ? tr("Saving...", "保存中…")
       : saveState === "error"
-        ? tr("Save failed", "保存失败")
+        ? (shortErr ? `${tr("Save failed", "保存失败")}: ${shortErr}` : tr("Save failed", "保存失败"))
         : tr("Synced", "已双端同步");
     syncPillEl.textContent = `${api.hostTarget === "desktop" ? "Desktop" : "Web"} · ${colorScheme} · ${statusText}`;
+    syncPillEl.title = lastSaveError || "";
+  }
+
+  function buildStoragePayload(s) {
+    // Only persist keys that differ from DEFAULT_SETTINGS (plus themePreset) to stay well under host storage key/size limits.
+    const out = { themePreset: s.themePreset };
+    for (const [k, v] of Object.entries(s)) {
+      if (k === "themePreset" || k === "usageLedger" || v === null || v === undefined) continue;
+      const def = DEFAULT_SETTINGS[k];
+      const same = Array.isArray(v) || typeof v === "object"
+        ? JSON.stringify(v) === JSON.stringify(def)
+        : v === def;
+      if (!same) out[k] = v;
+    }
+    return out;
   }
 
   function queueSave(patch) {
     settings = normalizeSettings({ ...settings, ...patch });
+    const snapshot = buildStoragePayload(settings);
     saveState = "saving";
+    lastSaveError = "";
     render();
     savingChain = savingChain
-      .then(() => api.storage.set(settings))
+      .then(() => api.storage.set(snapshot))
       .then((persisted) => {
         if (api.signal.aborted) return;
         const nextNorm = normalizeSettings(persisted || settings);
         const changed = JSON.stringify(nextNorm) !== JSON.stringify(settings);
         settings = nextNorm;
         saveState = "saved";
+        lastSaveError = "";
         if (changed) render();
         else updateSyncPillText();
       })
-      .catch(() => {
+      .catch((err) => {
         if (api.signal.aborted) return;
         saveState = "error";
+        lastSaveError = err?.message ? String(err.message) : String(err || "");
         updateSyncPillText();
+        // Roll back local state to last persisted snapshot so one failed write never poisons later saves
+        return api.storage.get()
+          .then((stored) => {
+            if (api.signal.aborted || !stored) return;
+            settings = normalizeSettings(stored);
+            render();
+            updateSyncPillText();
+          })
+          .catch(() => {});
       });
   }
 
@@ -361,6 +391,48 @@ export function mount(root, api) {
     soundBtn.className = "cs-btn";
     soundBtn.textContent = tr("Test Chime", "试听提示音");
     soundBtn.addEventListener("click", () => playCue(settings.soundCue === "off" ? "soft" : settings.soundCue, "complete", true));
+    const exportBtn = document.createElement("button");
+    exportBtn.type = "button";
+    exportBtn.className = "cs-btn cs-btn-ghost";
+    exportBtn.textContent = tr("Export JSON", "导出配置");
+    exportBtn.addEventListener("click", () => {
+      const payload = JSON.stringify(buildStoragePayload(settings), null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "claude-style-config.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    const importBtn = document.createElement("button");
+    importBtn.type = "button";
+    importBtn.className = "cs-btn cs-btn-ghost";
+    importBtn.textContent = tr("Import JSON", "导入配置");
+    importBtn.addEventListener("click", () => {
+      const fi = document.createElement("input");
+      fi.type = "file";
+      fi.accept = "application/json,.json";
+      fi.addEventListener("change", () => {
+        const f = fi.files?.[0];
+        if (!f || f.size > 512 * 1024) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || "{}"));
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              queueSave(normalizeSettings(parsed));
+            }
+          } catch {
+            lastSaveError = tr("Invalid JSON file", "JSON 格式无效");
+            saveState = "error";
+            updateSyncPillText();
+          }
+        };
+        reader.readAsText(f);
+      });
+      fi.click();
+    });
     const resetBtn = document.createElement("button");
     resetBtn.type = "button";
     resetBtn.className = "cs-btn cs-btn-ghost";
@@ -369,7 +441,7 @@ export function mount(root, api) {
       previewState = "idle";
       queueSave({ ...DEFAULT_SETTINGS });
     });
-    headerActions.append(syncPill, soundBtn, resetBtn);
+    headerActions.append(syncPill, soundBtn, exportBtn, importBtn, resetBtn);
     header.append(titleBox, headerActions);
     shell.appendChild(header);
 
@@ -598,15 +670,81 @@ export function mount(root, api) {
           tr("Typography Preset", "字体预设"),
           settings.typography,
           [
-            { id: "editorial", text: tr("Editorial Serif Headings", "编辑风衬线标题") },
-            { id: "serif", text: tr("Full Editorial Serif", "全衬线阅读") },
-            { id: "mono", text: tr("Technical Mono", "等宽极客风") },
+            { id: "editorial", text: tr("Claude Editorial (Latin Serif + CJK Sans)", "Claude 原版混排（英衬线 + 中无衬线）") },
+            { id: "serif", text: tr("Full Editorial Serif", "全衬线书卷阅读") },
+            { id: "humanist", text: tr("Modern Humanist Sans", "现代人文无衬线（苹方 / 鸿蒙 / MiSans）") },
+            { id: "cjk-song", text: tr("Classic Songti Serif", "典雅宋体精读（思源宋体 / 宋体）") },
+            { id: "cjk-kai", text: tr("Calligraphic WenKai", "温润楷体笔记（霞鹜文楷 / 楷体）") },
+            { id: "rounded", text: tr("Soft Rounded Sans", "轻盈圆体（SF Rounded / 幼圆）") },
+            { id: "mono", text: tr("Technical Mono", "等宽极客风（JetBrains / Maple Mono）") },
             { id: "system", text: tr("Host Default", "跟随宿主默认") },
           ],
           (v) => queueSave({ typography: v })
-        )
+        ),
+        makeSelectField(
+          tr("Font Weight", "字体粗细"),
+          settings.fontWeight,
+          [
+            { id: "theme", text: tr("Theme Default", "跟随主题默认") },
+            { id: "300", text: tr("300 Light", "300 纤细") },
+            { id: "400", text: tr("400 Regular", "400 标准") },
+            { id: "500", text: tr("500 Medium", "500 适中") },
+            { id: "600", text: tr("600 SemiBold", "600 偏粗") },
+          ],
+          (v) => queueSave({ fontWeight: v })
+        ),
+        makeSelectField(
+          tr("Ambient Theme Background", "内置主题背景（兼容壁纸插件）"),
+          settings.themeBackground,
+          [
+            { id: "none", text: tr("None (Host / theme-background)", "关闭（跟随宿主 / theme-background）") },
+            { id: "warm-aurora", text: tr("Warm Terracotta Aurora", "暖陶土极光") },
+            { id: "prism-mist", text: tr("Obsidian Prism Mist", "黑曜棱光微雾") },
+            { id: "forest-glass", text: tr("Forest Bokeh Glass", "森屿柔焦") },
+            { id: "midnight-silk", text: tr("Midnight Silk Glow", "午夜绸光") },
+            { id: "custom", text: tr("Custom Local Wallpaper", "自定义本地壁纸") },
+          ],
+          (v) => queueSave({ themeBackground: v })
+        ),
+        makeRangeField(tr("Theme Background Blur", "主题背景模糊度"), settings.backgroundBlur, 0, 24, 2, "px", (v) => queueSave({ backgroundBlur: v }))
       );
       sec.appendChild(sliderGrid);
+
+      if (settings.themeBackground === "custom" || settings.customBgDataUrl) {
+        const bgRow = document.createElement("div");
+        bgRow.className = "cs-inline-row";
+        bgRow.style.marginTop = "10px";
+        const bgFile = document.createElement("input");
+        bgFile.type = "file";
+        bgFile.accept = "image/png,image/jpeg,image/webp";
+        bgFile.className = "cs-input";
+        bgFile.addEventListener("change", () => {
+          const f = bgFile.files?.[0];
+          if (!f) return;
+          if (f.size > 360 * 1024) {
+            lastSaveError = tr("Wallpaper must be <= 360KB", "本地壁纸需 ≤ 360KB（大图建议用 theme-background 插件）");
+            saveState = "error";
+            updateSyncPillText();
+            bgFile.value = "";
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === "string") queueSave({ themeBackground: "custom", customBgDataUrl: reader.result });
+          };
+          reader.readAsDataURL(f);
+        });
+        bgRow.appendChild(bgFile);
+        if (settings.customBgDataUrl) {
+          const clrBg = document.createElement("button");
+          clrBg.type = "button";
+          clrBg.className = "cs-btn cs-btn-ghost";
+          clrBg.textContent = tr("Clear Wallpaper", "清除壁纸");
+          clrBg.addEventListener("click", () => queueSave({ customBgDataUrl: "", themeBackground: "none" }));
+          bgRow.appendChild(clrBg);
+        }
+        sec.appendChild(bgRow);
+      }
       shell.appendChild(sec);
 
       // 3-Role Font Stack Cards
@@ -1016,6 +1154,34 @@ export function mount(root, api) {
           (v) => queueSave({ sidebarDensity: v })
         ),
         makeSelectField(
+          tr("Corner Style", "界面圆角风格"),
+          settings.cornerStyle,
+          [
+            { id: "sharp", text: tr("Sharp", "锐利紧凑") },
+            { id: "default", text: tr("Default (Editorial)", "默认均衡") },
+            { id: "soft", text: tr("Soft Rounded", "柔和圆润") },
+          ],
+          (v) => queueSave({ cornerStyle: v })
+        ),
+        makeSelectField(
+          tr("Sidebar Glass Material", "侧边栏玻璃材质（切换即自动启用）"),
+          settings.sidebarGlassStyle,
+          [
+            { id: "frosted", text: tr("Frosted Matte Glass", "模糊玻璃（雾面漫反射）") },
+            { id: "liquid", text: tr("Liquid Glass (Refractive Island)", "液态玻璃（水晶折射悬浮岛）") },
+          ],
+          (v) => queueSave({ sidebarGlassEnabled: true, sidebarGlassStyle: v })
+        ),
+        makeRangeField(
+          tr("Sidebar Glass Blur", "侧边栏玻璃模糊强度"),
+          settings.sidebarGlassBlur,
+          8,
+          36,
+          2,
+          "px",
+          (v) => queueSave({ sidebarGlassBlur: v })
+        ),
+        makeSelectField(
           tr("Ongoing Session Indicator", "进行中会话动效"),
           settings.ongoingIndicator,
           [
@@ -1070,6 +1236,9 @@ export function mount(root, api) {
         makeToggle(tr("Active sessions bell drawer", "顶部活跃会话铃铛抽屉"), settings.activeShelf, (v) => queueSave({ activeShelf: v })),
         makeToggle(tr("Pin running sessions to top of sidebar", "进行中会话临时置顶"), settings.activeFirst, (v) => queueSave({ activeFirst: v })),
         makeToggle(tr("Quick search modal (Cmd/Ctrl+K)", "本地快捷搜索弹层（Cmd/Ctrl+K）"), settings.quickSearch, (v) => queueSave({ quickSearch: v })),
+        makeToggle(tr("Enable sidebar glass effects (Frosted / Liquid)", "启用侧边栏玻璃效果（模糊玻璃 / 液态玻璃）"), settings.sidebarGlassEnabled, (v) => queueSave({ sidebarGlassEnabled: v })),
+        makeToggle(tr("Frosted menus & popovers", "右键菜单与下拉浮层毛玻璃"), settings.frostedMenus, (v) => queueSave({ frostedMenus: v })),
+        makeToggle(tr("High-contrast borders & text", "高对比度边框与辅助文字"), settings.highContrast, (v) => queueSave({ highContrast: v })),
         makeToggle(tr("Hover left edge to peek collapsed sidebar", "悬停左边缘自动展开已收起侧栏"), settings.sidebarPeek, (v) => queueSave({ sidebarPeek: v })),
         makeToggle(
           `${tr("Background System Desktop Notifications", "后台系统桌面通知")} (${notifPerm})`,
@@ -1108,8 +1277,24 @@ export function mount(root, api) {
     mockShell.className = "cs-mock-shell";
     const mockSidebar = document.createElement("div");
     mockSidebar.className = "cs-mock-sidebar";
-    mockSidebar.style.background = scheme.sidebar;
-    mockSidebar.style.borderColor = scheme.border;
+    const blurPx = Number(settings.sidebarGlassBlur) || 20;
+    if (!settings.sidebarGlassEnabled) {
+      mockSidebar.style.background = "transparent";
+      mockSidebar.style.borderColor = scheme.border;
+    } else if (settings.sidebarGlassStyle === "liquid") {
+      mockSidebar.style.background = colorScheme === "dark"
+        ? "linear-gradient(155deg, rgba(255,255,255,0.11), rgba(255,255,255,0.02) 60%, rgba(255,255,255,0.06)), rgba(27,27,29,0.48)"
+        : "linear-gradient(155deg, rgba(255,255,255,0.42), rgba(255,255,255,0.05) 60%, rgba(255,255,255,0.22)), rgba(250,249,245,0.46)";
+      mockSidebar.style.backdropFilter = `blur(${Math.round(blurPx * 1.15)}px) saturate(1.85)`;
+      mockSidebar.style.borderColor = colorScheme === "dark" ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.58)";
+      mockSidebar.style.boxShadow = colorScheme === "dark"
+        ? "inset 0 1px 0 rgba(255,255,255,0.16), 4px 0 18px -6px rgba(0,0,0,0.35)"
+        : "inset 0 1px 0 rgba(255,255,255,0.72), 4px 0 18px -6px rgba(20,20,19,0.10)";
+    } else {
+      mockSidebar.style.background = colorScheme === "dark" ? "rgba(31,31,31,0.72)" : "rgba(245,244,239,0.68)";
+      mockSidebar.style.backdropFilter = `blur(${blurPx}px) saturate(1.45)`;
+      mockSidebar.style.borderColor = scheme.border;
+    }
     if (settings.brandName || settings.brandMarkDataUrl) {
       const bRow = document.createElement("div");
       bRow.className = "cs-mock-brand";

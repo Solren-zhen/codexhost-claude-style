@@ -554,8 +554,12 @@ export function createChatUxEngine(opts) {
         (entries) => {
           const s = getSettings();
           for (const entry of entries) {
-            if (!s.rowSkip || entry.isIntersecting) entry.target.removeAttribute("data-cs-skip-row");
-            else entry.target.setAttribute("data-cs-skip-row", "true");
+            if (!s.rowSkip || entry.isIntersecting) {
+              entry.target.removeAttribute("data-cs-skip-row");
+            } else if (entry.target.style.getPropertyValue("--cs-row-h")) {
+              // Only skip rows whose real height has already been measured, preventing scroll-anchor upward jumps
+              entry.target.setAttribute("data-cs-skip-row", "true");
+            }
           }
         },
         { rootMargin: "100% 0px 100% 0px" }

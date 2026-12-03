@@ -316,12 +316,13 @@ export function startHostCompanion(config) {
           : null));
 
   let cachedFontsCss = "";
+  let lastDynamicCss = "";
   if (resolveAssetUrl) {
     loadBundledFontsCss(resolveAssetUrl)
       .then((css) => {
         if (api.signal.aborted || !css) return;
         cachedFontsCss = css;
-        syncDynamicCss();
+        fontsStyleEl.textContent = cachedFontsCss;
       })
       .catch(() => {});
   }
@@ -345,6 +346,15 @@ export function startHostCompanion(config) {
   let lastFrameBlocked = false;
   let lastFrameComposer = null;
 
+  const overlayStyleEl = doc.createElement("style");
+  overlayStyleEl.setAttribute("data-claude-style-overlay", "true");
+  overlayStyleEl.textContent = OVERLAY_CSS;
+  mountStyleNode(overlayStyleEl);
+
+  const fontsStyleEl = doc.createElement("style");
+  fontsStyleEl.setAttribute("data-claude-style-fonts", "true");
+  mountStyleNode(fontsStyleEl);
+
   const styleEl = doc.createElement("style");
   styleEl.setAttribute("data-claude-style-dynamic", "true");
   mountStyleNode(styleEl);
@@ -352,6 +362,45 @@ export function startHostCompanion(config) {
   const overlayRoot = doc.createElement("div");
   overlayRoot.className = "cs-overlay-layer";
   mountOverlayNode(overlayRoot);
+
+  // Zero-cost hidden SVG optical refraction filter for Apple-style Liquid Glass sidebar
+  if (typeof doc.createElementNS === "function") {
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const filterSvg = doc.createElementNS(SVG_NS, "svg");
+    filterSvg.setAttribute("width", "0");
+    filterSvg.setAttribute("height", "0");
+    filterSvg.setAttribute("aria-hidden", "true");
+    filterSvg.style.position = "absolute";
+    filterSvg.style.pointerEvents = "none";
+    const defs = doc.createElementNS(SVG_NS, "defs");
+    const flt = doc.createElementNS(SVG_NS, "filter");
+    flt.setAttribute("id", "cs-liquid-glass-refract");
+    flt.setAttribute("x", "-15%");
+    flt.setAttribute("y", "-15%");
+    flt.setAttribute("width", "130%");
+    flt.setAttribute("height", "130%");
+    flt.setAttribute("color-interpolation-filters", "sRGB");
+    const turb = doc.createElementNS(SVG_NS, "feTurbulence");
+    turb.setAttribute("type", "fractalNoise");
+    turb.setAttribute("baseFrequency", "0.008 0.014");
+    turb.setAttribute("numOctaves", "2");
+    turb.setAttribute("seed", "11");
+    turb.setAttribute("result", "noise");
+    const blur = doc.createElementNS(SVG_NS, "feGaussianBlur");
+    blur.setAttribute("in", "noise");
+    blur.setAttribute("stdDeviation", "5");
+    blur.setAttribute("result", "softMap");
+    const disp = doc.createElementNS(SVG_NS, "feDisplacementMap");
+    disp.setAttribute("in", "SourceGraphic");
+    disp.setAttribute("in2", "softMap");
+    disp.setAttribute("scale", "16");
+    disp.setAttribute("xChannelSelector", "R");
+    disp.setAttribute("yChannelSelector", "G");
+    flt.append(turb, blur, disp);
+    defs.appendChild(flt);
+    filterSvg.appendChild(defs);
+    overlayRoot.appendChild(filterSvg);
+  }
 
   const perch = doc.createElement("div");
   perch.className = "cs-pet-perch";
@@ -437,7 +486,11 @@ export function startHostCompanion(config) {
       `${markPrefix}preset-${presetMarkId}`,
       `${markPrefix}type-${settings.typography}`,
       `${markPrefix}density-${settings.sidebarDensity}`,
+      `${markPrefix}sidebar-glass-${settings.sidebarGlassEnabled ? settings.sidebarGlassStyle : "off"}`,
+      `${markPrefix}corner-${settings.cornerStyle}`,
     ]);
+    if (settings.frostedMenus) desired.add(`${markPrefix}frosted-menus`);
+    if (settings.highContrast) desired.add(`${markPrefix}high-contrast`);
     if (settings.reduceMotion) desired.add(`${markPrefix}reduced-motion`);
 
     for (const prev of activeMarks) {
@@ -450,8 +503,10 @@ export function startHostCompanion(config) {
   }
 
   function syncDynamicCss() {
-    const dynamicCss = buildDynamicHostCss(settings, hostType, cachedFontsCss);
-    styleEl.textContent = `${OVERLAY_CSS}\n${dynamicCss}`;
+    const dynamicCss = buildDynamicHostCss(settings, hostType, "");
+    if (dynamicCss === lastDynamicCss) return;
+    lastDynamicCss = dynamicCss;
+    styleEl.textContent = dynamicCss;
   }
 
   function applyPaletteVars() {
@@ -903,7 +958,12 @@ export function startHostCompanion(config) {
     if (doc.hidden) return;
     // Ignore mutations inside our own overlay/style nodes to prevent self-triggering loops.
     const external = records.some(
-      (rec) => rec.target !== overlayRoot && rec.target !== styleEl && !overlayRoot.contains(rec.target)
+      (rec) =>
+        rec.target !== overlayRoot &&
+        rec.target !== styleEl &&
+        rec.target !== overlayStyleEl &&
+        rec.target !== fontsStyleEl &&
+        !overlayRoot.contains(rec.target)
     );
     if (external) scheduleRefresh();
   });
@@ -953,8 +1013,14 @@ export function startHostCompanion(config) {
     }
     activeMarks.clear();
     if (styleEl.isConnected) styleEl.remove();
+    if (overlayStyleEl.isConnected) overlayStyleEl.remove();
+    if (fontsStyleEl.isConnected) fontsStyleEl.remove();
     if (overlayRoot.isConnected) overlayRoot.remove();
   });
+
+  // Apply default marks synchronously before async storage resolves to prevent startup FOUC flash
+  syncDomMarks();
+  syncDynamicCss();
 
   if (typeof api.storage?.get === "function") {
     api.storage.get().then((stored) => {

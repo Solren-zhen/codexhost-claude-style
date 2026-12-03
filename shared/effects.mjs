@@ -730,6 +730,15 @@ export function createEffectsEngine(opts) {
           if (sr.width > 0 && sr.left < leftX) leftX = sr.left;
         }
 
+        // Hit-test the brand anchor: if a modal/settings dialog is covering it, hide our floating Claude overlay
+        const probeX = Math.min(Math.max(leftX + 14, 4), window.innerWidth - 4);
+        const probeY = Math.min(Math.max(centerY, 4), window.innerHeight - 4);
+        const hit = typeof doc.elementFromPoint === "function" ? doc.elementFromPoint(probeX, probeY) : null;
+        if (hit && hit.closest('[role="dialog"], [aria-modal="true"], [data-shortcut-modal], [data-settings-dialog], [data-settings-page]')) {
+          brandOverlay.setAttribute("data-hidden", "true");
+          return;
+        }
+
         const svgSig = `${markColor}|${wordColor}|${s.brandName}|${s.brandMarkDataUrl}`;
         if (svgSig !== lastBrandSvgSig) {
           lastBrandSvgSig = svgSig;
@@ -756,10 +765,41 @@ export function createEffectsEngine(opts) {
 
         brandOverlay.setAttribute("data-hidden", "false");
         const ovH = brandOverlay.offsetHeight || 20;
-        brandOverlay.style.setProperty("--cs-bo-x", `${Math.max(8, Math.round(leftX))}px`);
-        brandOverlay.style.setProperty("--cs-bo-y", `${Math.max(6, Math.round(centerY - ovH / 2))}px`);
+        const bx = `${Math.max(8, Math.round(leftX))}px`;
+        const by = `${Math.max(6, Math.round(centerY - ovH / 2))}px`;
+        if (brandOverlay.style.getPropertyValue("--cs-bo-x") !== bx) brandOverlay.style.setProperty("--cs-bo-x", bx);
+        if (brandOverlay.style.getPropertyValue("--cs-bo-y") !== by) brandOverlay.style.setProperty("--cs-bo-y", by);
       } else {
-        brandOverlay.setAttribute("data-hidden", "true");
+        // Compact sunburst mark when sidebar is collapsed (anchored cleanly beside sidebar toggle, hidden on mobile/modals)
+        const blockedNow = _blockedOverride !== undefined ? Boolean(_blockedOverride) : (typeof isBlocked === "function" && isBlocked());
+        const isDesktopW = typeof window !== "undefined" && window.innerWidth > 768;
+        const toggleBtn = isDesktopW && !blockedNow
+          ? doc.querySelector('button[aria-label*="sidebar" i], button[aria-label*="侧栏"], button[aria-label*="侧边栏"], button[data-sidebar-toggle]')
+          : null;
+        const tr = toggleBtn ? toggleBtn.getBoundingClientRect() : null;
+        if (tr && tr.width > 0 && tr.width <= 64 && tr.top >= 0 && tr.top < 100 && tr.left >= 0 && tr.left < 160) {
+          const compactSig = `compact|${markColor}|${s.brandMarkDataUrl}`;
+          if (compactSig !== lastBrandSvgSig) {
+            lastBrandSvgSig = compactSig;
+            brandOverlay.replaceChildren();
+            if (s.brandMarkDataUrl) {
+              const img = doc.createElement("img");
+              img.className = "cs-brand-mark-img";
+              img.src = s.brandMarkDataUrl;
+              img.alt = s.brandName || "Claude";
+              brandOverlay.appendChild(img);
+            } else {
+              brandOverlay.appendChild(createClaudeSvgNode(doc, "0 0 148.09 148.18", CLAUDE_MARK_PATH, markColor, 18, 18));
+            }
+          }
+          const cx = `${Math.round(tr.right + 8)}px`;
+          const cy = `${Math.max(6, Math.round(tr.top + tr.height / 2 - 9))}px`;
+          brandOverlay.setAttribute("data-hidden", "false");
+          if (brandOverlay.style.getPropertyValue("--cs-bo-x") !== cx) brandOverlay.style.setProperty("--cs-bo-x", cx);
+          if (brandOverlay.style.getPropertyValue("--cs-bo-y") !== cy) brandOverlay.style.setProperty("--cs-bo-y", cy);
+        } else {
+          brandOverlay.setAttribute("data-hidden", "true");
+        }
       }
     } else {
       clearHostBrandMarks();
@@ -851,7 +891,10 @@ export function createEffectsEngine(opts) {
       root.setAttribute("data-cs-ongoing", s.ongoingIndicator || "breathe");
       root.setAttribute("data-cs-ongoing-side", s.ongoingIndicatorSide || "left");
     }
-    peekZone.setAttribute("data-hidden", s.sidebarPeek ? "false" : "true");
+    // Only arm peek edge sensor when sidebar is actually collapsed so it never intercepts left-edge clicks
+    const sidebarEl = doc.querySelector('aside[data-cx-region="sidebar"], [data-cx-region="sidebar"], aside, nav[class*="sidebar"], [data-sidebar]');
+    const sidebarExpanded = Boolean(sidebarEl && sidebarEl.getBoundingClientRect().width >= 48);
+    peekZone.setAttribute("data-hidden", s.sidebarPeek && !sidebarExpanded ? "false" : "true");
 
     // Tag ongoing sidebar rows if host marks running state, and clear stale tags
     const runningRows = new Set(

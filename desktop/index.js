@@ -471,11 +471,17 @@ const RECOMMENDED_FONTS = Object.freeze({
   prose: [
     "ClaudeStyle Serif",
     "Anthropic Serif",
+    "LXGW WenKai",
+    "Noto Serif SC",
+    "Source Han Serif SC",
+    "Songti SC",
+    "Kaiti SC",
     "New York",
+    "Charter",
     "Iowan Old Style",
     "Georgia",
-    "Noto Serif SC",
-    "Songti SC",
+    "HarmonyOS Sans SC",
+    "MiSans",
     "ClaudeStyle Inter",
     "PingFang SC",
   ],
@@ -483,6 +489,13 @@ const RECOMMENDED_FONTS = Object.freeze({
     "ClaudeStyle Inter",
     "Anthropic Sans",
     "SF Pro Text",
+    "SF Pro Display",
+    "HarmonyOS Sans SC",
+    "MiSans",
+    "Source Han Sans SC",
+    "Noto Sans SC",
+    "Geist",
+    "Plus Jakarta Sans",
     "Inter",
     "PingFang SC",
     "Microsoft YaHei",
@@ -493,9 +506,17 @@ const RECOMMENDED_FONTS = Object.freeze({
     "ClaudeStyle Mono",
     "Anthropic Mono",
     "JetBrains Mono",
+    "Maple Mono",
+    "Maple Mono NF CN",
+    "Sarasa Mono SC",
+    "Commit Mono",
+    "Monaspace Neon",
+    "Geist Mono",
+    "IBM Plex Mono",
     "SF Mono",
     "Fira Code",
     "Cascadia Code",
+    "Iosevka",
     "Menlo",
     "Consolas",
   ],
@@ -509,11 +530,15 @@ const DEFAULT_SETTINGS = Object.freeze({
   customDarkBg: "",
   customCodeBg: "",
   typography: "editorial",
+  fontWeight: "theme",
   fontProse: [],
   fontUi: [],
   fontCode: [],
   interfaceFontSize: "100",
   backgroundOpacity: "100",
+  themeBackground: "none",
+  customBgDataUrl: "",
+  backgroundBlur: "0",
   brandName: "",
   brandMarkDataUrl: "",
   brandInk: "original",
@@ -527,6 +552,12 @@ const DEFAULT_SETTINGS = Object.freeze({
   conversationWidth: "1",
   composerGap: "theme",
   sidebarDensity: "relaxed",
+  sidebarGlassEnabled: false,
+  sidebarGlassStyle: "frosted",
+  sidebarGlassBlur: "22",
+  frostedMenus: true,
+  highContrast: false,
+  cornerStyle: "default",
   sidebarPeek: true,
   ongoingIndicator: "breathe",
   ongoingIndicatorSide: "left",
@@ -549,7 +580,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   caretMotion: "off",
   composerMarkdown: true,
   answerAnchor: false,
-  rowSkip: true,
+  rowSkip: false,
   sodiumMode: true,
   peakrate: false,
   peakrateSchedule: "deepseek",
@@ -576,10 +607,14 @@ const PRESET_IDS = new Set(PRESETS.map((p) => p.id));
 const MASCOT_IDS = new Set(MASCOTS.map((m) => m.id));
 const MASCOT_STYLES = new Set(["pixel", "vector"]);
 const MASCOT_SCOPES = new Set(["all", "home"]);
-const TYPOGRAPHY_IDS = new Set(["editorial", "serif", "mono", "system"]);
+const TYPOGRAPHY_IDS = new Set(["editorial", "serif", "humanist", "cjk-song", "cjk-kai", "rounded", "mono", "system"]);
+const FONT_WEIGHT_IDS = new Set(["theme", "300", "400", "500", "600"]);
+const THEME_BG_IDS = new Set(["none", "warm-aurora", "prism-mist", "forest-glass", "midnight-silk", "custom"]);
 const WIDTH_IDS = new Set(["1", "0.85", "0.7", "0.6"]);
 const GAP_IDS = new Set(["compact", "theme", "roomy"]);
 const DENSITY_IDS = new Set(["relaxed", "compact"]);
+const SIDEBAR_GLASS_STYLES = new Set(["frosted", "liquid"]);
+const CORNER_STYLES = new Set(["sharp", "default", "soft"]);
 const ZOOM_IDS = new Set(["80", "90", "95", "100", "105", "110", "125"]);
 const SOUND_IDS = new Set(["off", "soft", "clear"]);
 const TURN_NAV_POSITIONS = new Set(["right-center", "left-center", "left-top"]);
@@ -791,11 +826,15 @@ function normalizeSettings(raw) {
     customDarkBg: sanitizeHex(input.customDarkBg),
     customCodeBg: sanitizeHex(input.customCodeBg),
     typography: TYPOGRAPHY_IDS.has(input.typography) ? input.typography : DEFAULT_SETTINGS.typography,
+    fontWeight: FONT_WEIGHT_IDS.has(String(input.fontWeight)) ? String(input.fontWeight) : DEFAULT_SETTINGS.fontWeight,
     fontProse: sanitizeFontStack(input.fontProse),
     fontUi: sanitizeFontStack(input.fontUi),
     fontCode: sanitizeFontStack(input.fontCode),
     interfaceFontSize: clampNumericString(input.interfaceFontSize, 80, 160, 100),
     backgroundOpacity: clampNumericString(input.backgroundOpacity, 0, 100, 100),
+    themeBackground: THEME_BG_IDS.has(input.themeBackground) ? input.themeBackground : DEFAULT_SETTINGS.themeBackground,
+    customBgDataUrl: sanitizeBrandDataUrl(input.customBgDataUrl),
+    backgroundBlur: clampNumericString(input.backgroundBlur, 0, 24, 0),
     brandName: typeof input.brandName === "string" ? input.brandName.trim().slice(0, 40) : "",
     brandMarkDataUrl: sanitizeBrandDataUrl(input.brandMarkDataUrl),
     brandInk: BRAND_INKS.has(input.brandInk) ? input.brandInk : DEFAULT_SETTINGS.brandInk,
@@ -809,6 +848,12 @@ function normalizeSettings(raw) {
     conversationWidth: WIDTH_IDS.has(String(input.conversationWidth)) ? String(input.conversationWidth) : DEFAULT_SETTINGS.conversationWidth,
     composerGap: GAP_IDS.has(input.composerGap) ? input.composerGap : DEFAULT_SETTINGS.composerGap,
     sidebarDensity: DENSITY_IDS.has(input.sidebarDensity) ? input.sidebarDensity : DEFAULT_SETTINGS.sidebarDensity,
+    sidebarGlassEnabled: typeof input.sidebarGlassEnabled === "boolean" ? input.sidebarGlassEnabled : DEFAULT_SETTINGS.sidebarGlassEnabled,
+    sidebarGlassStyle: SIDEBAR_GLASS_STYLES.has(input.sidebarGlassStyle) ? input.sidebarGlassStyle : DEFAULT_SETTINGS.sidebarGlassStyle,
+    sidebarGlassBlur: clampNumericString(input.sidebarGlassBlur, 8, 36, 22),
+    frostedMenus: typeof input.frostedMenus === "boolean" ? input.frostedMenus : DEFAULT_SETTINGS.frostedMenus,
+    highContrast: typeof input.highContrast === "boolean" ? input.highContrast : DEFAULT_SETTINGS.highContrast,
+    cornerStyle: CORNER_STYLES.has(input.cornerStyle) ? input.cornerStyle : DEFAULT_SETTINGS.cornerStyle,
     sidebarPeek: typeof input.sidebarPeek === "boolean" ? input.sidebarPeek : DEFAULT_SETTINGS.sidebarPeek,
     ongoingIndicator: ONGOING_INDICATORS.has(input.ongoingIndicator) ? input.ongoingIndicator : DEFAULT_SETTINGS.ongoingIndicator,
     ongoingIndicatorSide: ONGOING_SIDES.has(input.ongoingIndicatorSide) ? input.ongoingIndicatorSide : DEFAULT_SETTINGS.ongoingIndicatorSide,
@@ -977,7 +1022,57 @@ function buildDynamicHostCss(settings, target, fontsCss = "") {
   const zoomNum = Number(s.pageZoom) / 100;
   const bgOpacity = Number(s.backgroundOpacity);
   const uiScale = Number(s.interfaceFontSize) / 100;
+  const glassBlurPx = Number(s.sidebarGlassBlur) || 22;
+  const bgBlurPx = Number(s.backgroundBlur) || 0;
   const rootSel = target === "desktop" ? "html[data-cx-claude-style-active]" : "html[data-cx-ext-claude-style-active]";
+  lines.push(`${rootSel} { --cs-sidebar-blur: ${glassBlurPx}px; --cs-bg-blur: ${bgBlurPx}px; }`);
+
+  // Built-in Ambient Theme Backgrounds (when enabled, renders on fixed non-scrolling backdrop plate)
+  const hasThemeBg = s.themePreset !== "off" && s.themeBackground !== "none" && (s.themeBackground !== "custom" || Boolean(s.customBgDataUrl));
+  if (hasThemeBg) {
+    const bgGradients = {
+      "warm-aurora": {
+        light: "radial-gradient(circle at 14% 18%, rgba(217, 119, 87, 0.24), transparent 46%), radial-gradient(circle at 86% 22%, rgba(238, 179, 134, 0.28), transparent 50%), radial-gradient(circle at 48% 88%, rgba(212, 163, 115, 0.22), transparent 54%), linear-gradient(135deg, #FAF9F5 0%, #F4EFE6 100%)",
+        dark: "radial-gradient(circle at 14% 18%, rgba(217, 119, 87, 0.24), transparent 46%), radial-gradient(circle at 84% 24%, rgba(168, 85, 58, 0.20), transparent 50%), radial-gradient(circle at 46% 88%, rgba(120, 74, 52, 0.18), transparent 54%), linear-gradient(135deg, #171615 0%, #1F1B18 100%)",
+      },
+      "prism-mist": {
+        light: "radial-gradient(circle at 12% 20%, rgba(66, 133, 244, 0.18), transparent 45%), radial-gradient(circle at 82% 16%, rgba(155, 114, 203, 0.18), transparent 48%), radial-gradient(circle at 30% 84%, rgba(234, 67, 53, 0.14), transparent 48%), radial-gradient(circle at 84% 82%, rgba(251, 188, 4, 0.16), transparent 48%), linear-gradient(140deg, #F6F7FB 0%, #F3F0F8 100%)",
+        dark: "radial-gradient(circle at 12% 20%, rgba(66, 133, 244, 0.24), transparent 46%), radial-gradient(circle at 82% 16%, rgba(155, 114, 203, 0.24), transparent 48%), radial-gradient(circle at 28% 84%, rgba(234, 67, 53, 0.16), transparent 48%), radial-gradient(circle at 86% 82%, rgba(251, 188, 4, 0.14), transparent 48%), linear-gradient(140deg, #101218 0%, #171520 100%)",
+      },
+      "forest-glass": {
+        light: "radial-gradient(circle at 16% 24%, rgba(63, 143, 111, 0.22), transparent 48%), radial-gradient(circle at 82% 76%, rgba(110, 178, 152, 0.22), transparent 52%), linear-gradient(145deg, #F4FAF6 0%, #EAF3EE 100%)",
+        dark: "radial-gradient(circle at 16% 24%, rgba(45, 121, 92, 0.26), transparent 48%), radial-gradient(circle at 82% 76%, rgba(36, 98, 92, 0.22), transparent 52%), linear-gradient(145deg, #101815 0%, #15201C 100%)",
+      },
+      "midnight-silk": {
+        light: "radial-gradient(circle at 18% 20%, rgba(99, 102, 241, 0.18), transparent 46%), radial-gradient(circle at 84% 72%, rgba(236, 72, 153, 0.15), transparent 50%), linear-gradient(140deg, #F5F6FC 0%, #EFEBF8 100%)",
+        dark: "radial-gradient(circle at 18% 20%, rgba(99, 102, 241, 0.28), transparent 48%), radial-gradient(circle at 84% 72%, rgba(217, 70, 139, 0.22), transparent 52%), radial-gradient(circle at 50% 50%, rgba(30, 41, 59, 0.45), transparent 70%), linear-gradient(140deg, #0D101B 0%, #171326 100%)",
+      },
+    };
+    const isCustomImg = s.themeBackground === "custom" && s.customBgDataUrl;
+    const bgLight = isCustomImg ? `url("${s.customBgDataUrl}") center / cover no-repeat` : (bgGradients[s.themeBackground]?.light || "");
+    const bgDark = isCustomImg ? `url("${s.customBgDataUrl}") center / cover no-repeat` : (bgGradients[s.themeBackground]?.dark || "");
+    const filterRule = bgBlurPx > 0 ? `filter: blur(${bgBlurPx}px) scale(1.04);` : "";
+    lines.push(`
+      ${rootSel} body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background: ${bgLight};
+        ${filterRule}
+        transform: translateZ(0);
+      }
+      ${rootSel} body[data-ds-dark-theme]::before,
+      ${rootSel} body.ds-dark-theme::before {
+        background: ${bgDark};
+      }
+      ${rootSel} body {
+        --dsw-alias-bg-base: transparent !important;
+        --dsw-alias-bg-module-platform: transparent !important;
+      }
+    `);
+  }
   const hasPaletteOverride = s.themePreset !== "off" && (p.isCustomScheme || s.customAccent || s.customLightBg || s.customDarkBg || s.customCodeBg);
   const lightCanvas = bgOpacity < 100 ? `color-mix(in srgb, ${p.light.bg} ${bgOpacity}%, transparent)` : p.light.bg;
   const darkCanvas = bgOpacity < 100 ? `color-mix(in srgb, ${p.dark.bg} ${bgOpacity}%, transparent)` : p.dark.bg;
@@ -1130,6 +1225,23 @@ function buildDynamicHostCss(settings, target, fontsCss = "") {
   }
   if (codeFonts) {
     lines.push(`${rootSel} pre, ${rootSel} code, ${rootSel} kbd, ${rootSel} samp { font-family: ${codeFonts} !important; }`);
+  }
+
+  // Custom prose & UI font weight (300 / 400 / 500 / 600)
+  if (s.fontWeight !== "theme") {
+    const w = Number(s.fontWeight);
+    const strongW = Math.min(700, w + 150);
+    lines.push(`
+      ${rootSel} [data-conversation-content] :is(p, li, blockquote, td),
+      ${rootSel} [data-chat-flow] :is(p, li, blockquote, td),
+      ${rootSel} [data-message-author-role] :is(p, li, blockquote, td),
+      ${rootSel} [data-cx-region="sidebar"] [role="treeitem"] {
+        font-weight: ${w} !important;
+      }
+      ${rootSel} :is([data-conversation-content], [data-chat-flow], [data-message-author-role]) :is(strong, b, h1, h2, h3, h4) {
+        font-weight: ${strongW} !important;
+      }
+    `);
   }
 
   return lines.join("\n");
@@ -2869,8 +2981,12 @@ function createChatUxEngine(opts) {
         (entries) => {
           const s = getSettings();
           for (const entry of entries) {
-            if (!s.rowSkip || entry.isIntersecting) entry.target.removeAttribute("data-cs-skip-row");
-            else entry.target.setAttribute("data-cs-skip-row", "true");
+            if (!s.rowSkip || entry.isIntersecting) {
+              entry.target.removeAttribute("data-cs-skip-row");
+            } else if (entry.target.style.getPropertyValue("--cs-row-h")) {
+              // Only skip rows whose real height has already been measured, preventing scroll-anchor upward jumps
+              entry.target.setAttribute("data-cs-skip-row", "true");
+            }
           }
         },
         { rootMargin: "100% 0px 100% 0px" }
@@ -3961,6 +4077,15 @@ function createEffectsEngine(opts) {
           if (sr.width > 0 && sr.left < leftX) leftX = sr.left;
         }
 
+        // Hit-test the brand anchor: if a modal/settings dialog is covering it, hide our floating Claude overlay
+        const probeX = Math.min(Math.max(leftX + 14, 4), window.innerWidth - 4);
+        const probeY = Math.min(Math.max(centerY, 4), window.innerHeight - 4);
+        const hit = typeof doc.elementFromPoint === "function" ? doc.elementFromPoint(probeX, probeY) : null;
+        if (hit && hit.closest('[role="dialog"], [aria-modal="true"], [data-shortcut-modal], [data-settings-dialog], [data-settings-page]')) {
+          brandOverlay.setAttribute("data-hidden", "true");
+          return;
+        }
+
         const svgSig = `${markColor}|${wordColor}|${s.brandName}|${s.brandMarkDataUrl}`;
         if (svgSig !== lastBrandSvgSig) {
           lastBrandSvgSig = svgSig;
@@ -3987,10 +4112,41 @@ function createEffectsEngine(opts) {
 
         brandOverlay.setAttribute("data-hidden", "false");
         const ovH = brandOverlay.offsetHeight || 20;
-        brandOverlay.style.setProperty("--cs-bo-x", `${Math.max(8, Math.round(leftX))}px`);
-        brandOverlay.style.setProperty("--cs-bo-y", `${Math.max(6, Math.round(centerY - ovH / 2))}px`);
+        const bx = `${Math.max(8, Math.round(leftX))}px`;
+        const by = `${Math.max(6, Math.round(centerY - ovH / 2))}px`;
+        if (brandOverlay.style.getPropertyValue("--cs-bo-x") !== bx) brandOverlay.style.setProperty("--cs-bo-x", bx);
+        if (brandOverlay.style.getPropertyValue("--cs-bo-y") !== by) brandOverlay.style.setProperty("--cs-bo-y", by);
       } else {
-        brandOverlay.setAttribute("data-hidden", "true");
+        // Compact sunburst mark when sidebar is collapsed (anchored cleanly beside sidebar toggle, hidden on mobile/modals)
+        const blockedNow = _blockedOverride !== undefined ? Boolean(_blockedOverride) : (typeof isBlocked === "function" && isBlocked());
+        const isDesktopW = typeof window !== "undefined" && window.innerWidth > 768;
+        const toggleBtn = isDesktopW && !blockedNow
+          ? doc.querySelector('button[aria-label*="sidebar" i], button[aria-label*="侧栏"], button[aria-label*="侧边栏"], button[data-sidebar-toggle]')
+          : null;
+        const tr = toggleBtn ? toggleBtn.getBoundingClientRect() : null;
+        if (tr && tr.width > 0 && tr.width <= 64 && tr.top >= 0 && tr.top < 100 && tr.left >= 0 && tr.left < 160) {
+          const compactSig = `compact|${markColor}|${s.brandMarkDataUrl}`;
+          if (compactSig !== lastBrandSvgSig) {
+            lastBrandSvgSig = compactSig;
+            brandOverlay.replaceChildren();
+            if (s.brandMarkDataUrl) {
+              const img = doc.createElement("img");
+              img.className = "cs-brand-mark-img";
+              img.src = s.brandMarkDataUrl;
+              img.alt = s.brandName || "Claude";
+              brandOverlay.appendChild(img);
+            } else {
+              brandOverlay.appendChild(createClaudeSvgNode(doc, "0 0 148.09 148.18", CLAUDE_MARK_PATH, markColor, 18, 18));
+            }
+          }
+          const cx = `${Math.round(tr.right + 8)}px`;
+          const cy = `${Math.max(6, Math.round(tr.top + tr.height / 2 - 9))}px`;
+          brandOverlay.setAttribute("data-hidden", "false");
+          if (brandOverlay.style.getPropertyValue("--cs-bo-x") !== cx) brandOverlay.style.setProperty("--cs-bo-x", cx);
+          if (brandOverlay.style.getPropertyValue("--cs-bo-y") !== cy) brandOverlay.style.setProperty("--cs-bo-y", cy);
+        } else {
+          brandOverlay.setAttribute("data-hidden", "true");
+        }
       }
     } else {
       clearHostBrandMarks();
@@ -4082,7 +4238,10 @@ function createEffectsEngine(opts) {
       root.setAttribute("data-cs-ongoing", s.ongoingIndicator || "breathe");
       root.setAttribute("data-cs-ongoing-side", s.ongoingIndicatorSide || "left");
     }
-    peekZone.setAttribute("data-hidden", s.sidebarPeek ? "false" : "true");
+    // Only arm peek edge sensor when sidebar is actually collapsed so it never intercepts left-edge clicks
+    const sidebarEl = doc.querySelector('aside[data-cx-region="sidebar"], [data-cx-region="sidebar"], aside, nav[class*="sidebar"], [data-sidebar]');
+    const sidebarExpanded = Boolean(sidebarEl && sidebarEl.getBoundingClientRect().width >= 48);
+    peekZone.setAttribute("data-hidden", s.sidebarPeek && !sidebarExpanded ? "false" : "true");
 
     // Tag ongoing sidebar rows if host marks running state, and clear stale tags
     const runningRows = new Set(
@@ -5212,12 +5371,13 @@ function startHostCompanion(config) {
           : null));
 
   let cachedFontsCss = "";
+  let lastDynamicCss = "";
   if (resolveAssetUrl) {
     loadBundledFontsCss(resolveAssetUrl)
       .then((css) => {
         if (api.signal.aborted || !css) return;
         cachedFontsCss = css;
-        syncDynamicCss();
+        fontsStyleEl.textContent = cachedFontsCss;
       })
       .catch(() => {});
   }
@@ -5241,6 +5401,15 @@ function startHostCompanion(config) {
   let lastFrameBlocked = false;
   let lastFrameComposer = null;
 
+  const overlayStyleEl = doc.createElement("style");
+  overlayStyleEl.setAttribute("data-claude-style-overlay", "true");
+  overlayStyleEl.textContent = OVERLAY_CSS;
+  mountStyleNode(overlayStyleEl);
+
+  const fontsStyleEl = doc.createElement("style");
+  fontsStyleEl.setAttribute("data-claude-style-fonts", "true");
+  mountStyleNode(fontsStyleEl);
+
   const styleEl = doc.createElement("style");
   styleEl.setAttribute("data-claude-style-dynamic", "true");
   mountStyleNode(styleEl);
@@ -5248,6 +5417,45 @@ function startHostCompanion(config) {
   const overlayRoot = doc.createElement("div");
   overlayRoot.className = "cs-overlay-layer";
   mountOverlayNode(overlayRoot);
+
+  // Zero-cost hidden SVG optical refraction filter for Apple-style Liquid Glass sidebar
+  if (typeof doc.createElementNS === "function") {
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const filterSvg = doc.createElementNS(SVG_NS, "svg");
+    filterSvg.setAttribute("width", "0");
+    filterSvg.setAttribute("height", "0");
+    filterSvg.setAttribute("aria-hidden", "true");
+    filterSvg.style.position = "absolute";
+    filterSvg.style.pointerEvents = "none";
+    const defs = doc.createElementNS(SVG_NS, "defs");
+    const flt = doc.createElementNS(SVG_NS, "filter");
+    flt.setAttribute("id", "cs-liquid-glass-refract");
+    flt.setAttribute("x", "-15%");
+    flt.setAttribute("y", "-15%");
+    flt.setAttribute("width", "130%");
+    flt.setAttribute("height", "130%");
+    flt.setAttribute("color-interpolation-filters", "sRGB");
+    const turb = doc.createElementNS(SVG_NS, "feTurbulence");
+    turb.setAttribute("type", "fractalNoise");
+    turb.setAttribute("baseFrequency", "0.008 0.014");
+    turb.setAttribute("numOctaves", "2");
+    turb.setAttribute("seed", "11");
+    turb.setAttribute("result", "noise");
+    const blur = doc.createElementNS(SVG_NS, "feGaussianBlur");
+    blur.setAttribute("in", "noise");
+    blur.setAttribute("stdDeviation", "5");
+    blur.setAttribute("result", "softMap");
+    const disp = doc.createElementNS(SVG_NS, "feDisplacementMap");
+    disp.setAttribute("in", "SourceGraphic");
+    disp.setAttribute("in2", "softMap");
+    disp.setAttribute("scale", "16");
+    disp.setAttribute("xChannelSelector", "R");
+    disp.setAttribute("yChannelSelector", "G");
+    flt.append(turb, blur, disp);
+    defs.appendChild(flt);
+    filterSvg.appendChild(defs);
+    overlayRoot.appendChild(filterSvg);
+  }
 
   const perch = doc.createElement("div");
   perch.className = "cs-pet-perch";
@@ -5333,7 +5541,11 @@ function startHostCompanion(config) {
       `${markPrefix}preset-${presetMarkId}`,
       `${markPrefix}type-${settings.typography}`,
       `${markPrefix}density-${settings.sidebarDensity}`,
+      `${markPrefix}sidebar-glass-${settings.sidebarGlassEnabled ? settings.sidebarGlassStyle : "off"}`,
+      `${markPrefix}corner-${settings.cornerStyle}`,
     ]);
+    if (settings.frostedMenus) desired.add(`${markPrefix}frosted-menus`);
+    if (settings.highContrast) desired.add(`${markPrefix}high-contrast`);
     if (settings.reduceMotion) desired.add(`${markPrefix}reduced-motion`);
 
     for (const prev of activeMarks) {
@@ -5346,8 +5558,10 @@ function startHostCompanion(config) {
   }
 
   function syncDynamicCss() {
-    const dynamicCss = buildDynamicHostCss(settings, hostType, cachedFontsCss);
-    styleEl.textContent = `${OVERLAY_CSS}\n${dynamicCss}`;
+    const dynamicCss = buildDynamicHostCss(settings, hostType, "");
+    if (dynamicCss === lastDynamicCss) return;
+    lastDynamicCss = dynamicCss;
+    styleEl.textContent = dynamicCss;
   }
 
   function applyPaletteVars() {
@@ -5799,7 +6013,12 @@ function startHostCompanion(config) {
     if (doc.hidden) return;
     // Ignore mutations inside our own overlay/style nodes to prevent self-triggering loops.
     const external = records.some(
-      (rec) => rec.target !== overlayRoot && rec.target !== styleEl && !overlayRoot.contains(rec.target)
+      (rec) =>
+        rec.target !== overlayRoot &&
+        rec.target !== styleEl &&
+        rec.target !== overlayStyleEl &&
+        rec.target !== fontsStyleEl &&
+        !overlayRoot.contains(rec.target)
     );
     if (external) scheduleRefresh();
   });
@@ -5849,8 +6068,14 @@ function startHostCompanion(config) {
     }
     activeMarks.clear();
     if (styleEl.isConnected) styleEl.remove();
+    if (overlayStyleEl.isConnected) overlayStyleEl.remove();
+    if (fontsStyleEl.isConnected) fontsStyleEl.remove();
     if (overlayRoot.isConnected) overlayRoot.remove();
   });
+
+  // Apply default marks synchronously before async storage resolves to prevent startup FOUC flash
+  syncDomMarks();
+  syncDynamicCss();
 
   if (typeof api.storage?.get === "function") {
     api.storage.get().then((stored) => {

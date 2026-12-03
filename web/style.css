@@ -632,20 +632,112 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])
   color: var(--dsw-alias-link, #8AB4F8);
 }
 
-/* Editorial canvas, sidebar & composer polish — transparent sidebar so canvas/wallpaper shows through */
+/* Editorial canvas & sidebar craft — transparent base + dedicated ::before GPU glass plate (Frosted Matte / Liquid Glass) */
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"],
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) aside[data-cx-region="sidebar"] {
+  position: relative;
   background-color: transparent !important;
   background-image: none !important;
   border-inline-end: 0.5px solid var(--dsw-alias-border-l1) !important;
-  transition: background-color 260ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 220ms ease;
+  overscroll-behavior: contain;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"] * {
+  overscroll-behavior: contain;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):is([data-cx-ext-claude-style-sidebar-glass-frosted], [data-cx-ext-claude-style-sidebar-glass-liquid]) [data-cx-region="sidebar"]:not([data-phone-drawer] *, [data-shell-overlay] *) {
+  --ch-sidebar-text-primary: var(--dsw-alias-label-primary) !important;
+  --ch-sidebar-text-muted: var(--dsw-alias-label-secondary) !important;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):is([data-cx-ext-claude-style-sidebar-glass-frosted], [data-cx-ext-claude-style-sidebar-glass-liquid]) [data-cx-region="sidebar"]:not([data-phone-drawer] *, [data-shell-overlay] *)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* 1. Frosted Matte Glass (模糊玻璃 — 轻透高模糊柔雾，保留壁纸层次不发灰) */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-frosted] [data-cx-region="sidebar"]:not([data-phone-drawer] *, [data-shell-overlay] *)::before {
+  background: rgba(250, 249, 245, 0.34);
+  backdrop-filter: blur(var(--cs-sidebar-blur, 26px)) saturate(1.45);
+  -webkit-backdrop-filter: blur(var(--cs-sidebar-blur, 26px)) saturate(1.45);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.42);
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-frosted] body[data-ds-dark-theme] [data-cx-region="sidebar"]:not([data-phone-drawer] *, [data-shell-overlay] *)::before,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-frosted] body.ds-dark-theme [data-cx-region="sidebar"]:not([data-phone-drawer] *, [data-shell-overlay] *)::before {
+  background: rgba(28, 28, 32, 0.22);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+/* 2. Liquid Glass (液态玻璃 — 贴边无缝对齐 + 低模糊水晶光学折射 + 棱光镜面右缘) */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-liquid] [data-cx-region="sidebar"]:not([data-phone-drawer] *, [data-shell-overlay] *) {
+  border-inline-end: 1px solid rgba(255, 255, 255, 0.56) !important;
+  box-shadow: 4px 0 24px -10px rgba(20, 20, 19, 0.14);
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-liquid] body[data-ds-dark-theme] [data-cx-region="sidebar"]:not([data-phone-drawer] *, [data-shell-overlay] *),
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-liquid] body.ds-dark-theme [data-cx-region="sidebar"]:not([data-phone-drawer] *, [data-shell-overlay] *) {
+  border-inline-end: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: 4px 0 26px -10px rgba(0, 0, 0, 0.42);
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-liquid] [data-cx-region="sidebar"]:not([data-phone-drawer] *, [data-shell-overlay] *)::before {
+  background-color: rgba(255, 255, 255, 0.18);
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.48) 0%,
+    rgba(255, 255, 255, 0.08) 32%,
+    rgba(255, 255, 255, 0.02) 66%,
+    rgba(217, 119, 87, 0.10) 100%
+  );
+  backdrop-filter: url(#cs-liquid-glass-refract) blur(calc(var(--cs-sidebar-blur, 22px) * 0.28)) saturate(1.95) brightness(1.05);
+  -webkit-backdrop-filter: blur(calc(var(--cs-sidebar-blur, 22px) * 0.28)) saturate(1.95) brightness(1.05);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset -1px 0 0 rgba(255, 255, 255, 0.50);
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-liquid] body[data-ds-dark-theme] [data-cx-region="sidebar"]:not([data-phone-drawer] *, [data-shell-overlay] *)::before,
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-liquid] body.ds-dark-theme [data-cx-region="sidebar"]:not([data-phone-drawer] *, [data-shell-overlay] *)::before {
+  background-color: rgba(255, 255, 255, 0.05);
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.03) 34%,
+    rgba(255, 255, 255, 0.01) 66%,
+    rgba(138, 180, 248, 0.10) 100%
+  );
+  backdrop-filter: url(#cs-liquid-glass-refract) blur(calc(var(--cs-sidebar-blur, 22px) * 0.28)) saturate(1.95) brightness(1.10);
+  -webkit-backdrop-filter: blur(calc(var(--cs-sidebar-blur, 22px) * 0.28)) saturate(1.95) brightness(1.10);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    inset -1px 0 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Delegated parent/child thread branch glass grouping (inspired by theme-background) */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"] [data-thread-branch]:not([data-thread-branch] [data-thread-branch]):has(> [role="group"]:not([hidden])) {
+  margin: 4px -2px;
+  padding: 3px 2px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2, rgba(128, 128, 128, 0.12)) 36%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.2)) 55%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"]::before {
+    background: var(--dsw-specific-sidebar-fill, #F5F4EF) !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
 }
 
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-cx-region="sidebar"] [role="treeitem"],
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-cx-region="sidebar"] button {
   transition:
-    background-color 160ms var(--cs-ease-tactile, cubic-bezier(0.22, 1, 0.36, 1)),
-    color 160ms var(--cs-ease-tactile, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color 160ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
+    color 160ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
+    box-shadow 180ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
     transform 140ms var(--cs-ease-tactile, cubic-bezier(0.22, 1, 0.36, 1));
 }
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]):not([data-cx-ext-claude-style-reduced-motion]) [data-cx-region="sidebar"] [role="treeitem"]:active,
@@ -700,14 +792,63 @@ html[data-cx-ext-claude-style-type-editorial]:lang(zh) [data-chat-flow] h2,
 html[data-cx-ext-claude-style-type-editorial]:lang(zh) [data-chat-flow] h3 {
   letter-spacing: normal;
 }
+html[data-cx-ext-claude-style-type-serif] body {
+  --dsw-font: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", "New York", Georgia, "Songti SC", "Noto Serif SC", serif !important;
+  --dsw-font-family: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", "New York", Georgia, "Songti SC", "Noto Serif SC", serif !important;
+}
 html[data-cx-ext-claude-style-type-serif] [data-conversation-content],
 html[data-cx-ext-claude-style-type-serif] [data-chat-flow],
 html[data-cx-ext-claude-style-type-serif] [data-composer-input] {
-  font-family: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", "New York", Georgia, "Songti SC", "Noto Serif SC", serif;
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", "New York", Georgia, "Songti SC", "Noto Serif SC", serif !important;
+}
+html[data-cx-ext-claude-style-type-humanist] body {
+  --dsw-font: "Anthropic Sans", "ClaudeStyle Inter", "SF Pro Text", "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  --dsw-font-family: "Anthropic Sans", "ClaudeStyle Inter", "SF Pro Text", "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+}
+html[data-cx-ext-claude-style-type-humanist] body,
+html[data-cx-ext-claude-style-type-humanist] [data-conversation-content],
+html[data-cx-ext-claude-style-type-humanist] [data-chat-flow] {
+  font-family: "Anthropic Sans", "ClaudeStyle Inter", "SF Pro Text", "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  line-height: 1.62;
+}
+html[data-cx-ext-claude-style-type-cjk-song] body {
+  --dsw-font: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", "ClaudeStyle Serif", Georgia, serif !important;
+  --dsw-font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", "ClaudeStyle Serif", Georgia, serif !important;
+}
+html[data-cx-ext-claude-style-type-cjk-song] [data-conversation-content],
+html[data-cx-ext-claude-style-type-cjk-song] [data-chat-flow],
+html[data-cx-ext-claude-style-type-cjk-song] [data-cx-region="sidebar"] {
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", "ClaudeStyle Serif", Georgia, serif !important;
+  line-height: 1.72;
+}
+html[data-cx-ext-claude-style-type-cjk-kai] body {
+  --dsw-font: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", "ClaudeStyle Serif", Georgia, serif !important;
+  --dsw-font-family: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", "ClaudeStyle Serif", Georgia, serif !important;
+}
+html[data-cx-ext-claude-style-type-cjk-kai] [data-conversation-content],
+html[data-cx-ext-claude-style-type-cjk-kai] [data-chat-flow],
+html[data-cx-ext-claude-style-type-cjk-kai] [data-cx-region="sidebar"] {
+  font-family: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", "ClaudeStyle Serif", Georgia, serif !important;
+  line-height: 1.75;
+}
+html[data-cx-ext-claude-style-type-rounded] body {
+  --dsw-font: "SF Pro Rounded", "Hiragino Maru Gothic ProN", "YouYuan", "PingFang SC", "ClaudeStyle Inter", sans-serif !important;
+  --dsw-font-family: "SF Pro Rounded", "Hiragino Maru Gothic ProN", "YouYuan", "PingFang SC", "ClaudeStyle Inter", sans-serif !important;
+}
+html[data-cx-ext-claude-style-type-rounded] body,
+html[data-cx-ext-claude-style-type-rounded] [data-conversation-content],
+html[data-cx-ext-claude-style-type-rounded] [data-chat-flow],
+html[data-cx-ext-claude-style-type-rounded] [data-cx-region="sidebar"] {
+  font-family: "SF Pro Rounded", "Hiragino Maru Gothic ProN", "YouYuan", "PingFang SC", "ClaudeStyle Inter", sans-serif !important;
+  line-height: 1.65;
+}
+html[data-cx-ext-claude-style-type-mono] body {
+  --dsw-font: "Anthropic Mono", "ClaudeStyle Mono", "JetBrains Mono", "Maple Mono", "SFMono-Regular", ui-monospace, Menlo, monospace !important;
+  --dsw-font-family: "Anthropic Mono", "ClaudeStyle Mono", "JetBrains Mono", "Maple Mono", "SFMono-Regular", ui-monospace, Menlo, monospace !important;
 }
 html[data-cx-ext-claude-style-type-mono] [data-conversation-content],
 html[data-cx-ext-claude-style-type-mono] [data-chat-flow] {
-  font-family: "Anthropic Mono", "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
+  font-family: "Anthropic Mono", "ClaudeStyle Mono", "JetBrains Mono", "Maple Mono", "SFMono-Regular", ui-monospace, Menlo, monospace !important;
   font-size: 0.94em;
 }
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-type-system]) pre,
@@ -717,10 +858,7 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-type-system]
   font-family: "Anthropic Mono", "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
 }
 
-/* Turn entrance & quiet editorial breathing state */
-html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-motion]) [data-chat-turn][data-chat-flow-kind] {
-  animation: cs-web-turn-in 240ms var(--cs-ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
-}
+/* Quiet editorial breathing state (blanket opacity:0 turn-in removed to eliminate flicker during streaming/scrolling) */
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-motion]) [data-chat-running="true"],
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-motion]) .dsh-turn-mark-busy {
   animation: cs-web-busy-breathe 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
@@ -804,7 +942,33 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])
 }
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"] [role="treeitem"][aria-selected="true"],
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"] [role="treeitem"][data-active="true"] {
-  background-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 13%, transparent) !important;
+  background-color: rgba(20, 20, 19, 0.07) !important;
+  font-weight: 550;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body[data-ds-dark-theme] [data-cx-region="sidebar"] [role="treeitem"][aria-selected="true"],
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body.ds-dark-theme [data-cx-region="sidebar"] [role="treeitem"][aria-selected="true"],
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body[data-ds-dark-theme] [data-cx-region="sidebar"] [role="treeitem"][data-active="true"],
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body.ds-dark-theme [data-cx-region="sidebar"] [role="treeitem"][data-active="true"] {
+  background-color: rgba(255, 255, 255, 0.09) !important;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-liquid] [data-cx-region="sidebar"] [role="treeitem"][aria-selected="true"],
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-liquid] [data-cx-region="sidebar"] [role="treeitem"][data-active="true"] {
+  background-color: rgba(255, 255, 255, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62), 0 2px 10px -4px rgba(20, 20, 19, 0.10);
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-liquid] body[data-ds-dark-theme] [data-cx-region="sidebar"] [role="treeitem"][aria-selected="true"],
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-liquid] body.ds-dark-theme [data-cx-region="sidebar"] [role="treeitem"][aria-selected="true"],
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-liquid] body[data-ds-dark-theme] [data-cx-region="sidebar"] [role="treeitem"][data-active="true"],
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-liquid] body.ds-dark-theme [data-cx-region="sidebar"] [role="treeitem"][data-active="true"] {
+  background-color: rgba(255, 255, 255, 0.11) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 12px -4px rgba(0, 0, 0, 0.32);
+}
+/* Auto-dimmed sidebar scrollbar that surfaces cleanly on hover */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"] * {
+  scrollbar-color: transparent transparent;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"]:hover * {
+  scrollbar-color: color-mix(in srgb, var(--dsw-alias-label-tertiary, #8F8B82) 42%, transparent) transparent;
 }
 
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-conversation-content] li::marker,
@@ -862,11 +1026,52 @@ html[data-cx-ext-claude-style-active][data-cx-ext-claude-style-reduced-motion] [
   }
 }
 
-/* Sidebar compact density */
+/* P1: Frosted Menus & Popovers (毛玻璃菜单与浮层) */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-frosted-menus] :is([role="menu"], [role="listbox"], [data-radix-popper-content-wrapper] [role="dialog"]) {
+  background-color: color-mix(in srgb, var(--dsw-specific-menu, #FFFFFF) 78%, transparent) !important;
+  backdrop-filter: blur(16px) saturate(1.45);
+  -webkit-backdrop-filter: blur(16px) saturate(1.45);
+  border-color: var(--dsw-alias-border-l2) !important;
+  box-shadow: 0 12px 32px -8px rgba(20, 20, 19, 0.16);
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-frosted-menus] body[data-ds-dark-theme] :is([role="menu"], [role="listbox"], [data-radix-popper-content-wrapper] [role="dialog"]),
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-frosted-menus] body.ds-dark-theme :is([role="menu"], [role="listbox"], [data-radix-popper-content-wrapper] [role="dialog"]) {
+  background-color: color-mix(in srgb, var(--dsw-specific-menu, #242426) 80%, transparent) !important;
+  box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.45);
+}
+
+/* P1: High Contrast Accessibility Mode (高对比度模式) */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-high-contrast] body {
+  --dsw-alias-border-l1: rgba(20, 20, 19, 0.24) !important;
+  --dsw-alias-border-l2: rgba(20, 20, 19, 0.36) !important;
+  --dsw-alias-label-secondary: #3F3D38 !important;
+  --dsw-alias-label-tertiary: #59564F !important;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-high-contrast] body[data-ds-dark-theme],
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-high-contrast] body.ds-dark-theme {
+  --dsw-alias-border-l1: rgba(255, 255, 255, 0.22) !important;
+  --dsw-alias-border-l2: rgba(255, 255, 255, 0.34) !important;
+  --dsw-alias-label-secondary: #DCD8D4 !important;
+  --dsw-alias-label-tertiary: #B8B2AC !important;
+}
+
+/* P2: Corner Style Presets (锐利 / 默认 / 柔和圆角) */
+html[data-cx-ext-claude-style-active][data-cx-ext-claude-style-corner-sharp] [data-composer-card] { border-radius: 10px !important; }
+html[data-cx-ext-claude-style-active][data-cx-ext-claude-style-corner-sharp] [data-cx-region="sidebar"] [role="treeitem"] { border-radius: 5px !important; }
+html[data-cx-ext-claude-style-active][data-cx-ext-claude-style-corner-sharp] :is([data-conversation-content], [data-chat-flow]) :is(pre, table) { border-radius: 6px !important; }
+html[data-cx-ext-claude-style-active][data-cx-ext-claude-style-corner-soft] [data-composer-card] { border-radius: 26px !important; }
+html[data-cx-ext-claude-style-active][data-cx-ext-claude-style-corner-soft] [data-cx-region="sidebar"] [role="treeitem"] { border-radius: 14px !important; }
+html[data-cx-ext-claude-style-active][data-cx-ext-claude-style-corner-soft] :is([data-conversation-content], [data-chat-flow]) :is(pre, table) { border-radius: 16px !important; }
+
+/* Sidebar compact density (using native CodexHost thread row variables + fallback) */
+html[data-cx-ext-claude-style-density-compact] [data-cx-region="sidebar"] {
+  --dsh-thread-row-height: 26px;
+  --dsh-thread-icon-size: 16px;
+}
 html[data-cx-ext-claude-style-density-compact] [data-cx-region="sidebar"] [role="treeitem"] {
   padding-top: 3px !important;
   padding-bottom: 3px !important;
-  min-height: 28px !important;
+  min-height: 26px !important;
   font-size: 0.92em;
 }
 
@@ -883,21 +1088,21 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-phone] [data-composer-card]::before {
   display: none !important;
 }
-html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-phone] [data-cx-region="sidebar"],
-html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-phone] aside[data-cx-region="sidebar"] {
-  background-color: color-mix(in srgb, var(--dsw-alias-bg-base, #FFFFFF) 86%, transparent) !important;
-  backdrop-filter: blur(20px) saturate(1.4);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-off] [data-phone] [data-cx-region="sidebar"],
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-off] [data-phone] aside[data-cx-region="sidebar"] {
+  background-color: var(--dsw-specific-sidebar-fill, #F5F4EF) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* Mobile Web responsive polish (<= 768px & [data-phone]) */
 @media (max-width: 768px) {
-  /* Slide-over sidebar drawer uses frosted translucent glass so it follows wallpapers while staying readable */
-  html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-cx-region="sidebar"],
-  html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) aside[data-cx-region="sidebar"] {
-    background-color: color-mix(in srgb, var(--dsw-alias-bg-base, #FFFFFF) 86%, transparent) !important;
-    backdrop-filter: blur(20px) saturate(1.4);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  /* Slide-over sidebar drawer stays readable: solid when glass is off, frosted/liquid when enabled */
+  html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-off] [data-cx-region="sidebar"],
+  html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])[data-cx-ext-claude-style-sidebar-glass-off] aside[data-cx-region="sidebar"] {
+    background-color: var(--dsw-specific-sidebar-fill, #F5F4EF) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 
   /* Prevent iOS WebKit backdrop-filter + z-index:-1 compositing bug that clips/hides composer card on [data-phone] */
