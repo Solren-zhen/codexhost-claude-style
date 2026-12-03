@@ -1,4 +1,4 @@
-# Claude Style for CodexHost (`v1.9.1`)
+# Claude Style for CodexHost (`v1.9.4`)
 
 Unified `manifestVersion: 2` appearance & companion extension for **Codex Desktop** and **CodexHost Web** — zero host patching required, zero runtime dependencies.
 

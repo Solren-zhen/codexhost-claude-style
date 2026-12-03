@@ -22,7 +22,7 @@ const rootDir = path.resolve(__dirname, "..");
 // 1. Validate manifest.json (omit settingsSchema like theme-background so Studio freeform storage keys are never rejected by host)
 const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, "manifest.json"), "utf8"));
 assert.equal(manifest.manifestVersion, 2);
-assert.equal(manifest.version, "1.9.1");
+assert.equal(manifest.version, "1.9.4");
 assert.equal(manifest.settingsSchema, undefined, "manifest.settingsSchema should be omitted for freeform Studio storage");
 assert.ok(manifest.description.en.length <= 200, "description.en should stay <= 200 chars");
 assert.ok(manifest.description["zh-CN"].length <= 120, "description.zh-CN should stay <= 120 chars");

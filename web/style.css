@@ -1124,17 +1124,40 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])
     box-shadow: 0 6px 20px color-mix(in srgb, var(--dsw-alias-brand-primary, #D97757) 16%, transparent) !important;
   }
 
-  /* Keep full width, comfortable line-height & smooth horizontal scroll for code blocks */
+  /* Keep full width, comfortable line-height & smooth horizontal scroll for code blocks & tables */
   html[data-cx-ext-claude-style-active] [data-conversation-content],
   html[data-cx-ext-claude-style-active] [data-chat-flow] {
+    box-sizing: border-box;
+    width: 100%;
     max-width: 100% !important;
     overflow-wrap: anywhere;
+    word-break: break-word;
+    font-size: 15px;
+    line-height: 1.62;
+  }
+  html[data-cx-ext-claude-style-active] [data-conversation-content] table,
+  html[data-cx-ext-claude-style-active] [data-chat-flow] table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  html[data-cx-ext-claude-style-active] [data-conversation-content] img,
+  html[data-cx-ext-claude-style-active] [data-chat-flow] img {
+    max-width: 100%;
+    height: auto;
   }
   html[data-cx-ext-claude-style-active] pre {
     max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     font-size: 13px;
+  }
+  html[data-cx-ext-claude-style-active] [data-cx-region="sidebar"] {
+    max-width: 86vw;
+  }
+  html[data-cx-ext-claude-style-active] [data-cx-region="sidebar"]::before {
+    display: none !important;
   }
 
   /* Avoid blur-in jank on mobile GPUs */
