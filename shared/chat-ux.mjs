@@ -768,6 +768,58 @@ export function createChatUxEngine(opts) {
     }
   }
 
+  // 3b. CommonMark CJK punctuation **bold** fallback fixer (e.g. **样本：**46)
+  // Runs only when not actively streaming so React reconciliation is never disturbed.
+  let lastBoldFixAt = 0;
+  function fixResidualCjkBold(isRunning) {
+    if (isRunning) return;
+    const now = Date.now();
+    if (now - lastBoldFixAt < 450) return;
+    lastBoldFixAt = now;
+
+    const turns = doc.querySelectorAll(
+      '[data-chat-turn]:not([data-chat-flow-kind="user"]), [data-message-author-role="assistant"]'
+    );
+    const SKIP_SEL = 'code, pre, textarea, input, script, style, kbd, samp, [contenteditable="true"], .cs-overlay-layer';
+    const BOLD_RE = /\*\*([^\s*\n][^*\n]*?)\*\*/g;
+
+    for (const turn of turns) {
+      if (!turn.textContent || !turn.textContent.includes("**")) continue;
+      const walker = doc.createTreeWalker(turn, NodeFilter.SHOW_TEXT);
+      const targets = [];
+      let tn;
+      while ((tn = walker.nextNode())) {
+        const v = tn.nodeValue;
+        if (!v || !v.includes("**")) continue;
+        const p = tn.parentElement;
+        if (!p || p.closest(SKIP_SEL)) continue;
+        BOLD_RE.lastIndex = 0;
+        if (BOLD_RE.test(v)) targets.push(tn);
+      }
+      for (const node of targets) {
+        const text = node.nodeValue || "";
+        const frag = doc.createDocumentFragment();
+        let lastIdx = 0;
+        BOLD_RE.lastIndex = 0;
+        let m;
+        while ((m = BOLD_RE.exec(text)) !== null) {
+          if (m.index > lastIdx) {
+            frag.appendChild(doc.createTextNode(text.slice(lastIdx, m.index)));
+          }
+          const strong = doc.createElement("strong");
+          strong.className = "cs-cjk-bold-fix";
+          strong.textContent = m[1];
+          frag.appendChild(strong);
+          lastIdx = m.index + m[0].length;
+        }
+        if (lastIdx < text.length) {
+          frag.appendChild(doc.createTextNode(text.slice(lastIdx)));
+        }
+        node.parentNode?.replaceChild(frag, node);
+      }
+    }
+  }
+
   // 4. Waiting indicator removed (CodexHost provides native status)
   function syncWaitPill() {}
 
@@ -879,6 +931,7 @@ export function createChatUxEngine(opts) {
       if (isRunning) caretEl.setAttribute("data-visible", "false");
       syncHtmlFlags();
       scanChatStructure(isRunning);
+      fixResidualCjkBold(isRunning);
       if (isRunning) scanStreamingReveal();
       wasRunning = isRunning;
     },
