@@ -734,9 +734,6 @@ export function createEffectsEngine(opts) {
       }
 
       if (targets.length > 0) {
-        replacedInPlace = true;
-        for (const el of targets) el.setAttribute("data-cs-brand-host", "true");
-
         const anchor = targets[0];
         const ar = anchor.getBoundingClientRect();
         let leftX = ar.left;
@@ -746,36 +743,50 @@ export function createEffectsEngine(opts) {
           if (sr.width > 0 && sr.left < leftX) leftX = sr.left;
         }
 
-        const svgSig = `${markColor}|${wordColor}|${s.brandName}|${s.brandMarkDataUrl}`;
-        if (svgSig !== lastBrandSvgSig) {
-          lastBrandSvgSig = svgSig;
-          brandOverlay.replaceChildren();
-          if (s.brandMarkDataUrl) {
-            const img = doc.createElement("img");
-            img.className = "cs-brand-mark-img";
-            img.src = s.brandMarkDataUrl;
-            img.alt = s.brandName || "Claude";
-            brandOverlay.appendChild(img);
-          } else {
-            brandOverlay.appendChild(createClaudeSvgNode(doc, "0 0 148.09 148.18", CLAUDE_MARK_PATH, markColor, 20, 20));
-          }
-          if (s.brandName) {
-            const txt = doc.createElement("span");
-            txt.className = "cs-claude-brand-custom-text";
-            txt.style.color = wordColor;
-            txt.textContent = s.brandName;
-            brandOverlay.appendChild(txt);
-          } else {
-            brandOverlay.appendChild(createClaudeSvgNode(doc, "177.76 14.09 512.22 121.54", CLAUDE_WORD_PATH, wordColor, 74, 18));
-          }
-        }
+        // Hit-test occlusion check: if ANY full-screen view (Files, Plugins, Settings, Modal, Drawer)
+        // covers the sidebar brand coordinates, hide brandOverlay immediately so it never bleeds through.
+        const probeX = Math.max(4, Math.min(window.innerWidth - 4, Math.round(leftX + 16)));
+        const probeY = Math.max(4, Math.min(window.innerHeight - 4, Math.round(centerY)));
+        const topAtBrand = typeof doc.elementFromPoint === "function" ? doc.elementFromPoint(probeX, probeY) : null;
+        const isOccluded = Boolean(topAtBrand && !sidebarEl.contains(topAtBrand));
 
-        brandOverlay.setAttribute("data-hidden", "false");
-        const ovH = brandOverlay.offsetHeight || 20;
-        const bx = `${Math.max(8, Math.round(leftX))}px`;
-        const by = `${Math.max(6, Math.round(centerY - ovH / 2))}px`;
-        if (brandOverlay.style.getPropertyValue("--cs-bo-x") !== bx) brandOverlay.style.setProperty("--cs-bo-x", bx);
-        if (brandOverlay.style.getPropertyValue("--cs-bo-y") !== by) brandOverlay.style.setProperty("--cs-bo-y", by);
+        if (isOccluded) {
+          brandOverlay.setAttribute("data-hidden", "true");
+        } else {
+          replacedInPlace = true;
+          for (const el of targets) el.setAttribute("data-cs-brand-host", "true");
+
+          const svgSig = `${markColor}|${wordColor}|${s.brandName}|${s.brandMarkDataUrl}`;
+          if (svgSig !== lastBrandSvgSig) {
+            lastBrandSvgSig = svgSig;
+            brandOverlay.replaceChildren();
+            if (s.brandMarkDataUrl) {
+              const img = doc.createElement("img");
+              img.className = "cs-brand-mark-img";
+              img.src = s.brandMarkDataUrl;
+              img.alt = s.brandName || "Claude";
+              brandOverlay.appendChild(img);
+            } else {
+              brandOverlay.appendChild(createClaudeSvgNode(doc, "0 0 148.09 148.18", CLAUDE_MARK_PATH, markColor, 20, 20));
+            }
+            if (s.brandName) {
+              const txt = doc.createElement("span");
+              txt.className = "cs-claude-brand-custom-text";
+              txt.style.color = wordColor;
+              txt.textContent = s.brandName;
+              brandOverlay.appendChild(txt);
+            } else {
+              brandOverlay.appendChild(createClaudeSvgNode(doc, "177.76 14.09 512.22 121.54", CLAUDE_WORD_PATH, wordColor, 74, 18));
+            }
+          }
+
+          brandOverlay.setAttribute("data-hidden", "false");
+          const ovH = brandOverlay.offsetHeight || 20;
+          const bx = `${Math.max(8, Math.round(leftX))}px`;
+          const by = `${Math.max(6, Math.round(centerY - ovH / 2))}px`;
+          if (brandOverlay.style.getPropertyValue("--cs-bo-x") !== bx) brandOverlay.style.setProperty("--cs-bo-x", bx);
+          if (brandOverlay.style.getPropertyValue("--cs-bo-y") !== by) brandOverlay.style.setProperty("--cs-bo-y", by);
+        }
       } else {
         brandOverlay.setAttribute("data-hidden", "true");
       }
