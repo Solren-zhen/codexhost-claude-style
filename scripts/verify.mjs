@@ -22,7 +22,7 @@ const rootDir = path.resolve(__dirname, "..");
 // 1. Validate manifest.json (Web-only: no desktop entry, omit settingsSchema for freeform Studio storage)
 const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, "manifest.json"), "utf8"));
 assert.equal(manifest.manifestVersion, 2);
-assert.equal(manifest.version, "1.9.9");
+assert.equal(manifest.version, "1.9.10");
 assert.equal(manifest.settingsSchema, undefined, "manifest.settingsSchema should be omitted for freeform Studio storage");
 assert.equal(manifest.desktop, undefined, "manifest.desktop should be omitted (CodexHost Web only)");
 assert.equal(manifest.slots, undefined, "manifest.slots should be omitted when desktop entry is removed");

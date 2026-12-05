@@ -1165,3 +1165,15 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])
     animation: none;
   }
 }
+
+/* Prevent sticky search/filter toolbars (e.g. Plugins marketplace) from turning transparent over scrolling cards */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) main :is(div, header, section):has(> input[type="search"], > * > input[type="search"], > input[placeholder*="搜索"], > * > input[placeholder*="搜索"]) {
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-1, #FAF9F5) 86%, transparent);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-radius: 12px;
+}
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body[data-ds-dark-theme] main :is(div, header, section):has(> input[type="search"], > * > input[type="search"], > input[placeholder*="搜索"], > * > input[placeholder*="搜索"]),
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) body.ds-dark-theme main :is(div, header, section):has(> input[type="search"], > * > input[type="search"], > input[placeholder*="搜索"], > * > input[placeholder*="搜索"]) {
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-1, #1C1B1A) 86%, transparent);
+}
