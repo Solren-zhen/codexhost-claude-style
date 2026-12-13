@@ -1153,6 +1153,9 @@ export function mount(root, api) {
       const toggles = document.createElement("div");
       toggles.className = "cs-toggle-grid";
       toggles.append(
+        makeToggle(tr("Claude-style native model & effort picker", "Claude 风格模型与思考强度菜单"), settings.effortPicker, (v) => queueSave({ effortPicker: v })),
+        makeToggle(tr("Magnetic effort detent markers", "显示思考强度磁吸刻度"), settings.effortPickerMagnetic, (v) => queueSave({ effortPickerMagnetic: v })),
+        makeToggle(tr("Picker transitions and motion", "启用菜单过渡动效"), settings.effortPickerMotion, (v) => queueSave({ effortPickerMotion: v })),
         makeToggle(tr("Streaming character fade-in (Highlight API)", "流式回复逐字淡入（Highlight API）"), settings.chatReveal, (v) => queueSave({ chatReveal: v })),
         makeToggle(tr("Composer live Markdown & Math preview", "输入框草稿 Markdown 与数学公式实时预览"), settings.composerMarkdown, (v) => queueSave({ composerMarkdown: v })),
         makeToggle(tr("Merge consecutive file tool rows", "自动合并连续的文件读写/搜索工具行"), settings.chatFilesMerge, (v) => queueSave({ chatFilesMerge: v })),

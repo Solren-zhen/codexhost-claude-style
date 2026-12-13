@@ -14,12 +14,14 @@ import { PET_CSS, createAnimatedPet } from "./pet.mjs";
 import { closeAudioContext, playCue } from "./sound.mjs";
 import { CHAT_UX_CSS, createChatUxEngine } from "./chat-ux.mjs";
 import { EFFECTS_CSS, createEffectsEngine, sendSystemNotification } from "./effects.mjs";
+import { EFFORT_PICKER_CSS, createEffortPickerPolish } from "./effort-picker.mjs";
 import { WORKSPACE_UX_CSS, createWorkspaceUxEngine } from "./workspace-ux.mjs";
 
 export const OVERLAY_CSS = `
 ${PET_CSS}
 ${CHAT_UX_CSS}
 ${EFFECTS_CSS}
+${EFFORT_PICKER_CSS}
 ${WORKSPACE_UX_CSS}
 
 .cs-overlay-layer {
@@ -737,7 +739,17 @@ export function startHostCompanion(config) {
     getLocale: () => lastLocale,
     getActiveSessions,
     isBlocked: () => lastFrameBlocked,
+    onDockOffsetChange: (workspaceDockOffset) => {
+      settings = normalizeSettings({ ...settings, workspaceDockOffset });
+      if (typeof api.storage?.get === "function" && typeof api.storage?.set === "function") {
+        api.storage.get()
+          .then((stored) => api.storage.set({ ...(stored || {}), workspaceDockOffset }))
+          .catch(() => {});
+      }
+    },
   });
+
+  const effortPicker = createEffortPickerPolish({ doc, getSettings: () => settings, signal: api.signal });
 
   function updatePetPlacementAndState(blockedOverride, opts) {
     lastLocale = doc.documentElement?.lang || navigator.language || "en";
@@ -867,6 +879,7 @@ export function startHostCompanion(config) {
     chatUx.update();
     effects.update({ blocked });
     workspaceUx.update({ blocked });
+    effortPicker.refresh();
     updatePetPlacementAndState(blocked);
   }
 
@@ -1001,6 +1014,7 @@ export function startHostCompanion(config) {
     chatUx.destroy();
     effects.destroy();
     workspaceUx.destroy();
+    effortPicker.destroy();
     closeAudioContext();
     if (typeof api.dom?.unmark === "function") {
       for (const [key] of activeMarks) {

@@ -12,6 +12,7 @@ const SHARED_ORDER = [
   "shared/pet.mjs",
   "shared/chat-ux.mjs",
   "shared/effects.mjs",
+  "shared/effort-picker.mjs",
   "shared/workspace-ux.mjs",
   "shared/host-engine.mjs",
 ];

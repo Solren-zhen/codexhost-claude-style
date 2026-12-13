@@ -1,25 +1,43 @@
-# Claude Style for CodexHost (`v1.9.4`)
+# Claude Style for CodexHost Web
 
-Unified `manifestVersion: 2` appearance & companion extension for **Codex Desktop** and **CodexHost Web** — zero host patching required, zero runtime dependencies.
+A `manifestVersion: 2` appearance and companion extension for **CodexHost Web**. It adds Claude-inspired editorial themes and careful composer polish while leaving CodexHost's model selection, reasoning controls, and conversation behavior native.
+
+[简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ## Highlights
 
-- **Multi-Scheme Editorial Palettes & WCAG Contrast**: Aligned with `dsh-claude-style 0.22.5` (**Claude**, **DeepSeek Cobalt**, **Parchment**, **Forest**, **Dusk**, **Rose**, **Host Native**) + custom scheme manager (create/duplicate/rename/delete, highlight/flat dark borders, live WCAG contrast readout), independent UI font size (`80%–160%`), background opacity (`0%–100%`), and 3-role custom font stacks (Prose / Interface / Code).
-- **In-Place Claude Brand Replacement**: Seamlessly replaces the top-left `CodexHost` mark with the original inline-SVG **Claude** sunburst & serif wordmark (dark/light adaptive, React-safe, optional custom logo upload).
-- **Original Pixel-Art Animated Mascots**: Ships **Clawd Crab**, **Deepy Whale**, and **Whale Girl** sprite sheets with WAAPI `steps(1)` playback, left/right poke, 4× tickle, drag & double-click reset, home/all display scope, and vector SVG fallback.
-- **Chat UX, Workspace Tools & Performance**: Streaming character fade-in (Highlight API), reasoning stepped/collapsed modes, bordered process cards, consecutive file-op merging, safe pure-DOM composer Markdown & Math preview, `Cmd/Ctrl+K` quick search, active sessions bell drawer, active-first pinning, `IntersectionObserver` row-skip, Sodium containment, home glyph ripple, background desktop notifications, and account-hold easter egg (`Ctrl/Cmd+Alt+B`).
+- **Claude-style model and thinking menu** — the host's model/thinking views stay in one native popover, retaining model search, favorites, refresh, and keyboard behavior.
+- **Magnetic effort slider** — a tier-snapping range control maps directly to the host's selected effort options; tier colors, fast-mode menus, theme-aware surfaces, keyboard support, and reduced-motion preferences are included.
+- **Moveable quick dock** — drag the `⌘K` / active-sessions dock clear of chat-header actions; its position is saved and double-click restores the default.
+- **Editorial themes and customization** — preset palettes, custom schemes, typography, sidebar glass, backgrounds, and Claude branding.
+- **Pixel-art companions** — Clawd Crab, Deepy Whale, and Whale Girl with animation and interaction options.
+- **Chat and workspace tools** — quick search, active-session drawer, streaming reveal, Markdown/Math preview, reasoning display options, and usage/context widgets.
 
-## Build & Verify
+## Install
 
-If you edit `shared/*.mjs`, regenerate `desktop/index.js` and run the verification suite:
+Install **Claude Style** from the CodexHost Web extension catalog. Open the extension's Studio page to configure the theme and available features. This package targets CodexHost Web; it is not a Codex Desktop extension.
+
+## Development
+
+Requires Node.js; there are no runtime dependencies to install.
 
 ```bash
 node scripts/build-desktop.mjs
 node scripts/verify.mjs
 ```
 
-## Licenses & Attribution
+`shared/` contains the extension logic used by the Web entry and generated Desktop bundle. Keep generated `desktop/index.js` in sync when changing shared modules. The verification script checks the manifest, settings normalization, UI selectors, safe Markdown rendering, and module loading.
 
-- Original palettes, mascot sprite sheets, and font packaging adapted from `Nwflower/dsh-claude-style` (`0.22.1`, MIT).
-- Fonts licensed under SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).
-- Upstream license notices preserved in `assets/licenses/`.
+## Contributing
+
+Bug reports are most actionable with the CodexHost Web version, browser and viewport size, extension version, reproducible steps, and a screenshot with private conversation content hidden. For UI regressions, note whether the issue occurs with the extension disabled. Please avoid including session tokens, private prompts, or account data.
+
+For code changes, keep host behavior native, scope DOM selectors narrowly, add or update a regression check, and run both development commands above before opening a pull request.
+
+## License
+
+See [`assets/licenses/`](assets/licenses/) for project notices and third-party licenses.
+
+## Credits
+
+Palette, mascot sprite, and font packaging work builds on `Nwflower/dsh-claude-style` (`0.22.1`, MIT). Bundled fonts are licensed under the SIL Open Font License 1.1; see `assets/fonts/OFL.txt` and the notices under `assets/licenses/`.

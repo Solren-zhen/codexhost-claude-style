@@ -2,6 +2,54 @@
 // reasoning effort accent coloring & editorial question/approval card visual polish.
 // Zero runtime dependencies; Desktop & Web dual-host safe.
 
+export function normalizeViewportDelta(delta, span) {
+  const divisor = Number.isFinite(span) ? Math.max(1, span) : 1;
+  return Math.max(-1, Math.min(1, (Number.isFinite(delta) ? delta : 0) / divisor));
+}
+
+export function calculateDockPlacement({ viewportWidth, viewportHeight, dockWidth, dockHeight, drawerWidth, drawerHeight, offset = { x: 0, y: 0 } }) {
+  const vw = Math.max(1, viewportWidth || 1), vh = Math.max(1, viewportHeight || 1), margin = 8;
+  const dw = Math.min(Math.max(0, dockWidth || 0), Math.max(0, vw - margin * 2));
+  const dh = Math.min(Math.max(0, dockHeight || 0), Math.max(0, vh - margin * 2));
+  const rw = Math.min(Math.max(0, drawerWidth || 0), Math.max(0, vw - margin * 2));
+  const rh = Math.min(Math.max(0, drawerHeight || 0), Math.max(0, vh - margin * 2));
+  const left = Math.round(Math.max(margin, Math.min(vw - dw - margin, vw - 72 - dw + (offset.x || 0) * Math.max(1, vw - dw - 16))));
+  const top = Math.round(Math.max(margin, Math.min(vh - dh - margin, 64 + (offset.y || 0) * Math.max(1, vh - dh - 16))));
+  const drawerLeft = Math.round(Math.max(margin, Math.min(vw - rw - margin, left + dw - rw)));
+  const below = top + dh + 6;
+  const drawerTop = Math.round(below + rh <= vh - margin ? below : Math.max(margin, top - rh - 8));
+  return { left, top, drawerLeft, drawerTop };
+}
+
+export function isLikelyModelControl(label) {
+  const text = String(label || "").trim();
+  if (!text || /send|submit|message|发送|提交|停止|stop/i.test(text)) return false;
+  return /\bmodel\b|\bselect\s+model\b|\bchoose\s+model\b|\bchange\s+model\b|模型(?:选择器|选择|切换)?/i.test(text);
+}
+
+export function isModelControlCandidate(el) {
+  if (!el || typeof el.closest !== "function") return false;
+  if (el.closest('[role="menu"], [role="listbox"], [role="option"], [role="menuitem"], [role="dialog"], [data-radix-popper-content-wrapper]')) return false;
+  const text = `${el.textContent || ""} ${el.getAttribute?.("aria-label") || ""} ${el.getAttribute?.("title") || ""}`;
+  if (/send|submit|message|发送|提交|停止|stop/i.test(text)) return false;
+  return isLikelyModelControl(text) || /model/i.test(el.getAttribute?.("data-testid") || "");
+}
+
+export function isReasoningSliderLabel(label) {
+  return /\b(?:reasoning|effort|thinking\s*(?:strength|level|effort))\b|思考强度|推理强度/i.test(String(label || ""));
+}
+
+export function rangeProgressPercent(value, min, max) {
+  const low = Number.isFinite(Number(min)) ? Number(min) : 0;
+  const high = Number.isFinite(Number(max)) ? Number(max) : 100;
+  if (high <= low) return 0;
+  const current = Number.isFinite(Number(value)) ? Number(value) : low;
+  return Math.max(0, Math.min(100, ((current - low) / (high - low)) * 100));
+}
+
+const MODEL_CONTROL_SELECTOR = '[data-codex-composer] button, [data-codex-composer] [role="button"], [data-codex-composer] [role="combobox"], [data-codex-composer-root] button, [data-codex-composer-root] [role="button"], [data-codex-composer-root] [role="combobox"], [data-composer-card] button, [data-composer-card] [role="button"], [data-composer-card] [role="combobox"], [data-testid*="model" i][role="button"]';
+const REASONING_RANGE_SELECTOR = '[data-codex-composer] input[type="range"], [data-codex-composer-root] input[type="range"], [data-composer-card] input[type="range"]';
+
 export const WORKSPACE_UX_CSS = `
 /* 1. Active-first sidebar pinning (pure CSS order, safe for React DOM) */
 html[data-cs-active-first="true"] [data-cs-ongoing-item="true"] {
@@ -11,13 +59,21 @@ html[data-cs-active-first="true"] [data-cs-ongoing-item="true"] {
 /* 2. Active Sessions Bell & Quick Search Trigger (offset left of right-sidebar toggle) */
 .cs-ws-dock {
   position: fixed;
-  top: 12px;
+  top: 64px;
   right: 72px;
   z-index: 2147483002;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  pointer-events: auto;
+  pointer-events: none;
+}
+.cs-ws-dock[data-dragging="true"] {
+  cursor: grabbing;
+}
+.cs-ws-dock[data-dragging="true"] .cs-ws-btn {
+  cursor: grabbing;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .cs-ws-dock[data-hidden="true"] {
   display: none;
@@ -36,13 +92,25 @@ html[data-cs-active-first="true"] [data-cs-ongoing-item="true"] {
   -webkit-backdrop-filter: blur(14px) saturate(1.35);
   color: var(--cs-ov-ink, #161616);
   font-size: 11.5px;
+  line-height: 1;
   font-weight: 600;
   cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   transition: border-color 160ms ease, transform 140ms ease;
 }
 .cs-ws-btn:hover {
   border-color: var(--cs-ov-accent, #D97757);
+}
+.cs-ws-bell-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  line-height: 1;
+  flex: 0 0 16px;
 }
 .cs-ws-btn:active {
   transform: scale(0.96);
@@ -240,6 +308,88 @@ html[data-cs-effort-accent="true"] [data-cs-effort-rung="max"] {
   border-color: rgba(168, 85, 247, 0.42) !important;
 }
 
+/* Model and reasoning controls keep host behavior; only their presentation is enhanced. */
+[data-cs-model-control] {
+  min-height: 34px;
+  border: 1px solid color-mix(in srgb, var(--cs-ov-border, rgba(128,128,128,.24)) 82%, transparent) !important;
+  border-radius: 11px !important;
+  background: color-mix(in srgb, var(--cs-ov-surface, #fff) 88%, transparent) !important;
+  color: var(--cs-ov-ink, inherit) !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04), inset 0 1px rgba(255,255,255,.22);
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+[data-cs-model-control]:hover {
+  border-color: color-mix(in srgb, var(--cs-ov-accent, #D97757) 42%, var(--cs-ov-border, #888)) !important;
+  background: color-mix(in srgb, var(--cs-ov-accent, #D97757) 7%, var(--cs-ov-surface, #fff)) !important;
+}
+[data-cs-model-control][aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--cs-ov-accent, #D97757) 58%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cs-ov-accent, #D97757) 13%, transparent);
+}
+[data-cs-reasoning-slider] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 28px;
+  background: transparent;
+  accent-color: var(--cs-ov-accent, #D97757);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+[data-cs-reasoning-slider]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right,
+    var(--cs-ov-accent, #D97757) 0 var(--cs-range-progress, 0%),
+    color-mix(in srgb, var(--cs-ov-border, #aaa) 62%, transparent) var(--cs-range-progress, 0%) 100%);
+}
+[data-cs-reasoning-slider]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 2px solid var(--cs-ov-accent, #D97757);
+  border-radius: 50%;
+  background: var(--cs-ov-surface, #fff);
+  box-shadow: 0 1px 4px rgba(0,0,0,.18);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+[data-cs-reasoning-slider]::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cs-ov-border, #aaa) 62%, transparent);
+}
+[data-cs-reasoning-slider]::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--cs-ov-accent, #D97757);
+}
+[data-cs-reasoning-slider]::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--cs-ov-accent, #D97757);
+  border-radius: 50%;
+  background: var(--cs-ov-surface, #fff);
+  box-shadow: 0 1px 4px rgba(0,0,0,.18);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+[data-cs-reasoning-slider]:hover::-webkit-slider-thumb,
+[data-cs-reasoning-slider]:active::-webkit-slider-thumb,
+[data-cs-reasoning-slider]:hover::-moz-range-thumb,
+[data-cs-reasoning-slider]:active::-moz-range-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cs-ov-accent, #D97757) 14%, transparent);
+}
+[data-cs-model-control]:focus-visible,
+[data-cs-reasoning-slider]:focus-visible {
+  outline: 2px solid var(--cs-ov-accent, #D97757) !important;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-cs-model-control],
+  [data-cs-reasoning-slider]::-webkit-slider-thumb,
+  [data-cs-reasoning-slider]::-moz-range-thumb { transition: none; }
+}
+
 /* 5. Editorial Question / Approval Card Polish */
 html[data-cs-question-card="true"] [data-approval-key],
 html[data-cs-question-card="true"] [data-question-key],
@@ -273,7 +423,7 @@ export function filterSearchEntries(entries, query) {
 }
 
 export function createWorkspaceUxEngine(opts) {
-  const { doc, hostType, overlayRoot, getSettings, getLocale, getActiveSessions, isBlocked } = opts;
+  const { doc, hostType, overlayRoot, getSettings, getLocale, getActiveSessions, isBlocked, onDockOffsetChange } = opts;
 
   let drawerOpen = false;
   let searchOpen = false;
@@ -296,6 +446,7 @@ export function createWorkspaceUxEngine(opts) {
   bellBtn.type = "button";
   bellBtn.className = "cs-ws-btn";
   const bellIcon = doc.createElement("span");
+  bellIcon.className = "cs-ws-bell-icon";
   bellIcon.textContent = "🔔";
   const bellCount = doc.createElement("span");
   bellCount.className = "cs-ws-badge";
@@ -329,6 +480,107 @@ export function createWorkspaceUxEngine(opts) {
   modal.append(inWrap, resultsEl);
   backdrop.appendChild(modal);
   overlayRoot.appendChild(backdrop);
+
+  let dockOffset = { ...(getSettings().workspaceDockOffset || { x: 0, y: 0 }) };
+  let dockPointer = null;
+  let suppressDockClick = false;
+  let suppressDockClickTimer = null;
+
+  function positionDock() {
+    if (dock.getAttribute("data-hidden") === "true") return;
+    const rect = dock.getBoundingClientRect();
+    const width = rect.width || dock.offsetWidth || 100;
+    const height = rect.height || dock.offsetHeight || 28;
+    const drawerRect = drawer.getBoundingClientRect();
+    const drawerWidth = drawerRect.width || drawer.offsetWidth || Math.min(268, window.innerWidth - 16);
+    const drawerHeight = drawerRect.height || drawer.offsetHeight || Math.min(320, window.innerHeight - 16);
+    const placement = calculateDockPlacement({ viewportWidth: window.innerWidth, viewportHeight: window.innerHeight, dockWidth: width, dockHeight: height, drawerWidth, drawerHeight, offset: dockOffset });
+    dock.style.left = `${placement.left}px`;
+    dock.style.right = "auto";
+    dock.style.top = `${placement.top}px`;
+    drawer.style.maxWidth = "calc(100vw - 16px)";
+    drawer.style.maxHeight = "calc(100vh - 16px)";
+    drawer.style.left = `${placement.drawerLeft}px`;
+    drawer.style.right = "auto";
+    drawer.style.top = `${placement.drawerTop}px`;
+  }
+
+  function stopDockPointer(ev) {
+    if (!dockPointer || (ev?.pointerId !== undefined && ev.pointerId !== dockPointer.id)) return;
+    window.removeEventListener("pointermove", moveDockPointer);
+    window.removeEventListener("pointerup", stopDockPointer);
+    window.removeEventListener("pointercancel", stopDockPointer);
+    if (dockPointer.dragging) {
+      dock.removeAttribute("data-dragging");
+      if (ev?.type === "pointerup") {
+        if (typeof onDockOffsetChange === "function") onDockOffsetChange({ ...dockOffset });
+        suppressDockClick = true;
+        if (suppressDockClickTimer) clearTimeout(suppressDockClickTimer);
+        suppressDockClickTimer = setTimeout(() => {
+          suppressDockClick = false;
+          suppressDockClickTimer = null;
+        }, 350);
+      }
+    }
+    dockPointer = null;
+  }
+
+  function moveDockPointer(ev) {
+    if (!dockPointer || ev.pointerId !== dockPointer.id) return;
+    const dx = ev.clientX - dockPointer.x;
+    const dy = ev.clientY - dockPointer.y;
+    if (!dockPointer.dragging && Math.hypot(dx, dy) > 5) {
+      dockPointer.dragging = true;
+      dock.setAttribute("data-dragging", "true");
+    }
+    if (!dockPointer.dragging) return;
+    ev.preventDefault();
+    dockOffset = {
+      x: Math.max(-1, Math.min(1, dockPointer.offsetX + normalizeViewportDelta(dx, dockPointer.travelX))),
+      y: Math.max(-1, Math.min(1, dockPointer.offsetY + normalizeViewportDelta(dy, dockPointer.travelY))),
+    };
+    positionDock();
+  }
+
+  dock.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0) return;
+    const rect = dock.getBoundingClientRect();
+    dockPointer = {
+      id: ev.pointerId,
+      x: ev.clientX,
+      y: ev.clientY,
+      offsetX: dockOffset.x,
+      offsetY: dockOffset.y,
+      travelX: Math.max(1, window.innerWidth - rect.width - 16),
+      travelY: Math.max(1, window.innerHeight - rect.height - 16),
+      dragging: false,
+    };
+    window.addEventListener("pointermove", moveDockPointer, { passive: false });
+    window.addEventListener("pointerup", stopDockPointer);
+    window.addEventListener("pointercancel", stopDockPointer);
+  });
+
+  dock.addEventListener("dblclick", (ev) => {
+    ev.preventDefault();
+    dockOffset = { x: 0, y: 0 };
+    positionDock();
+    if (typeof onDockOffsetChange === "function") onDockOffsetChange({ ...dockOffset });
+  });
+
+  window.addEventListener("resize", positionDock);
+
+  function updateRangeProgress(input) {
+    const progress = `${rangeProgressPercent(input.value, input.min, input.max)}%`;
+    if (input.style.getPropertyValue("--cs-range-progress") !== progress) {
+      input.style.setProperty("--cs-range-progress", progress);
+    }
+  }
+
+  function onReasoningSliderInput(ev) {
+    if (ev.target?.matches?.("[data-cs-reasoning-slider]")) updateRangeProgress(ev.target);
+  }
+
+  doc.addEventListener("input", onReasoningSliderInput, true);
 
   function collectActiveRows() {
     const external = typeof getActiveSessions === "function" ? getActiveSessions() : [];
@@ -538,6 +790,8 @@ export function createWorkspaceUxEngine(opts) {
     }
     bellBtn.style.display = s.activeShelf ? "inline-flex" : "none";
     searchBtn.style.display = s.quickSearch ? "inline-flex" : "none";
+    if (!dockPointer?.dragging) dockOffset = { ...(s.workspaceDockOffset || { x: 0, y: 0 }) };
+    positionDock();
 
     // Effort button coloring (non-invasive attribute tag only)
     if (s.effortAccent) {
@@ -557,13 +811,51 @@ export function createWorkspaceUxEngine(opts) {
         el.removeAttribute("data-cs-effort-rung");
       }
     }
+
+    const modelControls = new Set(doc.querySelectorAll(MODEL_CONTROL_SELECTOR));
+    for (const el of doc.querySelectorAll("[data-cs-model-control]")) {
+      if (!modelControls.has(el) || !isModelControlCandidate(el)) el.removeAttribute("data-cs-model-control");
+    }
+    for (const el of modelControls) {
+      if (isModelControlCandidate(el) && el.getAttribute("data-cs-model-control") !== "true") el.setAttribute("data-cs-model-control", "true");
+    }
+
+    const ranges = new Set(doc.querySelectorAll(REASONING_RANGE_SELECTOR));
+    for (const input of ranges) {
+      const labels = [input.getAttribute("aria-label"), input.getAttribute("title"), input.getAttribute("data-testid")];
+      for (const label of input.labels || []) labels.push(label.textContent);
+      const labelledBy = input.getAttribute("aria-labelledby");
+      if (labelledBy) {
+        for (const id of labelledBy.split(/\s+/)) labels.push(doc.getElementById(id)?.textContent);
+      }
+      let parent = input.parentElement;
+      for (let depth = 0; parent && depth < 3; depth += 1, parent = parent.parentElement) {
+        if (parent.matches?.("[data-codex-composer], [data-codex-composer-root], [data-composer-card]")) break;
+        labels.push(parent.getAttribute?.("aria-label"), parent.getAttribute?.("data-testid"), parent.textContent);
+      }
+      const isReasoningSlider = isReasoningSliderLabel(labels.filter(Boolean).join(" "));
+      if (isReasoningSlider && input.getAttribute("data-cs-reasoning-slider") !== "true") input.setAttribute("data-cs-reasoning-slider", "true");
+      else if (!isReasoningSlider) {
+        input.removeAttribute("data-cs-reasoning-slider");
+        input.style.removeProperty("--cs-range-progress");
+      }
+      if (isReasoningSlider) updateRangeProgress(input);
+    }
+    for (const input of doc.querySelectorAll("[data-cs-reasoning-slider]")) {
+      if (!ranges.has(input)) {
+        input.removeAttribute("data-cs-reasoning-slider");
+        input.style.removeProperty("--cs-range-progress");
+      }
+    }
   }
 
   searchBtn.addEventListener("click", (e) => {
+    if (suppressDockClick) { e.preventDefault(); e.stopImmediatePropagation(); suppressDockClick = false; return; }
     e.stopPropagation();
     openSearch();
   });
   bellBtn.addEventListener("click", (e) => {
+    if (suppressDockClick) { e.preventDefault(); e.stopImmediatePropagation(); suppressDockClick = false; return; }
     e.stopPropagation();
     drawerOpen = !drawerOpen;
     drawer.setAttribute("data-open", drawerOpen ? "true" : "false");
@@ -626,6 +918,12 @@ export function createWorkspaceUxEngine(opts) {
       renderActiveDrawer();
     },
     destroy() {
+      window.removeEventListener("pointermove", moveDockPointer);
+      window.removeEventListener("pointerup", stopDockPointer);
+      window.removeEventListener("pointercancel", stopDockPointer);
+      window.removeEventListener("resize", positionDock);
+      if (suppressDockClickTimer) clearTimeout(suppressDockClickTimer);
+      doc.removeEventListener("input", onReasoningSliderInput, true);
       if (searchFlashTimer) clearTimeout(searchFlashTimer);
       if (searchFocusRaf !== null) cancelAnimationFrame(searchFocusRaf);
       doc.removeEventListener("keydown", onDocKeyDown, true);
@@ -637,6 +935,11 @@ export function createWorkspaceUxEngine(opts) {
         root.removeAttribute("data-cs-question-card");
       }
       for (const el of doc.querySelectorAll("[data-cs-effort-rung]")) el.removeAttribute("data-cs-effort-rung");
+      for (const el of doc.querySelectorAll("[data-cs-model-control]")) el.removeAttribute("data-cs-model-control");
+      for (const el of doc.querySelectorAll("[data-cs-reasoning-slider]")) {
+        el.removeAttribute("data-cs-reasoning-slider");
+        el.style.removeProperty("--cs-range-progress");
+      }
       dock.remove();
       drawer.remove();
       backdrop.remove();

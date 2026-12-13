@@ -579,6 +579,9 @@ const DEFAULT_SETTINGS = Object.freeze({
   statusMotion: "sweep",
   caretMotion: "off",
   composerMarkdown: true,
+  effortPicker: true,
+  effortPickerMagnetic: true,
+  effortPickerMotion: true,
   answerAnchor: false,
   rowSkip: false,
   sodiumMode: true,
@@ -596,6 +599,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   activeShelf: true,
   activeFirst: true,
   quickSearch: true,
+  workspaceDockOffset: { x: 0, y: 0 },
   effortAccent: true,
   questionCard: true,
   usageLedger: null,
@@ -875,6 +879,9 @@ function normalizeSettings(raw) {
     statusMotion: STATUS_MOTIONS.has(input.statusMotion) ? input.statusMotion : DEFAULT_SETTINGS.statusMotion,
     caretMotion: CARET_MOTIONS.has(input.caretMotion) ? input.caretMotion : DEFAULT_SETTINGS.caretMotion,
     composerMarkdown: typeof input.composerMarkdown === "boolean" ? input.composerMarkdown : DEFAULT_SETTINGS.composerMarkdown,
+    effortPicker: typeof input.effortPicker === "boolean" ? input.effortPicker : DEFAULT_SETTINGS.effortPicker,
+    effortPickerMagnetic: typeof input.effortPickerMagnetic === "boolean" ? input.effortPickerMagnetic : DEFAULT_SETTINGS.effortPickerMagnetic,
+    effortPickerMotion: typeof input.effortPickerMotion === "boolean" ? input.effortPickerMotion : DEFAULT_SETTINGS.effortPickerMotion,
     answerAnchor: typeof input.answerAnchor === "boolean" ? input.answerAnchor : DEFAULT_SETTINGS.answerAnchor,
     rowSkip: typeof input.rowSkip === "boolean" ? input.rowSkip : DEFAULT_SETTINGS.rowSkip,
     sodiumMode: typeof input.sodiumMode === "boolean" ? input.sodiumMode : DEFAULT_SETTINGS.sodiumMode,
@@ -892,6 +899,10 @@ function normalizeSettings(raw) {
     activeShelf: typeof input.activeShelf === "boolean" ? input.activeShelf : DEFAULT_SETTINGS.activeShelf,
     activeFirst: typeof input.activeFirst === "boolean" ? input.activeFirst : DEFAULT_SETTINGS.activeFirst,
     quickSearch: typeof input.quickSearch === "boolean" ? input.quickSearch : DEFAULT_SETTINGS.quickSearch,
+    workspaceDockOffset: {
+      x: Number.isFinite(input.workspaceDockOffset?.x) && Math.abs(input.workspaceDockOffset.x) <= 1 ? input.workspaceDockOffset.x || 0 : 0,
+      y: Number.isFinite(input.workspaceDockOffset?.y) && Math.abs(input.workspaceDockOffset.y) <= 1 ? input.workspaceDockOffset.y || 0 : 0,
+    },
     effortAccent: typeof input.effortAccent === "boolean" ? input.effortAccent : DEFAULT_SETTINGS.effortAccent,
     questionCard: typeof input.questionCard === "boolean" ? input.questionCard : DEFAULT_SETTINGS.questionCard,
     usageLedger: sanitizeUsageLedger(input.usageLedger),
@@ -3195,6 +3206,58 @@ function createChatUxEngine(opts) {
     }
   }
 
+  // 3b. CommonMark CJK punctuation **bold** fallback fixer (e.g. **样本：**46)
+  // Runs only when not actively streaming so React reconciliation is never disturbed.
+  let lastBoldFixAt = 0;
+  function fixResidualCjkBold(isRunning) {
+    if (isRunning) return;
+    const now = Date.now();
+    if (now - lastBoldFixAt < 450) return;
+    lastBoldFixAt = now;
+
+    const turns = doc.querySelectorAll(
+      '[data-chat-turn]:not([data-chat-flow-kind="user"]), [data-message-author-role="assistant"]'
+    );
+    const SKIP_SEL = 'code, pre, textarea, input, script, style, kbd, samp, [contenteditable="true"], .cs-overlay-layer';
+    const BOLD_RE = /\*\*([^\s*\n][^*\n]*?)\*\*/g;
+
+    for (const turn of turns) {
+      if (!turn.textContent || !turn.textContent.includes("**")) continue;
+      const walker = doc.createTreeWalker(turn, NodeFilter.SHOW_TEXT);
+      const targets = [];
+      let tn;
+      while ((tn = walker.nextNode())) {
+        const v = tn.nodeValue;
+        if (!v || !v.includes("**")) continue;
+        const p = tn.parentElement;
+        if (!p || p.closest(SKIP_SEL)) continue;
+        BOLD_RE.lastIndex = 0;
+        if (BOLD_RE.test(v)) targets.push(tn);
+      }
+      for (const node of targets) {
+        const text = node.nodeValue || "";
+        const frag = doc.createDocumentFragment();
+        let lastIdx = 0;
+        BOLD_RE.lastIndex = 0;
+        let m;
+        while ((m = BOLD_RE.exec(text)) !== null) {
+          if (m.index > lastIdx) {
+            frag.appendChild(doc.createTextNode(text.slice(lastIdx, m.index)));
+          }
+          const strong = doc.createElement("strong");
+          strong.className = "cs-cjk-bold-fix";
+          strong.textContent = m[1];
+          frag.appendChild(strong);
+          lastIdx = m.index + m[0].length;
+        }
+        if (lastIdx < text.length) {
+          frag.appendChild(doc.createTextNode(text.slice(lastIdx)));
+        }
+        node.parentNode?.replaceChild(frag, node);
+      }
+    }
+  }
+
   // 4. Waiting indicator removed (CodexHost provides native status)
   function syncWaitPill() {}
 
@@ -3306,6 +3369,7 @@ function createChatUxEngine(opts) {
       if (isRunning) caretEl.setAttribute("data-visible", "false");
       syncHtmlFlags();
       scanChatStructure(isRunning);
+      fixResidualCjkBold(isRunning);
       if (isRunning) scanStreamingReveal();
       wasRunning = isRunning;
     },
@@ -3933,84 +3997,95 @@ function createEffectsEngine(opts) {
     brandOverlay.setAttribute("data-hidden", "true");
   }
 
-  function findHostBrandTargets() {
+  function findHostBrandTargets(sidebarEl, sidebarRect) {
     const found = [];
     const hideSiblings = [];
     const seen = new Set();
-    if (!doc.body) return { found, hideSiblings };
+    if (!doc.body || !sidebarEl || !sidebarRect) return { found, hideSiblings };
+
+    const EXCLUDE_ANCESTOR =
+      '.cs-overlay-layer, main, [role="main"], [role="dialog"], [role="tree"], [role="treeitem"], [role="list"], [role="listitem"], [role="option"], [role="menuitem"], [data-row-key], [data-group-room-id], [data-thread-id], [data-thread-row], [data-thread-branch], [data-group-id], [data-chat-turn], [data-message-author-role], input, textarea, [contenteditable="true"], pre, code';
 
     const isValidBrandRect = (el) => {
+      if (!sidebarEl.contains(el)) return false;
+      if (el.closest(EXCLUDE_ANCESTOR)) return false;
       if (el.matches('aside, nav, main, [role="dialog"], [role="navigation"], [data-cx-region="sidebar"]')) return false;
-      if (el.querySelector('[role="treeitem"], [role="listitem"], [data-chat-turn]')) return false;
+      if (el.querySelector('[role="treeitem"], [role="listitem"], [data-chat-turn], [data-thread-id], [data-row-key], [data-group-room-id]')) return false;
       const cs = window.getComputedStyle(el);
       if (cs.display === "none" || cs.visibility === "hidden") return false;
       const r = el.getBoundingClientRect();
       return (
         r.width > 0 &&
-        r.width <= 320 &&
+        r.width <= 260 &&
         r.height > 0 &&
-        r.height <= 96 &&
-        r.top >= -4 &&
-        r.top < 120 &&
+        r.height <= 64 &&
+        r.top >= sidebarRect.top - 4 &&
+        r.top <= sidebarRect.top + 64 &&
         r.bottom > 0 &&
-        r.left >= -4 &&
-        r.left < 380
+        r.left >= sidebarRect.left - 4 &&
+        r.right <= sidebarRect.right + 4
       );
     };
 
-    // 1. Explicit sidebar brand selectors
-    const direct = doc.querySelectorAll(
-      '[data-sidebar-brand], [data-cx-brand], [class*="sidebarBrand" i], [class*="brandLockup" i]'
-    );
-    for (const el of direct) {
-      if (el.closest(".cs-overlay-layer") || seen.has(el)) continue;
-      if (!isValidBrandRect(el)) continue;
-      seen.add(el);
-      found.push(el);
-    }
+    const collect = (selector) => {
+      for (const el of sidebarEl.querySelectorAll(selector)) {
+        if (seen.has(el) || !isValidBrandRect(el)) continue;
+        seen.add(el);
+        found.push(el);
+      }
+    };
 
-    // 2. TreeWalker over text nodes in the top-left corner (works regardless of tag names / div wrappers)
-    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
-    let textNode;
-    while ((textNode = walker.nextNode())) {
-      const raw = (textNode.nodeValue || "").replace(/\s+/g, " ").trim();
-      if (!raw || raw.length > 28) continue;
-      if (!/^codex\s*host(\s*(web|desktop|app))?$/i.test(raw)) continue;
-      const el = textNode.parentElement;
-      if (!el || el.closest(".cs-overlay-layer") || el.closest("input, textarea, pre, code, [data-chat-turn], [data-message-author-role]")) continue;
-      if (!isValidBrandRect(el)) continue;
+    // 0. Exact CodexHost official brand markers (ui-brand-official Brand.tsx); a hit ends the scan immediately.
+    collect("[data-codexhost-mark], [data-codexhost-wordmark]");
+    if (found.length > 0) return { found, hideSiblings };
 
-      let target = el;
-      const parent = el.parentElement;
-      if (parent && !parent.closest(".cs-overlay-layer") && parent !== doc.body && isValidBrandRect(parent)) {
-        const pText = (parent.textContent || "").replace(/\s+/g, " ").trim();
-        if (parent.childElementCount <= 4 && pText.toLowerCase() === raw.toLowerCase() && parent.querySelector("svg, img")) {
-          target = parent;
-        } else {
-          // If an adjacent small icon sibling sits right before the CodexHost label, hide it too
-          const prev = el.previousElementSibling;
-          if (prev && !prev.closest(".cs-overlay-layer") && isValidBrandRect(prev)) {
-            const sr = prev.getBoundingClientRect();
-            if (sr.width <= 40 && sr.height <= 40 && (prev.matches("svg, img") || prev.querySelector("svg, img"))) {
-              hideSiblings.push(prev);
+    // 1. Explicit sidebar brand selectors (scoped strictly to sidebar); a hit ends the scan immediately.
+    collect('[data-sidebar-brand], [data-cx-brand], [class*="sidebarBrand" i], [class*="brandLockup" i]');
+    if (found.length > 0) return { found, hideSiblings };
+
+    // 2. TreeWalker over text nodes strictly inside sidebar header (never main pane, group names, or thread rows)
+    if (found.length === 0) {
+      const walker = doc.createTreeWalker(sidebarEl, NodeFilter.SHOW_TEXT);
+      let textNode;
+      while ((textNode = walker.nextNode())) {
+        const raw = (textNode.nodeValue || "").replace(/\s+/g, " ").trim();
+        if (!raw || raw.length > 28) continue;
+        if (!/^codex\s*host(\s*(web|desktop|app))?$/i.test(raw)) continue;
+        const el = textNode.parentElement;
+        if (!el || !isValidBrandRect(el)) continue;
+
+        let target = el;
+        const parent = el.parentElement;
+        if (parent && parent !== sidebarEl && parent !== doc.body && isValidBrandRect(parent)) {
+          const pText = (parent.textContent || "").replace(/\s+/g, " ").trim();
+          if (parent.childElementCount <= 4 && pText.toLowerCase() === raw.toLowerCase() && parent.querySelector("svg, img")) {
+            target = parent;
+          } else {
+            const prev = el.previousElementSibling;
+            if (prev && isValidBrandRect(prev)) {
+              const sr = prev.getBoundingClientRect();
+              if (sr.width <= 40 && sr.height <= 40 && (prev.matches("svg, img") || prev.querySelector("svg, img"))) {
+                hideSiblings.push(prev);
+              }
             }
           }
         }
-      }
-      if (!seen.has(target)) {
-        seen.add(target);
-        found.push(target);
+        if (!seen.has(target)) {
+          seen.add(target);
+          found.push(target);
+          break;
+        }
       }
     }
 
-    // 3. Fallback: top-left brand element (including div/svg/button/img) with aria-label/alt/title = CodexHost
+    // 3. Fallback: top-left sidebar brand element with aria-label/alt/title = CodexHost
     if (found.length === 0) {
-      const labelled = doc.querySelectorAll('[aria-label*="codexhost" i], [title*="codexhost" i], img[alt*="codexhost" i]');
+      const labelled = sidebarEl.querySelectorAll('[aria-label*="codexhost" i], [title*="codexhost" i], img[alt*="codexhost" i]');
       for (const el of labelled) {
-        if (el.closest(".cs-overlay-layer") || seen.has(el)) continue;
-        if (!isValidBrandRect(el)) continue;
+        if (seen.has(el) || !isValidBrandRect(el)) continue;
         seen.add(el);
         found.push(el);
+        break;
       }
     }
 
@@ -4037,23 +4112,23 @@ function createEffectsEngine(opts) {
       let targets = [];
       let hideSiblings = [];
 
-      // Reuse cached targets if still connected & visible; rescan periodically to catch newly mounted top-left CodexHost nodes
+      // Reuse cached targets if still connected & visible inside sidebar header
       if (!forceRescan && cachedBrandTargets.length > 0 && now - lastBrandScanAt <= 1200) {
         const liveTargets = cachedBrandTargets.filter((el) => {
-          if (!el.isConnected) return false;
+          if (!el.isConnected || !sidebarEl.contains(el)) return false;
           const cs = window.getComputedStyle(el);
           const r = el.getBoundingClientRect();
-          return cs.display !== "none" && cs.visibility !== "hidden" && r.width > 0 && r.width <= 320 && r.height > 0 && r.height <= 96 && r.top >= -4 && r.top < 120 && r.bottom > 0 && r.left >= -4 && r.left < 380;
+          return cs.display !== "none" && cs.visibility !== "hidden" && r.width > 0 && r.width <= 260 && r.height > 0 && r.height <= 64 && r.top >= sidebarRect.top - 4 && r.top <= sidebarRect.top + 64 && r.bottom > 0 && r.left >= sidebarRect.left - 4 && r.right <= sidebarRect.right + 4;
         });
         if (liveTargets.length > 0) {
           targets = liveTargets;
-          hideSiblings = cachedBrandSiblings.filter((sib) => sib.isConnected);
+          hideSiblings = cachedBrandSiblings.filter((sib) => sib.isConnected && sidebarEl.contains(sib));
         }
       }
 
       if (targets.length === 0 || forceRescan || now - lastBrandScanAt > 1200) {
         lastBrandScanAt = now;
-        const scanned = findHostBrandTargets();
+        const scanned = findHostBrandTargets(sidebarEl, sidebarRect);
         targets = scanned.found;
         hideSiblings = scanned.hideSiblings;
         cachedBrandTargets = targets;
@@ -4070,9 +4145,6 @@ function createEffectsEngine(opts) {
       }
 
       if (targets.length > 0) {
-        replacedInPlace = true;
-        for (const el of targets) el.setAttribute("data-cs-brand-host", "true");
-
         const anchor = targets[0];
         const ar = anchor.getBoundingClientRect();
         let leftX = ar.left;
@@ -4082,36 +4154,50 @@ function createEffectsEngine(opts) {
           if (sr.width > 0 && sr.left < leftX) leftX = sr.left;
         }
 
-        const svgSig = `${markColor}|${wordColor}|${s.brandName}|${s.brandMarkDataUrl}`;
-        if (svgSig !== lastBrandSvgSig) {
-          lastBrandSvgSig = svgSig;
-          brandOverlay.replaceChildren();
-          if (s.brandMarkDataUrl) {
-            const img = doc.createElement("img");
-            img.className = "cs-brand-mark-img";
-            img.src = s.brandMarkDataUrl;
-            img.alt = s.brandName || "Claude";
-            brandOverlay.appendChild(img);
-          } else {
-            brandOverlay.appendChild(createClaudeSvgNode(doc, "0 0 148.09 148.18", CLAUDE_MARK_PATH, markColor, 20, 20));
-          }
-          if (s.brandName) {
-            const txt = doc.createElement("span");
-            txt.className = "cs-claude-brand-custom-text";
-            txt.style.color = wordColor;
-            txt.textContent = s.brandName;
-            brandOverlay.appendChild(txt);
-          } else {
-            brandOverlay.appendChild(createClaudeSvgNode(doc, "177.76 14.09 512.22 121.54", CLAUDE_WORD_PATH, wordColor, 74, 18));
-          }
-        }
+        // Hit-test occlusion check: if ANY full-screen view (Files, Plugins, Settings, Modal, Drawer)
+        // covers the sidebar brand coordinates, hide brandOverlay immediately so it never bleeds through.
+        const probeX = Math.max(4, Math.min(window.innerWidth - 4, Math.round(leftX + 16)));
+        const probeY = Math.max(4, Math.min(window.innerHeight - 4, Math.round(centerY)));
+        const topAtBrand = typeof doc.elementFromPoint === "function" ? doc.elementFromPoint(probeX, probeY) : null;
+        const isOccluded = Boolean(topAtBrand && !sidebarEl.contains(topAtBrand));
 
-        brandOverlay.setAttribute("data-hidden", "false");
-        const ovH = brandOverlay.offsetHeight || 20;
-        const bx = `${Math.max(8, Math.round(leftX))}px`;
-        const by = `${Math.max(6, Math.round(centerY - ovH / 2))}px`;
-        if (brandOverlay.style.getPropertyValue("--cs-bo-x") !== bx) brandOverlay.style.setProperty("--cs-bo-x", bx);
-        if (brandOverlay.style.getPropertyValue("--cs-bo-y") !== by) brandOverlay.style.setProperty("--cs-bo-y", by);
+        if (isOccluded) {
+          brandOverlay.setAttribute("data-hidden", "true");
+        } else {
+          replacedInPlace = true;
+          for (const el of targets) el.setAttribute("data-cs-brand-host", "true");
+
+          const svgSig = `${markColor}|${wordColor}|${s.brandName}|${s.brandMarkDataUrl}`;
+          if (svgSig !== lastBrandSvgSig) {
+            lastBrandSvgSig = svgSig;
+            brandOverlay.replaceChildren();
+            if (s.brandMarkDataUrl) {
+              const img = doc.createElement("img");
+              img.className = "cs-brand-mark-img";
+              img.src = s.brandMarkDataUrl;
+              img.alt = s.brandName || "Claude";
+              brandOverlay.appendChild(img);
+            } else {
+              brandOverlay.appendChild(createClaudeSvgNode(doc, "0 0 148.09 148.18", CLAUDE_MARK_PATH, markColor, 20, 20));
+            }
+            if (s.brandName) {
+              const txt = doc.createElement("span");
+              txt.className = "cs-claude-brand-custom-text";
+              txt.style.color = wordColor;
+              txt.textContent = s.brandName;
+              brandOverlay.appendChild(txt);
+            } else {
+              brandOverlay.appendChild(createClaudeSvgNode(doc, "177.76 14.09 512.22 121.54", CLAUDE_WORD_PATH, wordColor, 74, 18));
+            }
+          }
+
+          brandOverlay.setAttribute("data-hidden", "false");
+          const ovH = brandOverlay.offsetHeight || 20;
+          const bx = `${Math.max(8, Math.round(leftX))}px`;
+          const by = `${Math.max(6, Math.round(centerY - ovH / 2))}px`;
+          if (brandOverlay.style.getPropertyValue("--cs-bo-x") !== bx) brandOverlay.style.setProperty("--cs-bo-x", bx);
+          if (brandOverlay.style.getPropertyValue("--cs-bo-y") !== by) brandOverlay.style.setProperty("--cs-bo-y", by);
+        }
       } else {
         brandOverlay.setAttribute("data-hidden", "true");
       }
@@ -4380,10 +4466,458 @@ function createEffectsEngine(opts) {
   };
 }
 
+// --- shared/effort-picker.mjs ---
+// Native CodexHost model/effort controls, restyled without replacing host behavior.
+// The host remains responsible for catalog state, favorites, refresh, selection, and speed modes.
+
+const MODEL_MENU_WORDS = ["model and reasoning effort", "model and thinking", "model and reasoning strength", "模型和推理力度", "模型与推理力度", "模型和推理强度", "模型与推理强度", "模型和思考", "模型与思考", "模型思考强度"];
+const SPEED_LABEL = /response speed|speed|响应速度|速度/i;
+const SPEED_MENU_WORDS = ["response speed", "speed", "响应速度", "速度"];
+const TIER_COLORS = ["#5A9B72", "#C39A42", "#D97757", "#C95461", "#8A63B5"];
+
+const EFFORT_PICKER_CSS = `
+[data-cs-model-effort-menu] {
+  --cs-picker-accent: var(--dsw-alias-brand-primary, #D97757);
+  color: var(--dsw-alias-label-primary, #24231f) !important;
+  background: var(--dsw-specific-menu, var(--app-color-background-surface, #fff)) !important;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(80,72,60,.16)) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 18px 48px -16px rgba(20,18,15,.28), 0 3px 12px rgba(20,18,15,.10) !important;
+  overflow: hidden;
+  color-scheme: light;
+  min-width: min(320px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: min(72vh, 620px);
+}
+[data-cs-speed-menu], [data-cs-picker-speed-control] {
+  --cs-picker-accent: var(--dsw-alias-brand-primary, #D97757);
+}
+body[data-ds-dark-theme] [data-cs-model-effort-menu],
+body.ds-dark-theme [data-cs-model-effort-menu] {
+  color: var(--dsw-alias-label-primary, #f2f0ec) !important;
+  box-shadow: 0 20px 54px -14px rgba(0,0,0,.62), 0 2px 10px rgba(0,0,0,.35) !important;
+  color-scheme: dark;
+}
+[data-cs-model-effort-menu] [role="group"][data-cs-picker-section] {
+  padding: 8px !important;
+}
+[data-cs-model-effort-menu] [data-cs-picker-section="model"] button[role="menuitem"],
+[data-cs-model-effort-menu] [data-cs-picker-section="model"] [role="option"] { min-height:36px; }
+[data-cs-model-effort-menu] [data-cs-picker-section="model"] [role="search"] { margin:6px 8px; }
+[data-cs-model-effort-menu] [data-cs-picker-section="effort"] {
+  border-top: 1px solid var(--dsw-alias-border-l1, rgba(100,90,70,.12));
+}
+[data-cs-model-effort-menu] [role="option"],
+[data-cs-model-effort-menu] [role="menuitem"] {
+  border-radius: 10px !important;
+  transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+[data-cs-model-effort-menu] [role="option"]:hover,
+[data-cs-model-effort-menu] [role="menuitem"]:hover {
+  background: color-mix(in srgb, var(--cs-picker-accent) 9%, transparent) !important;
+}
+[data-cs-model-effort-menu] [aria-selected="true"],
+[data-cs-model-effort-menu] [aria-checked="true"] {
+  color: var(--cs-picker-accent) !important;
+}
+[data-cs-speed-menu] [aria-checked="true"],
+[data-cs-speed-menu] [aria-pressed="true"] {
+  color: var(--cs-picker-accent) !important;
+  background: color-mix(in srgb, var(--cs-picker-accent) 9%, transparent) !important;
+}
+[data-cs-speed-shortcuts] { display:flex; gap:6px; margin:4px 12px 8px; }
+[data-cs-speed-shortcut] {
+  flex:1; min-height:28px; border:1px solid var(--dsw-alias-border-l1, rgba(100,90,70,.14));
+  border-radius:9px; background:transparent; color:var(--dsw-alias-label-secondary, #6f6b63);
+  font:inherit; font-size:11px; font-weight:600; cursor:pointer;
+  transition:background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+[data-cs-speed-shortcut]:hover, [data-cs-speed-shortcut][aria-pressed="true"] {
+  color:var(--cs-picker-accent); border-color:color-mix(in srgb, var(--cs-picker-accent) 42%, transparent);
+  background:color-mix(in srgb, var(--cs-picker-accent) 9%, transparent);
+}
+[data-cs-model-effort-menu] input:not([type="range"]),
+[data-cs-model-effort-menu] input[type="search"] {
+  min-height: 34px;
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--dsw-specific-menu, #fff) 88%, var(--cs-picker-accent) 12%) !important;
+  border-color: var(--dsw-alias-border-l2, rgba(80,72,60,.18)) !important;
+}
+[data-cs-model-effort-menu] [data-cs-effort-input] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  --cs-effort-color: var(--cs-picker-accent);
+  accent-color: var(--cs-effort-color);
+  min-height: 30px;
+  cursor: grab;
+  touch-action: pan-y;
+}
+[data-cs-model-effort-menu] [data-cs-effort-input]:active { cursor: grabbing; }
+[data-cs-model-effort-menu] [data-cs-effort-input]::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--cs-effort-color) 0 var(--cs-range-progress, 0%), color-mix(in srgb, var(--cs-picker-accent) 18%, transparent) var(--cs-range-progress, 0%) 100%);
+}
+[data-cs-model-effort-menu] [data-cs-effort-input]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px; margin-top: -5.5px;
+  border: 2px solid var(--cs-effort-color); border-radius: 50%;
+  background: var(--dsw-specific-menu, #fff);
+  box-shadow: 0 1px 4px rgba(0,0,0,.18), 0 0 0 3px color-mix(in srgb, var(--cs-effort-color) 14%, transparent);
+  transition: transform 130ms ease, box-shadow 130ms ease;
+}
+[data-cs-model-effort-menu] [data-cs-effort-input]::-moz-range-track { height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--cs-picker-accent) 18%, transparent); }
+[data-cs-model-effort-menu] [data-cs-effort-input]::-moz-range-progress { height: 5px; border-radius: 999px; background: var(--cs-effort-color); }
+[data-cs-model-effort-menu] [data-cs-effort-input]::-moz-range-thumb {
+  width: 12px; height: 12px; border: 2px solid var(--cs-effort-color); border-radius: 50%;
+  background: var(--dsw-specific-menu, #fff); box-shadow: 0 1px 4px rgba(0,0,0,.18);
+}
+[data-cs-model-effort-menu] [data-cs-effort-input]:focus-visible { outline: 2px solid var(--cs-effort-color); outline-offset: 4px; }
+[data-cs-model-effort-menu] [data-cs-effort-input]::-webkit-slider-runnable-track {
+  background-image: repeating-linear-gradient(90deg, transparent 0 24px, color-mix(in srgb, var(--dsw-alias-label-primary, #333) 24%, transparent) 24px 25px), linear-gradient(to right, var(--cs-effort-color) 0 var(--cs-range-progress, 0%), color-mix(in srgb, var(--cs-picker-accent) 18%, transparent) var(--cs-range-progress, 0%) 100%);
+  background-blend-mode: normal;
+}
+[data-cs-picker-speed-control] { border-radius: 999px !important; }
+[data-cs-picker-speed-control]:hover { color: var(--cs-picker-accent) !important; }
+[data-cs-model-effort-menu] [data-cs-picker-search] { border-radius: 10px; }
+[data-cs-effort-range-card] {
+  margin: 8px 12px 12px;
+  padding: 12px 13px 10px;
+  border: 1px solid color-mix(in srgb, var(--cs-picker-accent) 20%, transparent);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--cs-picker-accent) 5%, var(--dsw-specific-menu, #fff));
+}
+[data-cs-effort-range-heading] { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:10px; font-size:12px; font-weight:650; }
+[data-cs-effort-range-value] { color:var(--cs-effort-color, var(--cs-picker-accent)); font-weight:700; }
+[data-cs-effort-range-card] [data-cs-effort-input] { width:100%; margin:0; padding:4px 0; }
+[data-cs-effort-stops] { display:flex; justify-content:space-between; gap:3px; margin-top:5px; }
+[data-cs-effort-stop] { min-width:0; padding:3px 2px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-tertiary, #817d75); font:inherit; font-size:9px; cursor:pointer; }
+[data-cs-effort-stop][aria-current="step"] { color:var(--cs-effort-color, var(--cs-picker-accent)); font-weight:700; }
+[data-cs-effort-stop]:hover { background:color-mix(in srgb, var(--cs-picker-accent) 10%, transparent); }
+[data-cs-model-effort-menu] [role="menuitemradio"] { min-height:34px; }
+[data-cs-speed-menu] { border-radius:14px !important; overflow:hidden; }
+[data-cs-speed-menu] [role="menuitem"], [data-cs-speed-menu] button { border-radius:9px !important; }
+html[data-cs-effort-picker-magnetic="off"] [data-cs-effort-stops] { display:none; }
+html[data-cs-effort-picker-magnetic="off"] [data-cs-model-effort-menu] [data-cs-effort-input]::-webkit-slider-runnable-track { background-image:none; }
+html[data-cs-effort-picker-motion="off"] [data-cs-model-effort-menu] *,
+html[data-cs-effort-picker-motion="off"] [data-cs-picker-speed-control],
+html[data-cs-effort-picker-motion="off"] [data-cs-effort-range-card] * { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  [data-cs-model-effort-menu] *, [data-cs-picker-speed-control] { transition: none !important; animation: none !important; }
+}
+`;
+
+function normalizedText(value) { return String(value || "").replace(/\s+/g, " ").trim().toLowerCase(); }
+function isModelEffortMenuLabel(value) {
+  const label = normalizedText(value);
+  return MODEL_MENU_WORDS.some((word) => label.includes(normalizedText(word)));
+}
+function effortTierColor(percent) {
+  const normalized = Math.max(0, Math.min(100, Number(percent) || 0));
+  return TIER_COLORS[Math.min(TIER_COLORS.length - 1, Math.floor(normalized / 21))];
+}
+function createEffortPickerPolish({ doc = document, getSettings = () => ({}), signal } = {}) {
+  let frame = 0;
+  const zh = () => /^zh/i.test(doc.documentElement?.lang || doc.defaultView?.navigator?.language || "");
+  function readTierButtons(panel) {
+    return [...panel.querySelectorAll('button[role="menuitemradio"]')].filter((button) => !button.disabled && button.getAttribute("aria-disabled") !== "true" && button.textContent.trim());
+  }
+  function updateEffortCard(card, buttons, index) {
+    const value = Math.max(0, Math.min(buttons.length - 1, Number(index) || 0));
+    const pct = buttons.length > 1 ? (value / (buttons.length - 1)) * 100 : 0;
+    const input = card.querySelector("[data-cs-effort-input]");
+    const label = card.querySelector("[data-cs-effort-range-value]");
+    const stops = card.querySelectorAll("[data-cs-effort-stop]");
+    if (input) {
+      input.value = String(value);
+      input.style.setProperty("--cs-range-progress", `${pct}%`);
+      input.style.setProperty("--cs-effort-color", effortTierColor(pct));
+    }
+    if (label) label.textContent = buttons[value]?.textContent.trim() || "";
+    stops.forEach((stop, i) => stop.setAttribute("aria-current", i === value ? "step" : "false"));
+    card.style.setProperty("--cs-effort-color", effortTierColor(pct));
+  }
+  function ensureEffortCard(panel) {
+    const buttons = readTierButtons(panel);
+    let card = panel.querySelector("[data-cs-effort-range-card]");
+    if (getSettings().effortPicker === false || buttons.length < 2) {
+      card?.remove();
+      return;
+    }
+    const signature = buttons.map((button) => button.textContent.trim()).join("|");
+    if (!card || card.dataset.csSignature !== signature) {
+      card?.remove();
+      card = doc.createElement("div");
+      card.setAttribute("data-cs-effort-range-card", "true");
+      card.dataset.csSignature = signature;
+      const heading = doc.createElement("div");
+      heading.setAttribute("data-cs-effort-range-heading", "true");
+      const title = doc.createElement("span");
+      title.textContent = zh() ? "思考强度" : "Thinking effort";
+      const value = doc.createElement("span");
+      value.setAttribute("data-cs-effort-range-value", "true");
+      heading.append(title, value);
+      const input = doc.createElement("input");
+      input.type = "range";
+      input.min = "0";
+      input.max = String(buttons.length - 1);
+      input.step = "1";
+      input.setAttribute("aria-label", zh() ? "思考强度" : "Thinking effort");
+      input.setAttribute("data-cs-effort-input", "true");
+      const stops = doc.createElement("div");
+      stops.setAttribute("data-cs-effort-stops", "true");
+      buttons.forEach((button, index) => {
+        const stop = doc.createElement("button");
+        stop.type = "button";
+        stop.setAttribute("data-cs-effort-stop", String(index));
+        stop.textContent = button.textContent.trim();
+        stop.title = stop.textContent;
+        stop.setAttribute("aria-label", stop.textContent);
+        stops.appendChild(stop);
+      });
+      card.append(heading, input, stops);
+      const header = panel.querySelector(":scope > *");
+      if (header?.nextSibling) panel.insertBefore(card, header.nextSibling);
+      else panel.prepend(card);
+    }
+    const current = Math.max(0, buttons.findIndex((button) => button.getAttribute("aria-checked") === "true"));
+    updateEffortCard(card, buttons, current);
+  }
+  function findSpeedTrigger() {
+    return [...doc.querySelectorAll('button[aria-haspopup="menu"], [role="button"][aria-haspopup="menu"]')]
+      .find((button) => button.closest('[data-codex-composer], [data-codex-composer-root], [data-composer-card]') && SPEED_LABEL.test(normalizedText(`${button.getAttribute("aria-label")} ${button.title}`)));
+  }
+  function currentSpeedMode(trigger) {
+    const text = normalizedText(`${trigger?.textContent} ${trigger?.getAttribute("aria-label")} ${trigger?.title}`);
+    if (/ultrafast|ultra fast/.test(text)) return "ultrafast";
+    if (trigger?.getAttribute("aria-pressed") === "true" || /(^|\s)fast(\s|$)/.test(text) || trigger?.getAttribute("data-enabled") === "true") return "fast";
+    return "standard";
+  }
+  function ensureSpeedShortcuts(panel) {
+    const source = findSpeedTrigger();
+    let row = panel.querySelector("[data-cs-speed-shortcuts]");
+    if (!source || getSettings().effortPicker === false) { row?.remove(); return; }
+    if (!row) {
+      row = doc.createElement("div");
+      row.setAttribute("data-cs-speed-shortcuts", "true");
+      for (const [mode, label] of [["fast", "⚡ Fast"], ["ultrafast", "⚡⚡ Ultrafast"]]) {
+        const button = doc.createElement("button");
+        button.type = "button";
+        button.setAttribute("data-cs-speed-shortcut", mode);
+        button.setAttribute("aria-pressed", "false");
+        button.textContent = label;
+        row.appendChild(button);
+      }
+      const header = panel.querySelector(":scope > *");
+      if (header?.nextSibling) panel.insertBefore(row, header.nextSibling);
+      else panel.prepend(row);
+    }
+    const active = currentSpeedMode(source);
+    row.querySelectorAll("[data-cs-speed-shortcut]").forEach((button) => {
+      button.setAttribute("aria-pressed", button.getAttribute("data-cs-speed-shortcut") === active ? "true" : "false");
+    });
+  }
+  function findNativeSpeedOption(mode) {
+    const menus = [...doc.querySelectorAll('[role="menu"][aria-label], [id$="-menu"][aria-label]')]
+      .filter((menu) => !isModelEffortMenuLabel(menu.getAttribute("aria-label")));
+    const menu = menus.find((item) => SPEED_MENU_WORDS.some((word) => normalizedText(item.getAttribute("aria-label")).includes(word)))
+      || menus.find((item) => /fast|ultrafast|standard|normal/i.test(item.textContent || ""));
+    if (!menu) return null;
+    return [...menu.querySelectorAll('[role="menuitemradio"], [role="menuitem"], [role="option"], button')].find((option) => {
+      const label = normalizedText(option.textContent);
+      if (mode === "ultrafast") return /ultrafast|ultra fast/.test(label);
+      if (mode === "fast") return /(^|\s)fast(\s|$)/.test(label) && !/ultrafast|ultra fast/.test(label);
+      return /standard|normal|default|balanced|标准|普通|默认/.test(label);
+    }) || null;
+  }
+  async function chooseSpeed(mode) {
+    const source = findSpeedTrigger();
+    const modelTrigger = [...doc.querySelectorAll('button[aria-haspopup="menu"], [role="button"][aria-haspopup="menu"]')]
+      .find((button) => /select model|choose model|模型/i.test(`${button.getAttribute("aria-label")} ${button.title}`));
+    if (!source) return;
+    const next = currentSpeedMode(source) === mode ? "standard" : mode;
+    source.click();
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    await nextFrame();
+    await nextFrame();
+    const option = findNativeSpeedOption(next);
+    if (option) option.click();
+    if (modelTrigger?.isConnected) {
+      await nextFrame();
+      modelTrigger.click();
+    }
+    schedule();
+  }
+  function selectEffortFromCard(target) {
+    const card = target.closest?.("[data-cs-effort-range-card]");
+    if (!card) return;
+    const panel = card.closest('[role="menu"][aria-label]');
+    const buttons = panel && readTierButtons(panel);
+    if (!buttons?.length) return;
+    const index = target.matches?.("[data-cs-effort-stop]")
+      ? Number(target.getAttribute("data-cs-effort-stop"))
+      : Number(target.value);
+    if (!Number.isInteger(index) || index < 0 || index >= buttons.length) return;
+    updateEffortCard(card, buttons, index);
+    if (target.matches?.("[data-cs-effort-stop]")) buttons[index].click();
+  }
+  const changed = (event) => {
+    const input = event.target;
+    if (input?.matches?.('[data-cs-effort-input]')) selectEffortFromCard(input);
+  };
+  const rangeKeydown = (event) => {
+    if (event.target?.matches?.('[data-cs-effort-input]') && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) {
+      event.stopPropagation();
+    }
+  };
+  const commitEffort = (event) => {
+    const input = event.target;
+    if (!input?.matches?.('[data-cs-effort-input]')) return;
+    const card = input.closest("[data-cs-effort-range-card]");
+    const panel = card?.closest('[role="menu"][aria-label]');
+    const buttons = panel && readTierButtons(panel);
+    const button = buttons?.[Number(input.value)];
+    if (button && button.getAttribute("aria-checked") !== "true") button.click();
+  };
+  const clickStop = (event) => {
+    const stop = event.target?.closest?.("[data-cs-effort-stop]");
+    if (stop) selectEffortFromCard(stop);
+    const speed = event.target?.closest?.("[data-cs-speed-shortcut]");
+    if (speed) {
+      event.preventDefault();
+      event.stopPropagation();
+      void chooseSpeed(speed.getAttribute("data-cs-speed-shortcut"));
+    }
+  };
+
+  function sync() {
+    frame = 0;
+    const enabled = getSettings().effortPicker !== false;
+    doc.documentElement?.setAttribute("data-cs-effort-picker-motion", getSettings().effortPickerMotion === false || getSettings().reduceMotion ? "off" : "on");
+    doc.documentElement?.setAttribute("data-cs-effort-picker-magnetic", getSettings().effortPickerMagnetic === false ? "off" : "on");
+    const menus = [...doc.querySelectorAll('[role="menu"][aria-label], [role="dialog"][aria-label], [id$="-menu"][aria-label]')];
+    for (const menu of menus) {
+      const isModelMenu = isModelEffortMenuLabel(menu.getAttribute("aria-label"));
+      const isSpeedMenu = SPEED_MENU_WORDS.some((word) => normalizedText(menu.getAttribute("aria-label")).includes(word));
+      menu.toggleAttribute("data-cs-speed-menu", enabled && isSpeedMenu);
+      if (!enabled || !isModelMenu) {
+        menu.removeAttribute("data-cs-model-effort-menu");
+        menu.querySelectorAll("[data-cs-effort-range-card], [data-cs-speed-shortcuts]").forEach((card) => card.remove());
+        menu.querySelectorAll("[data-cs-picker-section], [data-cs-picker-search]").forEach((el) => {
+          el.removeAttribute("data-cs-picker-section");
+          el.removeAttribute("data-cs-picker-search");
+        });
+        continue;
+      }
+      menu.setAttribute("data-cs-model-effort-menu", "true");
+      for (const group of menu.querySelectorAll('[role="group"][aria-label]')) {
+        const groupLabel = normalizedText(group.getAttribute("aria-label"));
+        if (/model|模型/.test(groupLabel)) group.setAttribute("data-cs-picker-section", "model");
+        else if (/think|effort|推理|思考/.test(groupLabel)) group.setAttribute("data-cs-picker-section", "effort");
+      }
+      const thinkingPanel = [...menu.querySelectorAll('[role="menu"][aria-label], [role="group"][aria-label]')]
+        .find((node) => /think|effort|推理|思考/i.test(node.getAttribute("aria-label") || ""));
+      if (thinkingPanel) {
+        ensureSpeedShortcuts(thinkingPanel);
+        ensureEffortCard(thinkingPanel);
+      }
+      for (const input of menu.querySelectorAll('input[type="search"], input:not([type])')) input.setAttribute("data-cs-picker-search", "true");
+    }
+
+    for (const button of doc.querySelectorAll('button[aria-haspopup="menu"], [role="button"][aria-haspopup="menu"]')) {
+      const label = normalizedText(`${button.getAttribute("aria-label")} ${button.title}`);
+      const inComposer = button.closest('[data-codex-composer], [data-codex-composer-root], [data-composer-card]');
+      if (enabled && inComposer && SPEED_LABEL.test(label)) button.setAttribute("data-cs-picker-speed-control", "true");
+      else button.removeAttribute("data-cs-picker-speed-control");
+    }
+
+  }
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };
+  const observer = new MutationObserver(schedule);
+  observer.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-label", "aria-expanded", "aria-checked", "aria-selected", "aria-disabled", "disabled", "hidden", "role"] });
+  doc.addEventListener("input", changed, true);
+  doc.addEventListener("change", commitEffort, true);
+  doc.addEventListener("click", clickStop, true);
+  doc.addEventListener("keydown", rangeKeydown, true);
+  sync();
+  signal?.addEventListener("abort", destroy, { once: true });
+  function destroy() {
+    observer.disconnect();
+    if (frame) cancelAnimationFrame(frame);
+    doc.removeEventListener("input", changed, true);
+    doc.removeEventListener("change", commitEffort, true);
+    doc.removeEventListener("click", clickStop, true);
+    doc.removeEventListener("keydown", rangeKeydown, true);
+    doc.documentElement?.removeAttribute("data-cs-effort-picker-motion");
+    doc.documentElement?.removeAttribute("data-cs-effort-picker-magnetic");
+    for (const el of doc.querySelectorAll('[data-cs-model-effort-menu], [data-cs-picker-speed-control], [data-cs-speed-menu]')) {
+      el.removeAttribute("data-cs-model-effort-menu");
+      el.removeAttribute("data-cs-picker-speed-control");
+      el.removeAttribute("data-cs-speed-menu");
+    }
+    for (const el of doc.querySelectorAll('[data-cs-picker-section], [data-cs-picker-search]')) {
+      for (const attr of ["data-cs-picker-section", "data-cs-picker-search"]) el.removeAttribute(attr);
+      el.style.removeProperty("--cs-range-progress");
+      el.style.removeProperty("--cs-effort-color");
+    }
+    for (const card of doc.querySelectorAll("[data-cs-effort-range-card], [data-cs-speed-shortcuts]")) card.remove();
+  }
+  return { refresh: schedule, destroy };
+}
+
 // --- shared/workspace-ux.mjs ---
 // Active sessions bell shelf, active-first CSS pinning, Cmd/Ctrl+K local quick search modal,
 // reasoning effort accent coloring & editorial question/approval card visual polish.
 // Zero runtime dependencies; Desktop & Web dual-host safe.
+
+function normalizeViewportDelta(delta, span) {
+  const divisor = Number.isFinite(span) ? Math.max(1, span) : 1;
+  return Math.max(-1, Math.min(1, (Number.isFinite(delta) ? delta : 0) / divisor));
+}
+
+function calculateDockPlacement({ viewportWidth, viewportHeight, dockWidth, dockHeight, drawerWidth, drawerHeight, offset = { x: 0, y: 0 } }) {
+  const vw = Math.max(1, viewportWidth || 1), vh = Math.max(1, viewportHeight || 1), margin = 8;
+  const dw = Math.min(Math.max(0, dockWidth || 0), Math.max(0, vw - margin * 2));
+  const dh = Math.min(Math.max(0, dockHeight || 0), Math.max(0, vh - margin * 2));
+  const rw = Math.min(Math.max(0, drawerWidth || 0), Math.max(0, vw - margin * 2));
+  const rh = Math.min(Math.max(0, drawerHeight || 0), Math.max(0, vh - margin * 2));
+  const left = Math.round(Math.max(margin, Math.min(vw - dw - margin, vw - 72 - dw + (offset.x || 0) * Math.max(1, vw - dw - 16))));
+  const top = Math.round(Math.max(margin, Math.min(vh - dh - margin, 64 + (offset.y || 0) * Math.max(1, vh - dh - 16))));
+  const drawerLeft = Math.round(Math.max(margin, Math.min(vw - rw - margin, left + dw - rw)));
+  const below = top + dh + 6;
+  const drawerTop = Math.round(below + rh <= vh - margin ? below : Math.max(margin, top - rh - 8));
+  return { left, top, drawerLeft, drawerTop };
+}
+
+function isLikelyModelControl(label) {
+  const text = String(label || "").trim();
+  if (!text || /send|submit|message|发送|提交|停止|stop/i.test(text)) return false;
+  return /\bmodel\b|\bselect\s+model\b|\bchoose\s+model\b|\bchange\s+model\b|模型(?:选择器|选择|切换)?/i.test(text);
+}
+
+function isModelControlCandidate(el) {
+  if (!el || typeof el.closest !== "function") return false;
+  if (el.closest('[role="menu"], [role="listbox"], [role="option"], [role="menuitem"], [role="dialog"], [data-radix-popper-content-wrapper]')) return false;
+  const text = `${el.textContent || ""} ${el.getAttribute?.("aria-label") || ""} ${el.getAttribute?.("title") || ""}`;
+  if (/send|submit|message|发送|提交|停止|stop/i.test(text)) return false;
+  return isLikelyModelControl(text) || /model/i.test(el.getAttribute?.("data-testid") || "");
+}
+
+function isReasoningSliderLabel(label) {
+  return /\b(?:reasoning|effort|thinking\s*(?:strength|level|effort))\b|思考强度|推理强度/i.test(String(label || ""));
+}
+
+function rangeProgressPercent(value, min, max) {
+  const low = Number.isFinite(Number(min)) ? Number(min) : 0;
+  const high = Number.isFinite(Number(max)) ? Number(max) : 100;
+  if (high <= low) return 0;
+  const current = Number.isFinite(Number(value)) ? Number(value) : low;
+  return Math.max(0, Math.min(100, ((current - low) / (high - low)) * 100));
+}
+
+const MODEL_CONTROL_SELECTOR = '[data-codex-composer] button, [data-codex-composer] [role="button"], [data-codex-composer] [role="combobox"], [data-codex-composer-root] button, [data-codex-composer-root] [role="button"], [data-codex-composer-root] [role="combobox"], [data-composer-card] button, [data-composer-card] [role="button"], [data-composer-card] [role="combobox"], [data-testid*="model" i][role="button"]';
+const REASONING_RANGE_SELECTOR = '[data-codex-composer] input[type="range"], [data-codex-composer-root] input[type="range"], [data-composer-card] input[type="range"]';
 
 const WORKSPACE_UX_CSS = `
 /* 1. Active-first sidebar pinning (pure CSS order, safe for React DOM) */
@@ -4394,13 +4928,21 @@ html[data-cs-active-first="true"] [data-cs-ongoing-item="true"] {
 /* 2. Active Sessions Bell & Quick Search Trigger (offset left of right-sidebar toggle) */
 .cs-ws-dock {
   position: fixed;
-  top: 12px;
+  top: 64px;
   right: 72px;
   z-index: 2147483002;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  pointer-events: auto;
+  pointer-events: none;
+}
+.cs-ws-dock[data-dragging="true"] {
+  cursor: grabbing;
+}
+.cs-ws-dock[data-dragging="true"] .cs-ws-btn {
+  cursor: grabbing;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .cs-ws-dock[data-hidden="true"] {
   display: none;
@@ -4419,13 +4961,25 @@ html[data-cs-active-first="true"] [data-cs-ongoing-item="true"] {
   -webkit-backdrop-filter: blur(14px) saturate(1.35);
   color: var(--cs-ov-ink, #161616);
   font-size: 11.5px;
+  line-height: 1;
   font-weight: 600;
   cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   transition: border-color 160ms ease, transform 140ms ease;
 }
 .cs-ws-btn:hover {
   border-color: var(--cs-ov-accent, #D97757);
+}
+.cs-ws-bell-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  line-height: 1;
+  flex: 0 0 16px;
 }
 .cs-ws-btn:active {
   transform: scale(0.96);
@@ -4623,6 +5177,88 @@ html[data-cs-effort-accent="true"] [data-cs-effort-rung="max"] {
   border-color: rgba(168, 85, 247, 0.42) !important;
 }
 
+/* Model and reasoning controls keep host behavior; only their presentation is enhanced. */
+[data-cs-model-control] {
+  min-height: 34px;
+  border: 1px solid color-mix(in srgb, var(--cs-ov-border, rgba(128,128,128,.24)) 82%, transparent) !important;
+  border-radius: 11px !important;
+  background: color-mix(in srgb, var(--cs-ov-surface, #fff) 88%, transparent) !important;
+  color: var(--cs-ov-ink, inherit) !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04), inset 0 1px rgba(255,255,255,.22);
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+[data-cs-model-control]:hover {
+  border-color: color-mix(in srgb, var(--cs-ov-accent, #D97757) 42%, var(--cs-ov-border, #888)) !important;
+  background: color-mix(in srgb, var(--cs-ov-accent, #D97757) 7%, var(--cs-ov-surface, #fff)) !important;
+}
+[data-cs-model-control][aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--cs-ov-accent, #D97757) 58%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cs-ov-accent, #D97757) 13%, transparent);
+}
+[data-cs-reasoning-slider] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 28px;
+  background: transparent;
+  accent-color: var(--cs-ov-accent, #D97757);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+[data-cs-reasoning-slider]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right,
+    var(--cs-ov-accent, #D97757) 0 var(--cs-range-progress, 0%),
+    color-mix(in srgb, var(--cs-ov-border, #aaa) 62%, transparent) var(--cs-range-progress, 0%) 100%);
+}
+[data-cs-reasoning-slider]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 2px solid var(--cs-ov-accent, #D97757);
+  border-radius: 50%;
+  background: var(--cs-ov-surface, #fff);
+  box-shadow: 0 1px 4px rgba(0,0,0,.18);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+[data-cs-reasoning-slider]::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cs-ov-border, #aaa) 62%, transparent);
+}
+[data-cs-reasoning-slider]::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--cs-ov-accent, #D97757);
+}
+[data-cs-reasoning-slider]::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--cs-ov-accent, #D97757);
+  border-radius: 50%;
+  background: var(--cs-ov-surface, #fff);
+  box-shadow: 0 1px 4px rgba(0,0,0,.18);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+[data-cs-reasoning-slider]:hover::-webkit-slider-thumb,
+[data-cs-reasoning-slider]:active::-webkit-slider-thumb,
+[data-cs-reasoning-slider]:hover::-moz-range-thumb,
+[data-cs-reasoning-slider]:active::-moz-range-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cs-ov-accent, #D97757) 14%, transparent);
+}
+[data-cs-model-control]:focus-visible,
+[data-cs-reasoning-slider]:focus-visible {
+  outline: 2px solid var(--cs-ov-accent, #D97757) !important;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-cs-model-control],
+  [data-cs-reasoning-slider]::-webkit-slider-thumb,
+  [data-cs-reasoning-slider]::-moz-range-thumb { transition: none; }
+}
+
 /* 5. Editorial Question / Approval Card Polish */
 html[data-cs-question-card="true"] [data-approval-key],
 html[data-cs-question-card="true"] [data-question-key],
@@ -4656,7 +5292,7 @@ function filterSearchEntries(entries, query) {
 }
 
 function createWorkspaceUxEngine(opts) {
-  const { doc, hostType, overlayRoot, getSettings, getLocale, getActiveSessions, isBlocked } = opts;
+  const { doc, hostType, overlayRoot, getSettings, getLocale, getActiveSessions, isBlocked, onDockOffsetChange } = opts;
 
   let drawerOpen = false;
   let searchOpen = false;
@@ -4679,6 +5315,7 @@ function createWorkspaceUxEngine(opts) {
   bellBtn.type = "button";
   bellBtn.className = "cs-ws-btn";
   const bellIcon = doc.createElement("span");
+  bellIcon.className = "cs-ws-bell-icon";
   bellIcon.textContent = "🔔";
   const bellCount = doc.createElement("span");
   bellCount.className = "cs-ws-badge";
@@ -4712,6 +5349,107 @@ function createWorkspaceUxEngine(opts) {
   modal.append(inWrap, resultsEl);
   backdrop.appendChild(modal);
   overlayRoot.appendChild(backdrop);
+
+  let dockOffset = { ...(getSettings().workspaceDockOffset || { x: 0, y: 0 }) };
+  let dockPointer = null;
+  let suppressDockClick = false;
+  let suppressDockClickTimer = null;
+
+  function positionDock() {
+    if (dock.getAttribute("data-hidden") === "true") return;
+    const rect = dock.getBoundingClientRect();
+    const width = rect.width || dock.offsetWidth || 100;
+    const height = rect.height || dock.offsetHeight || 28;
+    const drawerRect = drawer.getBoundingClientRect();
+    const drawerWidth = drawerRect.width || drawer.offsetWidth || Math.min(268, window.innerWidth - 16);
+    const drawerHeight = drawerRect.height || drawer.offsetHeight || Math.min(320, window.innerHeight - 16);
+    const placement = calculateDockPlacement({ viewportWidth: window.innerWidth, viewportHeight: window.innerHeight, dockWidth: width, dockHeight: height, drawerWidth, drawerHeight, offset: dockOffset });
+    dock.style.left = `${placement.left}px`;
+    dock.style.right = "auto";
+    dock.style.top = `${placement.top}px`;
+    drawer.style.maxWidth = "calc(100vw - 16px)";
+    drawer.style.maxHeight = "calc(100vh - 16px)";
+    drawer.style.left = `${placement.drawerLeft}px`;
+    drawer.style.right = "auto";
+    drawer.style.top = `${placement.drawerTop}px`;
+  }
+
+  function stopDockPointer(ev) {
+    if (!dockPointer || (ev?.pointerId !== undefined && ev.pointerId !== dockPointer.id)) return;
+    window.removeEventListener("pointermove", moveDockPointer);
+    window.removeEventListener("pointerup", stopDockPointer);
+    window.removeEventListener("pointercancel", stopDockPointer);
+    if (dockPointer.dragging) {
+      dock.removeAttribute("data-dragging");
+      if (ev?.type === "pointerup") {
+        if (typeof onDockOffsetChange === "function") onDockOffsetChange({ ...dockOffset });
+        suppressDockClick = true;
+        if (suppressDockClickTimer) clearTimeout(suppressDockClickTimer);
+        suppressDockClickTimer = setTimeout(() => {
+          suppressDockClick = false;
+          suppressDockClickTimer = null;
+        }, 350);
+      }
+    }
+    dockPointer = null;
+  }
+
+  function moveDockPointer(ev) {
+    if (!dockPointer || ev.pointerId !== dockPointer.id) return;
+    const dx = ev.clientX - dockPointer.x;
+    const dy = ev.clientY - dockPointer.y;
+    if (!dockPointer.dragging && Math.hypot(dx, dy) > 5) {
+      dockPointer.dragging = true;
+      dock.setAttribute("data-dragging", "true");
+    }
+    if (!dockPointer.dragging) return;
+    ev.preventDefault();
+    dockOffset = {
+      x: Math.max(-1, Math.min(1, dockPointer.offsetX + normalizeViewportDelta(dx, dockPointer.travelX))),
+      y: Math.max(-1, Math.min(1, dockPointer.offsetY + normalizeViewportDelta(dy, dockPointer.travelY))),
+    };
+    positionDock();
+  }
+
+  dock.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0) return;
+    const rect = dock.getBoundingClientRect();
+    dockPointer = {
+      id: ev.pointerId,
+      x: ev.clientX,
+      y: ev.clientY,
+      offsetX: dockOffset.x,
+      offsetY: dockOffset.y,
+      travelX: Math.max(1, window.innerWidth - rect.width - 16),
+      travelY: Math.max(1, window.innerHeight - rect.height - 16),
+      dragging: false,
+    };
+    window.addEventListener("pointermove", moveDockPointer, { passive: false });
+    window.addEventListener("pointerup", stopDockPointer);
+    window.addEventListener("pointercancel", stopDockPointer);
+  });
+
+  dock.addEventListener("dblclick", (ev) => {
+    ev.preventDefault();
+    dockOffset = { x: 0, y: 0 };
+    positionDock();
+    if (typeof onDockOffsetChange === "function") onDockOffsetChange({ ...dockOffset });
+  });
+
+  window.addEventListener("resize", positionDock);
+
+  function updateRangeProgress(input) {
+    const progress = `${rangeProgressPercent(input.value, input.min, input.max)}%`;
+    if (input.style.getPropertyValue("--cs-range-progress") !== progress) {
+      input.style.setProperty("--cs-range-progress", progress);
+    }
+  }
+
+  function onReasoningSliderInput(ev) {
+    if (ev.target?.matches?.("[data-cs-reasoning-slider]")) updateRangeProgress(ev.target);
+  }
+
+  doc.addEventListener("input", onReasoningSliderInput, true);
 
   function collectActiveRows() {
     const external = typeof getActiveSessions === "function" ? getActiveSessions() : [];
@@ -4921,6 +5659,8 @@ function createWorkspaceUxEngine(opts) {
     }
     bellBtn.style.display = s.activeShelf ? "inline-flex" : "none";
     searchBtn.style.display = s.quickSearch ? "inline-flex" : "none";
+    if (!dockPointer?.dragging) dockOffset = { ...(s.workspaceDockOffset || { x: 0, y: 0 }) };
+    positionDock();
 
     // Effort button coloring (non-invasive attribute tag only)
     if (s.effortAccent) {
@@ -4940,13 +5680,51 @@ function createWorkspaceUxEngine(opts) {
         el.removeAttribute("data-cs-effort-rung");
       }
     }
+
+    const modelControls = new Set(doc.querySelectorAll(MODEL_CONTROL_SELECTOR));
+    for (const el of doc.querySelectorAll("[data-cs-model-control]")) {
+      if (!modelControls.has(el) || !isModelControlCandidate(el)) el.removeAttribute("data-cs-model-control");
+    }
+    for (const el of modelControls) {
+      if (isModelControlCandidate(el) && el.getAttribute("data-cs-model-control") !== "true") el.setAttribute("data-cs-model-control", "true");
+    }
+
+    const ranges = new Set(doc.querySelectorAll(REASONING_RANGE_SELECTOR));
+    for (const input of ranges) {
+      const labels = [input.getAttribute("aria-label"), input.getAttribute("title"), input.getAttribute("data-testid")];
+      for (const label of input.labels || []) labels.push(label.textContent);
+      const labelledBy = input.getAttribute("aria-labelledby");
+      if (labelledBy) {
+        for (const id of labelledBy.split(/\s+/)) labels.push(doc.getElementById(id)?.textContent);
+      }
+      let parent = input.parentElement;
+      for (let depth = 0; parent && depth < 3; depth += 1, parent = parent.parentElement) {
+        if (parent.matches?.("[data-codex-composer], [data-codex-composer-root], [data-composer-card]")) break;
+        labels.push(parent.getAttribute?.("aria-label"), parent.getAttribute?.("data-testid"), parent.textContent);
+      }
+      const isReasoningSlider = isReasoningSliderLabel(labels.filter(Boolean).join(" "));
+      if (isReasoningSlider && input.getAttribute("data-cs-reasoning-slider") !== "true") input.setAttribute("data-cs-reasoning-slider", "true");
+      else if (!isReasoningSlider) {
+        input.removeAttribute("data-cs-reasoning-slider");
+        input.style.removeProperty("--cs-range-progress");
+      }
+      if (isReasoningSlider) updateRangeProgress(input);
+    }
+    for (const input of doc.querySelectorAll("[data-cs-reasoning-slider]")) {
+      if (!ranges.has(input)) {
+        input.removeAttribute("data-cs-reasoning-slider");
+        input.style.removeProperty("--cs-range-progress");
+      }
+    }
   }
 
   searchBtn.addEventListener("click", (e) => {
+    if (suppressDockClick) { e.preventDefault(); e.stopImmediatePropagation(); suppressDockClick = false; return; }
     e.stopPropagation();
     openSearch();
   });
   bellBtn.addEventListener("click", (e) => {
+    if (suppressDockClick) { e.preventDefault(); e.stopImmediatePropagation(); suppressDockClick = false; return; }
     e.stopPropagation();
     drawerOpen = !drawerOpen;
     drawer.setAttribute("data-open", drawerOpen ? "true" : "false");
@@ -5009,6 +5787,12 @@ function createWorkspaceUxEngine(opts) {
       renderActiveDrawer();
     },
     destroy() {
+      window.removeEventListener("pointermove", moveDockPointer);
+      window.removeEventListener("pointerup", stopDockPointer);
+      window.removeEventListener("pointercancel", stopDockPointer);
+      window.removeEventListener("resize", positionDock);
+      if (suppressDockClickTimer) clearTimeout(suppressDockClickTimer);
+      doc.removeEventListener("input", onReasoningSliderInput, true);
       if (searchFlashTimer) clearTimeout(searchFlashTimer);
       if (searchFocusRaf !== null) cancelAnimationFrame(searchFocusRaf);
       doc.removeEventListener("keydown", onDocKeyDown, true);
@@ -5020,6 +5804,11 @@ function createWorkspaceUxEngine(opts) {
         root.removeAttribute("data-cs-question-card");
       }
       for (const el of doc.querySelectorAll("[data-cs-effort-rung]")) el.removeAttribute("data-cs-effort-rung");
+      for (const el of doc.querySelectorAll("[data-cs-model-control]")) el.removeAttribute("data-cs-model-control");
+      for (const el of doc.querySelectorAll("[data-cs-reasoning-slider]")) {
+        el.removeAttribute("data-cs-reasoning-slider");
+        el.style.removeProperty("--cs-range-progress");
+      }
       dock.remove();
       drawer.remove();
       backdrop.remove();
@@ -5038,10 +5827,12 @@ function createWorkspaceUxEngine(opts) {
 
 
 
+
 const OVERLAY_CSS = `
 ${PET_CSS}
 ${CHAT_UX_CSS}
 ${EFFECTS_CSS}
+${EFFORT_PICKER_CSS}
 ${WORKSPACE_UX_CSS}
 
 .cs-overlay-layer {
@@ -5759,7 +6550,17 @@ function startHostCompanion(config) {
     getLocale: () => lastLocale,
     getActiveSessions,
     isBlocked: () => lastFrameBlocked,
+    onDockOffsetChange: (workspaceDockOffset) => {
+      settings = normalizeSettings({ ...settings, workspaceDockOffset });
+      if (typeof api.storage?.get === "function" && typeof api.storage?.set === "function") {
+        api.storage.get()
+          .then((stored) => api.storage.set({ ...(stored || {}), workspaceDockOffset }))
+          .catch(() => {});
+      }
+    },
   });
+
+  const effortPicker = createEffortPickerPolish({ doc, getSettings: () => settings, signal: api.signal });
 
   function updatePetPlacementAndState(blockedOverride, opts) {
     lastLocale = doc.documentElement?.lang || navigator.language || "en";
@@ -5889,6 +6690,7 @@ function startHostCompanion(config) {
     chatUx.update();
     effects.update({ blocked });
     workspaceUx.update({ blocked });
+    effortPicker.refresh();
     updatePetPlacementAndState(blocked);
   }
 
@@ -6023,6 +6825,7 @@ function startHostCompanion(config) {
     chatUx.destroy();
     effects.destroy();
     workspaceUx.destroy();
+    effortPicker.destroy();
     closeAudioContext();
     if (typeof api.dom?.unmark === "function") {
       for (const [key] of activeMarks) {

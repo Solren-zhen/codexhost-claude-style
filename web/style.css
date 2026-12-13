@@ -865,6 +865,12 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-moti
   border-radius: 16px;
 }
 
+/* Keep CodexHost's scroll-edge fade from washing out work-process content. */
+html[data-cx-ext-claude-style-active] [data-step-process-body] {
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
 /* Composer card — tactile machined elevation & calm focus response (desktop only so mobile [data-phone] compositing stays intact) */
 @media (min-width: 769px) {
   html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off]) [data-composer-card] {
