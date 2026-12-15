@@ -102,6 +102,8 @@ assert.ok(clampedDock.left >= 8 && clampedDock.left + 120 <= 632);
 assert.ok(clampedDock.top >= 8 && clampedDock.top + 32 <= 472);
 assert.match(WORKSPACE_UX_CSS, /\.cs-ws-dock\s*\{[^}]*pointer-events:\s*none/s);
 assert.match(WORKSPACE_UX_CSS, /\.cs-ws-btn\s*\{[^}]*pointer-events:\s*auto/s);
+assert.match(WORKSPACE_UX_CSS, /\[data-cs-model-control\] \{[^}]*--cs-model-surface: var\(--dsw-alias-button-elevated-fill, transparent\)[^}]*background:[^;]*var\(--cs-model-surface\)/);
+assert.match(WORKSPACE_UX_CSS, /\[data-cs-model-control\]:hover \{[^}]*background:[^;]*var\(--cs-model-surface\)/);
 assert.match(WORKSPACE_UX_CSS, /\[data-cs-model-control\]\[aria-expanded="true"\]/);
 assert.match(WORKSPACE_UX_CSS, /prefers-reduced-motion:\s*reduce/);
 const hostEngineSource = fs.readFileSync(path.join(rootDir, "shared/host-engine.mjs"), "utf8");
