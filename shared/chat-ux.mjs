@@ -73,16 +73,15 @@ html[data-cs-process-rows="column"] [data-cs-process-row="true"] {
   margin: 4px 0;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid var(--cs-ov-border, rgba(128, 128, 128, 0.2));
-  background: color-mix(in srgb, var(--cs-ov-surface, #fff) 72%, transparent);
-  color: var(--cs-ov-muted, #70696b);
+  border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.2));
+  background: color-mix(in srgb, var(--dsw-alias-button-elevated-fill, transparent) 72%, transparent);
+  color: var(--dsw-alias-label-primary, inherit);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
 }
 .cs-file-merge-badge:hover {
-  color: var(--cs-ov-ink, #161616);
-  border-color: var(--cs-ov-accent, #D97757);
+  border-color: var(--dsw-alias-brand-primary, #D97757);
 }
 [data-cs-file-hidden="true"] {
   display: none !important;
