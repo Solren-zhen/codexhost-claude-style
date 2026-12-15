@@ -5179,17 +5179,18 @@ html[data-cs-effort-accent="true"] [data-cs-effort-rung="max"] {
 
 /* Model and reasoning controls keep host behavior; only their presentation is enhanced. */
 [data-cs-model-control] {
+  --cs-model-surface: var(--dsw-alias-button-elevated-fill, transparent);
   min-height: 34px;
   border: 1px solid color-mix(in srgb, var(--cs-ov-border, rgba(128,128,128,.24)) 82%, transparent) !important;
   border-radius: 11px !important;
-  background: color-mix(in srgb, var(--cs-ov-surface, #fff) 88%, transparent) !important;
-  color: var(--cs-ov-ink, inherit) !important;
+  background: color-mix(in srgb, var(--cs-model-surface) 88%, transparent) !important;
+  color: var(--dsw-alias-label-primary, inherit) !important;
   box-shadow: 0 1px 2px rgba(0,0,0,.04), inset 0 1px rgba(255,255,255,.22);
   transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 [data-cs-model-control]:hover {
   border-color: color-mix(in srgb, var(--cs-ov-accent, #D97757) 42%, var(--cs-ov-border, #888)) !important;
-  background: color-mix(in srgb, var(--cs-ov-accent, #D97757) 7%, var(--cs-ov-surface, #fff)) !important;
+  background: color-mix(in srgb, var(--cs-ov-accent, #D97757) 7%, var(--cs-model-surface)) !important;
 }
 [data-cs-model-control][aria-expanded="true"] {
   border-color: color-mix(in srgb, var(--cs-ov-accent, #D97757) 58%, transparent) !important;
