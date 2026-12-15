@@ -194,6 +194,8 @@ await import("../web/index.mjs");
 await import("../page/index.mjs");
 
 const webCss = fs.readFileSync(path.join(rootDir, "web/style.css"), "utf8");
+assert.match(webCss, /\[data-chat-running="true"\] > \[class\*="runningContent"\],[^{]*\{\s*animation: cs-web-busy-breathe/);
+assert.doesNotMatch(webCss, /\[data-chat-running="true"\]\s*(?:,[^{]*)?\{\s*animation: cs-web-busy-breathe/, "keep the running divider outside the glow");
 const desktopCss = fs.readFileSync(path.join(rootDir, "desktop/style.css"), "utf8");
 assert.ok(webCss.includes("sidebar-glass-frosted") && webCss.includes("sidebar-glass-liquid"), "web/style.css must define frosted & liquid sidebar glass modes");
 assert.match(webCss, /html\[data-cx-ext-claude-style-active\]\s+\[data-step-process-body\]\s*\{[^}]*mask-image:\s*none\s*!important;[^}]*-webkit-mask-image:\s*none\s*!important;/, "work-process scroll-edge masks must be disabled while the web extension is active");
