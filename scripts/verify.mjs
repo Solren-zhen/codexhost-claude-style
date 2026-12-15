@@ -13,7 +13,7 @@ import {
   normalizeSettings,
   resolvePalette,
 } from "../shared/presets.mjs";
-import { hasRichMarkdownSyntax, renderSafeMarkdownToDom } from "../shared/chat-ux.mjs";
+import { CHAT_UX_CSS, hasRichMarkdownSyntax, renderSafeMarkdownToDom } from "../shared/chat-ux.mjs";
 import { EFFORT_PICKER_CSS, effortTierColor, isModelEffortMenuLabel } from "../shared/effort-picker.mjs";
 import {
   filterSearchEntries,
@@ -104,6 +104,8 @@ assert.match(WORKSPACE_UX_CSS, /\.cs-ws-dock\s*\{[^}]*pointer-events:\s*none/s);
 assert.match(WORKSPACE_UX_CSS, /\.cs-ws-btn\s*\{[^}]*pointer-events:\s*auto/s);
 assert.match(WORKSPACE_UX_CSS, /\[data-cs-model-control\]\[aria-expanded="true"\]/);
 assert.match(WORKSPACE_UX_CSS, /prefers-reduced-motion:\s*reduce/);
+assert.match(CHAT_UX_CSS, /\.cs-file-merge-badge \{[^}]*--dsw-alias-button-elevated-fill[^}]*--dsw-alias-label-primary/);
+assert.doesNotMatch(CHAT_UX_CSS, /\.cs-file-merge-badge(?::hover)? \{[^}]*--cs-ov-/);
 const hostEngineSource = fs.readFileSync(path.join(rootDir, "shared/host-engine.mjs"), "utf8");
 assert.match(hostEngineSource, /onDockOffsetChange:[\s\S]*?workspaceDockOffset[\s\S]*?api\.storage\.get\(\)[\s\S]*?api\.storage\.set\(\{ \.\.\.\(stored \|\| \{\}\), workspaceDockOffset \}\)/,
   "dock position must persist without replacing other extension settings");
