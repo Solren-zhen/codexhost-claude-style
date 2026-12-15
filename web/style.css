@@ -858,8 +858,14 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-type-system]
   font-family: "Anthropic Mono", "ClaudeStyle Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
 }
 
-/* Quiet editorial breathing state (blanket opacity:0 turn-in removed to eliminate flicker during streaming/scrolling) */
-html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-motion]) [data-chat-running="true"],
+/* The host places the optional divider above the visible status row. */
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-motion]) [data-chat-running="true"] > [class*="runningContent"] {
+  padding: 5px 12px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-motion]) [data-chat-running="true"] > [class*="runningContent"],
 html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-reduced-motion]) .dsh-turn-mark-busy {
   animation: cs-web-busy-breathe 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   border-radius: 16px;
@@ -1022,6 +1028,7 @@ html[data-cx-ext-claude-style-active][data-cx-ext-claude-style-reduced-motion] [
 @media (prefers-reduced-motion: reduce) {
   html[data-cx-ext-claude-style-active] [data-chat-turn][data-chat-flow-kind],
   html[data-cx-ext-claude-style-active] [data-chat-running="true"],
+  html[data-cx-ext-claude-style-active] [data-chat-running="true"] > [class*="runningContent"],
   html[data-cx-ext-claude-style-active] .dsh-turn-mark-busy {
     animation: none !important;
   }
