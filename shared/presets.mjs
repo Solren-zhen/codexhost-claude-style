@@ -4,39 +4,41 @@
 export const PRESETS = [
   {
     id: "claude",
-    name: { en: "Claude", "zh-CN": "Claude 暖白/墨黑" },
+    name: { en: "Claude", "zh-CN": "Claude 纯白/墨黑" },
     tagline: {
-      en: "Genuine Claude Desktop warm ivory paper & carbon ink with terracotta",
-      "zh-CN": "还原原版 Claude Desktop 暖象牙纸白、石墨深灰与暖陶土橙",
+      en: "Claude Desktop's clean white canvas, carbon ink & terracotta",
+      "zh-CN": "还原原版 Claude Desktop 纯白画布、石墨墨色与暖陶土橙",
     },
     accent: "#D97757",
     accentHover: { light: "#C46343", dark: "#EB9170" },
     accentActive: { light: "rgba(246, 136, 98, 0.26)", dark: "rgba(217, 119, 87, 0.30)" },
     accentTint: { light: "#F6DED7", dark: "#48261B" },
+    brandText: { light: "#FFFFFF", dark: "#FBFBFB" },
     light: {
-      bg: "#FAF9F5",
-      surface: "#F5F4EF",
+      bg: "#FFFFFF",
+      surface: "#FFFFFF",
       elevated: "#FFFFFF",
-      surface3: "#F5F4EF",
+      surface3: "#FFFFFF",
       overlay: "#FFFFFF",
-      sidebar: "#F5F4EF",
+      sidebar: "#FAFAFA",
+      inputSurface: "#FFFFFF",
       codeBg: "#FFFFFF",
-      inlineCodeBg: "rgba(20, 20, 19, 0.05)",
-      codeFg: "#141413",
-      userBubble: "#F0EEE6",
-      hoverWash: "rgba(20, 20, 19, 0.06)",
-      hoverSolid: "#EAE8E1",
-      text: "#141413",
-      secondary: "#6E6B63",
-      muted: "#8F8B82",
-      caption: "#B0ACA2",
-      border: "#E8E6DF",
-      border2: "#DDDAD0",
-      border3: "#CCC8BC",
+      inlineCodeBg: "rgba(6, 6, 6, 0.05)",
+      codeFg: "#161616",
+      userBubble: "#F4F2F3",
+      hoverWash: "rgba(6, 6, 6, 0.08)",
+      hoverSolid: "#F4F4F4",
+      text: "#161616",
+      secondary: "#70696B",
+      muted: "#91888B",
+      caption: "#B2ACAE",
+      border: "#E9E9E9",
+      border2: "#DEDEDE",
+      border3: "#CFCFCF",
       link: "#BF6446",
       proseLink: "#184F95",
       proseLinkHover: "#A35035",
-      logoInk: "#141413",
+      logoInk: "#161616",
     },
     dark: {
       bg: "#191919",
@@ -45,6 +47,7 @@ export const PRESETS = [
       surface3: "#323232",
       overlay: "#282828",
       sidebar: "#1F1F1F",
+      inputSurface: "#141414",
       codeBg: "#212121",
       inlineCodeBg: "rgba(255, 255, 255, 0.05)",
       codeFg: "#FDFDFD",
@@ -75,13 +78,15 @@ export const PRESETS = [
     accentHover: { light: "#3D56E9", dark: "#6A84FF" },
     accentActive: { light: "rgba(95, 124, 255, 0.26)", dark: "rgba(77, 107, 254, 0.30)" },
     accentTint: { light: "#DCE4F7", dark: "#252F4C" },
+    brandText: { light: "#FBFCFF", dark: "#F2F7FF" },
     light: {
       bg: "#FBFCFF",
       surface: "#FBFCFF",
-      elevated: "#FFFFFF",
+      elevated: "#FBFCFF",
       surface3: "#FCFDFF",
       overlay: "#FFFFFF",
       sidebar: "#F7F9FF",
+      inputSurface: "#FFFFFF",
       codeBg: "#FFFFFF",
       inlineCodeBg: "rgba(4, 4, 6, 0.05)",
       codeFg: "#0F1115",
@@ -92,9 +97,9 @@ export const PRESETS = [
       secondary: "#646871",
       muted: "#848892",
       caption: "#A7ABB3",
-      border: "#E1E5F0",
-      border2: "#D5DAE8",
-      border3: "#C5CCDE",
+      border: "#E5E6E9",
+      border2: "#DBDCDE",
+      border3: "#CCCDCF",
       link: "#3E57E0",
       proseLink: "#3B56D9",
       proseLinkHover: "#2E41C0",
@@ -107,6 +112,7 @@ export const PRESETS = [
       surface3: "#2B2F37",
       overlay: "#22252D",
       sidebar: "#13161D",
+      inputSurface: "#0E1117",
       codeBg: "#1B1E26",
       inlineCodeBg: "rgba(251, 255, 255, 0.05)",
       codeFg: "#EEF1F8",
@@ -137,13 +143,15 @@ export const PRESETS = [
     accentHover: { light: "#A15425", dark: "#C78055" },
     accentActive: { light: "rgba(208, 121, 68, 0.26)", dark: "rgba(181, 103, 58, 0.30)" },
     accentTint: { light: "#F4DFD4", dark: "#462716" },
+    brandText: { light: "#F7F1E3", dark: "#FFFDF7" },
     light: {
       bg: "#F7F1E3",
       surface: "#F7F1E3",
-      elevated: "#F5F5F5",
+      elevated: "#F7F1E3",
       surface3: "#F8F2E4",
       overlay: "#F5F5F5",
       sidebar: "#F7F0E1",
+      inputSurface: "#F5F5F5",
       codeBg: "#F5F5F5",
       inlineCodeBg: "rgba(3, 1, 0, 0.05)",
       codeFg: "#2A241C",
@@ -169,6 +177,7 @@ export const PRESETS = [
       surface3: "#36332F",
       overlay: "#2D2925",
       sidebar: "#1D1A16",
+      inputSurface: "#171511",
       codeBg: "#26221E",
       inlineCodeBg: "rgba(255, 255, 250, 0.05)",
       codeFg: "#F3ECDF",
@@ -199,13 +208,15 @@ export const PRESETS = [
     accentHover: { light: "#287C5D", dark: "#5BA487" },
     accentActive: { light: "rgba(74, 166, 131, 0.26)", dark: "rgba(63, 143, 111, 0.30)" },
     accentTint: { light: "#D4EADF", dark: "#0F3929" },
+    brandText: { light: "#F7FBF7", dark: "#F5FDF8" },
     light: {
       bg: "#F7FBF7",
       surface: "#F7FBF7",
-      elevated: "#FDFDFD",
+      elevated: "#F7FBF7",
       surface3: "#F8FCF8",
       overlay: "#FDFDFD",
       sidebar: "#F6FBF6",
+      inputSurface: "#FDFDFD",
       codeBg: "#FDFDFD",
       inlineCodeBg: "rgba(3, 4, 3, 0.05)",
       codeFg: "#14201A",
@@ -216,9 +227,9 @@ export const PRESETS = [
       secondary: "#606960",
       muted: "#7F897F",
       caption: "#A3ABA3",
-      border: "#DDE5DD",
-      border2: "#CFD9CF",
-      border3: "#BFCBC0",
+      border: "#E1E5E1",
+      border2: "#D7DBD7",
+      border3: "#C8CCC8",
       link: "#2D795C",
       proseLink: "#256B50",
       proseLinkHover: "#196348",
@@ -231,6 +242,7 @@ export const PRESETS = [
       surface3: "#2E3330",
       overlay: "#242926",
       sidebar: "#151A17",
+      inputSurface: "#101512",
       codeBg: "#1D221F",
       inlineCodeBg: "rgba(249, 255, 252, 0.05)",
       codeFg: "#E9F2EC",
@@ -261,13 +273,15 @@ export const PRESETS = [
     accentHover: { light: "#7856D1", dark: "#A183F4" },
     accentActive: { light: "rgba(161, 123, 255, 0.26)", dark: "rgba(138, 106, 230, 0.30)" },
     accentTint: { light: "#E4E1F6", dark: "#312B4A" },
+    brandText: { light: "#FAF8FF", dark: "#FAF7FF" },
     light: {
       bg: "#FAF8FF",
       surface: "#FAF8FF",
-      elevated: "#FDFDFD",
+      elevated: "#FAF8FF",
       surface3: "#FBF9FF",
       overlay: "#FDFDFD",
       sidebar: "#FAF7FF",
+      inputSurface: "#FDFDFD",
       codeBg: "#FDFDFD",
       inlineCodeBg: "rgba(3, 3, 6, 0.05)",
       codeFg: "#17132A",
@@ -278,9 +292,9 @@ export const PRESETS = [
       secondary: "#666370",
       muted: "#868391",
       caption: "#A8A6B2",
-      border: "#E3DFF0",
-      border2: "#D6D1E6",
-      border3: "#C7C0DA",
+      border: "#E4E2E9",
+      border2: "#DAD8DE",
+      border3: "#CBC9CF",
       link: "#7657CA",
       proseLink: "#5B3FC4",
       proseLinkHover: "#6142AD",
@@ -293,6 +307,7 @@ export const PRESETS = [
       surface3: "#312F39",
       overlay: "#27252F",
       sidebar: "#18161F",
+      inputSurface: "#131119",
       codeBg: "#201E28",
       inlineCodeBg: "rgba(255, 254, 255, 0.05)",
       codeFg: "#EFECFA",
@@ -323,13 +338,15 @@ export const PRESETS = [
     accentHover: { light: "#BF426A", dark: "#E8738F" },
     accentActive: { light: "rgba(243, 101, 141, 0.26)", dark: "rgba(212, 87, 124, 0.30)" },
     accentTint: { light: "#F5DDE1", dark: "#47242D" },
+    brandText: { light: "#FDF1F2", dark: "#FFF7FA" },
     light: {
       bg: "#FDF1F2",
       surface: "#FDF1F2",
-      elevated: "#F8F8F8",
+      elevated: "#FDF1F2",
       surface3: "#FEF2F3",
       overlay: "#F8F8F8",
       sidebar: "#FEF0F1",
+      inputSurface: "#F8F8F8",
       codeBg: "#F8F8F8",
       inlineCodeBg: "rgba(4, 1, 2, 0.05)",
       codeFg: "#24141A",
@@ -355,6 +372,7 @@ export const PRESETS = [
       surface3: "#372F31",
       overlay: "#2D2527",
       sidebar: "#1D1618",
+      inputSurface: "#171113",
       codeBg: "#261E20",
       inlineCodeBg: "rgba(255, 253, 255, 0.05)",
       codeFg: "#F8ECEF",
@@ -529,6 +547,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   fontCode: [],
   interfaceFontSize: "100",
   backgroundOpacity: "100",
+  useHostWallpaper: true,
   themeBackground: "none",
   customBgDataUrl: "",
   backgroundBlur: "0",
@@ -548,13 +567,12 @@ export const DEFAULT_SETTINGS = Object.freeze({
   sidebarGlassEnabled: false,
   sidebarGlassStyle: "frosted",
   sidebarGlassBlur: "22",
-  frostedMenus: true,
+  frostedMenus: false,
   highContrast: false,
   cornerStyle: "default",
   sidebarPeek: true,
   ongoingIndicator: "breathe",
   ongoingIndicatorSide: "left",
-  pageZoom: "100",
   navigatorRail: true,
   turnNavPosition: "right-center",
   turnStats: true,
@@ -612,7 +630,6 @@ const GAP_IDS = new Set(["compact", "theme", "roomy"]);
 const DENSITY_IDS = new Set(["relaxed", "compact"]);
 const SIDEBAR_GLASS_STYLES = new Set(["frosted", "liquid"]);
 const CORNER_STYLES = new Set(["sharp", "default", "soft"]);
-const ZOOM_IDS = new Set(["80", "90", "95", "100", "105", "110", "125"]);
 const SOUND_IDS = new Set(["off", "soft", "clear"]);
 const TURN_NAV_POSITIONS = new Set(["right-center", "left-center", "left-top"]);
 const BRAND_INKS = new Set(["original", "accent", "text"]);
@@ -829,6 +846,7 @@ export function normalizeSettings(raw) {
     fontCode: sanitizeFontStack(input.fontCode),
     interfaceFontSize: clampNumericString(input.interfaceFontSize, 80, 160, 100),
     backgroundOpacity: clampNumericString(input.backgroundOpacity, 0, 100, 100),
+    useHostWallpaper: typeof input.useHostWallpaper === "boolean" ? input.useHostWallpaper : DEFAULT_SETTINGS.useHostWallpaper,
     themeBackground: THEME_BG_IDS.has(input.themeBackground) ? input.themeBackground : DEFAULT_SETTINGS.themeBackground,
     customBgDataUrl: sanitizeBrandDataUrl(input.customBgDataUrl),
     backgroundBlur: clampNumericString(input.backgroundBlur, 0, 24, 0),
@@ -854,7 +872,6 @@ export function normalizeSettings(raw) {
     sidebarPeek: typeof input.sidebarPeek === "boolean" ? input.sidebarPeek : DEFAULT_SETTINGS.sidebarPeek,
     ongoingIndicator: ONGOING_INDICATORS.has(input.ongoingIndicator) ? input.ongoingIndicator : DEFAULT_SETTINGS.ongoingIndicator,
     ongoingIndicatorSide: ONGOING_SIDES.has(input.ongoingIndicatorSide) ? input.ongoingIndicatorSide : DEFAULT_SETTINGS.ongoingIndicatorSide,
-    pageZoom: ZOOM_IDS.has(String(input.pageZoom)) ? String(input.pageZoom) : DEFAULT_SETTINGS.pageZoom,
     navigatorRail: typeof input.navigatorRail === "boolean" ? input.navigatorRail : DEFAULT_SETTINGS.navigatorRail,
     turnNavPosition: TURN_NAV_POSITIONS.has(input.turnNavPosition) ? input.turnNavPosition : DEFAULT_SETTINGS.turnNavPosition,
     turnStats: typeof input.turnStats === "boolean" ? input.turnStats : DEFAULT_SETTINGS.turnStats,
@@ -968,6 +985,10 @@ const INTER_LATIN_UNICODE_RANGE =
   "U+000D, U+0020-007E, U+00A0-017F, U+0192, U+01CD-01D4, U+01E2-01EB, U+01F4-01FF, U+0218-021B, U+0227, U+022F-0237, U+0245, U+0259, U+028C, U+02B0-02BC, U+02C6-02C7, U+02CD, U+02D8-02DD, U+02E1-02E3, U+0300-0304, U+0306-0313, U+0323-0328, U+0331, U+03A9, U+03C0, U+1D37-1D39, U+1D43-1D5B, U+1D9C-1DA0, U+1DBB, U+1E02-1EF3, U+2002-200B, U+2012-2015, U+2018-2022, U+2026, U+2030-2034, U+2039-203D, U+2044, U+2070-208E, U+20AC, U+2122, U+2153-215F, U+2190-2193, U+2196-2199, U+2202, U+2206, U+220F, U+2211-2212, U+221A, U+221E, U+222B, U+2248, U+2260, U+2264-2265, U+2329-232A, U+25CA, U+25E6, U+2E18, U+2E3A-2E3B, U+FB01-FB02";
 const SERIF_LATIN_UNICODE_RANGE =
   "U+0020-007E, U+00A0-00B4, U+00B6-017F, U+01CD-01D4, U+01E2-01EB, U+01F4-01FF, U+0218-021B, U+0227, U+022F-0237, U+0245, U+0259, U+028C, U+02B0-02BC, U+02C6-02C7, U+02CD, U+02D8-02DD, U+02E1-02E3, U+0300-0304, U+0306-0313, U+0323-0328, U+0331, U+1D37-1D39, U+1D43-1D5B, U+1D9C-1DA0, U+1DBB, U+1E02-1EF3, U+2002-200B, U+2012-2015, U+2018-2022, U+2026, U+2030-2034, U+2039-203D, U+2044, U+2070-208E, U+20AC, U+2122, U+2153-215F, U+2212, U+2329-232A, U+25E6, U+2E18, U+2E3A-2E3B, U+E101-E116, U+FB00-FB04";
+const INTER_CYRILLIC_UNICODE_RANGE =
+  "U+0301, U+0400-0479, U+0480-049D, U+04A0-04FF, U+052F, U+20B4, U+2116, U+2DFF, U+A69F";
+const SERIF_CYRILLIC_UNICODE_RANGE =
+  "U+0301, U+0400-052F, U+1C80-1C88, U+20B4, U+2116, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F";
 
 export function buildBundledFontsCssFromMap(urls) {
   if (!urls || typeof urls !== "object") return "";
@@ -975,8 +996,14 @@ export function buildBundledFontsCssFromMap(urls) {
   if (urls.inter) {
     rules.push(`@font-face { font-family: "ClaudeStyle Inter"; src: url("${urls.inter}") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: ${INTER_LATIN_UNICODE_RANGE}; }`);
   }
+  if (urls.interCyrillic) {
+    rules.push(`@font-face { font-family: "ClaudeStyle Inter"; src: url("${urls.interCyrillic}") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: ${INTER_CYRILLIC_UNICODE_RANGE}; }`);
+  }
   if (urls.serif) {
     rules.push(`@font-face { font-family: "ClaudeStyle Serif"; src: url("${urls.serif}") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: ${SERIF_LATIN_UNICODE_RANGE}; }`);
+  }
+  if (urls.serifCyrillic) {
+    rules.push(`@font-face { font-family: "ClaudeStyle Serif"; src: url("${urls.serifCyrillic}") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: ${SERIF_CYRILLIC_UNICODE_RANGE}; }`);
   }
   if (urls.mono) {
     rules.push(`@font-face { font-family: "ClaudeStyle Mono"; src: url("${urls.mono}") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }`);
@@ -1001,14 +1028,16 @@ export async function loadBundledFontsCss(resolveAssetUrl) {
       return null;
     }
   };
-  const [inter, serif, mono, monoItalic, pixel] = await Promise.all([
+  const [inter, interCyrillic, serif, serifCyrillic, mono, monoItalic, pixel] = await Promise.all([
     safe("assets/fonts/InterVariable.woff2"),
+    safe("assets/fonts/InterCyrillicVariable.woff2"),
     safe("assets/fonts/NotoSerifVariable.woff2"),
+    safe("assets/fonts/NotoSerifCyrillicVariable.woff2"),
     safe("assets/fonts/JetBrainsMonoVariable.woff2"),
     safe("assets/fonts/JetBrainsMonoItalicVariable.woff2"),
     safe("assets/fonts/ClaudeStylePixel.woff2"),
   ]);
-  return buildBundledFontsCssFromMap({ inter, serif, mono, monoItalic, pixel });
+  return buildBundledFontsCssFromMap({ inter, interCyrillic, serif, serifCyrillic, mono, monoItalic, pixel });
 }
 
 function formatCssFontList(stack, fallback) {
@@ -1023,7 +1052,6 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
   const lines = [];
   if (typeof fontsCss === "string" && fontsCss.length > 0) lines.push(fontsCss);
   const widthPx = s.conversationWidth === "0.6" ? "560px" : s.conversationWidth === "0.7" ? "640px" : s.conversationWidth === "0.85" ? "780px" : "";
-  const zoomNum = Number(s.pageZoom) / 100;
   const bgOpacity = Number(s.backgroundOpacity);
   const uiScale = Number(s.interfaceFontSize) / 100;
   const glassBlurPx = Number(s.sidebarGlassBlur) || 22;
@@ -1032,7 +1060,7 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
   lines.push(`${rootSel} { --cs-sidebar-blur: ${glassBlurPx}px; --cs-bg-blur: ${bgBlurPx}px; }`);
 
   // Built-in Ambient Theme Backgrounds (when enabled, renders on fixed non-scrolling backdrop plate)
-  const hasThemeBg = s.themePreset !== "off" && s.themeBackground !== "none" && (s.themeBackground !== "custom" || Boolean(s.customBgDataUrl));
+  const hasThemeBg = !s.useHostWallpaper && s.themePreset !== "off" && s.themeBackground !== "none" && (s.themeBackground !== "custom" || Boolean(s.customBgDataUrl));
   if (hasThemeBg) {
     const bgGradients = {
       "warm-aurora": {
@@ -1078,11 +1106,11 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
     `);
   }
   const hasPaletteOverride = s.themePreset !== "off" && (p.isCustomScheme || s.customAccent || s.customLightBg || s.customDarkBg || s.customCodeBg);
-  const lightCanvas = bgOpacity < 100 ? `color-mix(in srgb, ${p.light.bg} ${bgOpacity}%, transparent)` : p.light.bg;
-  const darkCanvas = bgOpacity < 100 ? `color-mix(in srgb, ${p.dark.bg} ${bgOpacity}%, transparent)` : p.dark.bg;
+  const lightCanvas = s.useHostWallpaper ? "transparent" : bgOpacity < 100 ? `color-mix(in srgb, ${p.light.bg} ${bgOpacity}%, transparent)` : p.light.bg;
+  const darkCanvas = s.useHostWallpaper ? "transparent" : bgOpacity < 100 ? `color-mix(in srgb, ${p.dark.bg} ${bgOpacity}%, transparent)` : p.dark.bg;
 
   if (target === "desktop") {
-    if (hasPaletteOverride || (s.themePreset !== "off" && bgOpacity < 100)) {
+    if (s.useHostWallpaper || hasPaletteOverride || (s.themePreset !== "off" && bgOpacity < 100)) {
       lines.push(`
         ${rootSel},
         ${rootSel} [data-theme] {
@@ -1123,36 +1151,35 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
         }
       `);
     }
-    if (s.pageZoom !== "100" && Number.isFinite(zoomNum)) {
-      lines.push(`${rootSel} body { zoom: ${zoomNum}; }`);
-    }
   } else {
-    if (hasPaletteOverride || (s.themePreset !== "off" && bgOpacity < 100)) {
+    if (s.useHostWallpaper || hasPaletteOverride || (s.themePreset !== "off" && bgOpacity < 100)) {
       lines.push(`
         ${rootSel} body {
           --dsw-alias-brand-primary: ${p.accent};
-          --dsw-alias-brand-text: #FFFFFF;
+          --dsw-alias-brand-text: ${p.brandText.light};
           --dsw-alias-state-business-primary: ${p.accent};
           --dsw-alias-state-business-tertiary: ${p.accentTint.light};
           --dsw-alias-button-primary-fill: ${p.accent};
           --dsw-alias-button-primary-hover: ${p.accentHover.light};
           --dsw-alias-label-primary-foreground: #FFFFFF;
           --dsw-alias-link: ${p.light.link};
+          --cs-prose-link: ${p.light.proseLink};
           --dsw-alias-bg-base: ${lightCanvas};
           --dsw-alias-bg-module-platform: ${lightCanvas};
           --dsw-specific-sidebar-fill: transparent;
           --dsw-alias-bg-layer-1: ${p.light.codeBg};
           --dsw-alias-markdown-code-block: ${p.light.codeBg};
-          --dsw-specific-input-major: ${p.light.elevated};
+          --dsw-specific-input-major: ${p.light.inputSurface};
           --dsw-specific-bubble: ${p.light.userBubble};
         }
         ${rootSel} body[data-ds-dark-theme],
         ${rootSel} body.ds-dark-theme {
-          --dsw-alias-brand-text: #FBFBFB;
+          --dsw-alias-brand-text: ${p.brandText.dark};
           --dsw-alias-state-business-tertiary: ${p.accentTint.dark};
           --dsw-alias-button-primary-hover: ${p.accentHover.dark};
           --dsw-alias-label-primary-foreground: #FBFBFB;
           --dsw-alias-link: ${p.dark.link};
+          --cs-prose-link: ${p.dark.proseLink};
           --dsw-alias-bg-base: ${darkCanvas};
           --dsw-alias-bg-module-platform: ${darkCanvas};
           --dsw-specific-sidebar-fill: transparent;
@@ -1160,7 +1187,7 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
           --dsw-alias-markdown-code-block: ${p.dark.codeBg};
           --dsw-alias-border-l1: ${p.dark.border};
           --dsw-alias-border-l2: ${p.dark.border2};
-          --dsw-specific-input-major: ${p.dark.surface};
+          --dsw-specific-input-major: ${p.dark.inputSurface};
           --dsw-specific-bubble: ${p.dark.userBubble};
         }
       `);
@@ -1184,9 +1211,6 @@ export function buildDynamicHostCss(settings, target, fontsCss = "") {
           }
         }
       `);
-    }
-    if (s.pageZoom !== "100" && Number.isFinite(zoomNum)) {
-      lines.push(`@media (min-width: 769px) { ${rootSel} body { zoom: ${zoomNum}; margin: 0; } }`);
     }
   }
 

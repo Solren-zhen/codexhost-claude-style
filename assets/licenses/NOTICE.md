@@ -1,6 +1,6 @@
 # Notices
 
-This is an unofficial CodexHost Web adaptation of DSH Claude Style 0.22.1:
+This is an unofficial CodexHost Web adaptation of DSH Claude Style 0.23.5:
 https://github.com/Nwflower/dsh-claude-style
 
 Theme/composer/sidebar stylesheets, token and palette generators, preference vocabulary, original home views and chart/heat-tooltip helpers, settings rows and previews, selected chat animation algorithms and price/peak-rate contracts are reused or adapted from the upstream MIT-licensed portions. Copyright (c) 2026 Nwflower. The MIT terms are retained in `LICENSE` and relevant source headers.

@@ -353,7 +353,7 @@ export function openBanScreen({ doc, locale = "en", dark = false, accent = "#D97
 
   const backdrop = targetDoc.createElement("div");
   backdrop.className = "cs-ban-backdrop";
-  backdrop.style.setProperty("--cs-ban-bg", dark ? "#191919" : "#FAF9F5");
+  backdrop.style.setProperty("--cs-ban-bg", dark ? "#191919" : "#FFFFFF");
   backdrop.style.setProperty("--cs-ban-ink", dark ? "#F7F6F2" : "#161616");
   backdrop.style.setProperty("--cs-ov-accent", accent);
 
@@ -456,6 +456,14 @@ export function createEffectsEngine(opts) {
 
   const ac = new AbortController();
   const { signal } = ac;
+  let lastSidebarAttrSig = "";
+  let lastPeekSig = "";
+  let taggedRunningRows = new Set();
+  let taggedHandles = new Set();
+  let runningRowsInitialized = false;
+  let handlesInitialized = false;
+  let markedBrandHosts = new Set();
+  let markedBrandSiblings = new Set();
 
   // 1. Home Glyph Ripple Canvas
   const canvas = doc.createElement("canvas");
@@ -575,12 +583,10 @@ export function createEffectsEngine(opts) {
   overlayRoot.appendChild(brandBadge);
 
   function clearHostBrandMarks() {
-    for (const el of doc.querySelectorAll("[data-cs-brand-host]")) {
-      el.removeAttribute("data-cs-brand-host");
-    }
-    for (const el of doc.querySelectorAll("[data-cs-brand-hide]")) {
-      el.removeAttribute("data-cs-brand-hide");
-    }
+    for (const el of markedBrandHosts) el.removeAttribute("data-cs-brand-host");
+    for (const el of markedBrandSiblings) el.removeAttribute("data-cs-brand-hide");
+    markedBrandHosts = new Set();
+    markedBrandSiblings = new Set();
     cachedBrandTargets = [];
     cachedBrandSiblings = [];
     brandOverlay.setAttribute("data-hidden", "true");
@@ -723,15 +729,17 @@ export function createEffectsEngine(opts) {
         cachedBrandTargets = targets;
         cachedBrandSiblings = hideSiblings;
       }
-      for (const prev of doc.querySelectorAll("[data-cs-brand-host]")) {
+      for (const prev of markedBrandHosts) {
         if (!targets.includes(prev)) prev.removeAttribute("data-cs-brand-host");
       }
-      for (const prev of doc.querySelectorAll("[data-cs-brand-hide]")) {
+      for (const prev of markedBrandSiblings) {
         if (!hideSiblings.includes(prev)) prev.removeAttribute("data-cs-brand-hide");
       }
       for (const sib of hideSiblings) {
-        sib.setAttribute("data-cs-brand-hide", "true");
+        if (sib.getAttribute("data-cs-brand-hide") !== "true") sib.setAttribute("data-cs-brand-hide", "true");
       }
+      markedBrandHosts = new Set(targets);
+      markedBrandSiblings = new Set(hideSiblings);
 
       if (targets.length > 0) {
         const anchor = targets[0];
@@ -748,7 +756,12 @@ export function createEffectsEngine(opts) {
         const probeX = Math.max(4, Math.min(window.innerWidth - 4, Math.round(leftX + 16)));
         const probeY = Math.max(4, Math.min(window.innerHeight - 4, Math.round(centerY)));
         const topAtBrand = typeof doc.elementFromPoint === "function" ? doc.elementFromPoint(probeX, probeY) : null;
-        const isOccluded = Boolean(topAtBrand && !sidebarEl.contains(topAtBrand));
+        // Ignore the plugin's own overlay layer (hidden mascot perch, dock, drawers):
+        // those nodes must never masquerade as host content covering the sidebar brand.
+        const ownOverlay = Boolean(
+          topAtBrand?.closest?.(".cs-overlay-layer, .cs-claude-brand-overlay, .cs-brand-badge")
+        );
+        const isOccluded = Boolean(topAtBrand && !ownOverlay && !sidebarEl.contains(topAtBrand));
 
         if (isOccluded) {
           brandOverlay.setAttribute("data-hidden", "true");
@@ -873,46 +886,70 @@ export function createEffectsEngine(opts) {
     pendingTimers.delete(id);
   }
 
-  function syncSidebarAndHandles() {
+  function syncSidebarAndHandles(opts = {}) {
     const s = getSettings();
     const root = doc.documentElement;
-    if (root) {
-      root.setAttribute("data-cs-ongoing", s.ongoingIndicator || "breathe");
-      root.setAttribute("data-cs-ongoing-side", s.ongoingIndicatorSide || "left");
+    const attrSig = `${s.ongoingIndicator || "breathe"}|${s.ongoingIndicatorSide || "left"}`;
+    if (root && attrSig !== lastSidebarAttrSig) {
+      lastSidebarAttrSig = attrSig;
+      const ongoing = s.ongoingIndicator || "breathe";
+      const side = s.ongoingIndicatorSide || "left";
+      if (root.getAttribute("data-cs-ongoing") !== ongoing) root.setAttribute("data-cs-ongoing", ongoing);
+      if (root.getAttribute("data-cs-ongoing-side") !== side) root.setAttribute("data-cs-ongoing-side", side);
     }
-    // Only arm peek edge sensor when sidebar is actually collapsed so it never intercepts left-edge clicks
-    const sidebarEl = doc.querySelector('aside[data-cx-region="sidebar"], [data-cx-region="sidebar"], aside, nav[class*="sidebar"], [data-sidebar]');
-    const sidebarExpanded = Boolean(sidebarEl && sidebarEl.getBoundingClientRect().width >= 48);
-    peekZone.setAttribute("data-hidden", s.sidebarPeek && !sidebarExpanded ? "false" : "true");
 
-    // Tag ongoing sidebar rows if host marks running state, and clear stale tags
-    const runningRows = new Set(
-      doc.querySelectorAll(
-        '[data-session-running="true"], [data-thread-running="true"], [class*="sidebar"] [data-running="true"]'
-      )
-    );
-    for (const prev of doc.querySelectorAll("[data-cs-ongoing-item]")) {
-      if (!runningRows.has(prev)) prev.removeAttribute("data-cs-ongoing-item");
-    }
-    for (const row of runningRows) {
-      if (row.getAttribute("data-cs-ongoing-item") !== "true") {
-        row.setAttribute("data-cs-ongoing-item", "true");
+    if (opts.layoutDirty || opts.effectsDirty || opts.force) {
+      // Only arm peek edge sensor when sidebar is actually collapsed so it never intercepts left-edge clicks
+      const sidebarEl = doc.querySelector('aside[data-cx-region="sidebar"], [data-cx-region="sidebar"], aside, nav[class*="sidebar"], [data-sidebar]');
+      const sidebarCollapsed = Boolean(doc.querySelector('[data-sidebar-collapsed="true"]'));
+      const sidebarExpanded = Boolean(sidebarEl && !sidebarCollapsed && sidebarEl.getBoundingClientRect().width >= 48);
+      const peekHidden = s.sidebarPeek && !sidebarExpanded ? "false" : "true";
+      const peekSig = `${peekHidden}|${s.sidebarPeek ? "1" : "0"}`;
+      if (peekSig !== lastPeekSig) {
+        lastPeekSig = peekSig;
+        if (peekZone.getAttribute("data-hidden") !== peekHidden) peekZone.setAttribute("data-hidden", peekHidden);
       }
     }
 
+    // Tag ongoing sidebar rows if host marks running state, and clear stale tags
+    if (opts.workspaceDirty || opts.stateDirty || opts.effectsDirty || opts.force || !runningRowsInitialized) {
+      runningRowsInitialized = true;
+      const runningRows = new Set(
+        doc.querySelectorAll(
+          '[data-session-running="true"], [data-thread-running="true"], [class*="sidebar"] [data-running="true"]'
+        )
+      );
+      for (const prev of taggedRunningRows) {
+        if (!runningRows.has(prev)) prev.removeAttribute("data-cs-ongoing-item");
+      }
+      for (const row of runningRows) {
+        if (row.getAttribute("data-cs-ongoing-item") !== "true") {
+          row.setAttribute("data-cs-ongoing-item", "true");
+        }
+      }
+      taggedRunningRows = runningRows;
+    }
+
     // Width handle dwell guard (AbortSignal-scoped for clean teardown)
-    const handles = doc.querySelectorAll('[class*="resize-handle"], [class*="width-handle"], [role="separator"][aria-orientation="vertical"]');
-    for (const h of handles) {
-      if (h.hasAttribute("data-cs-width-handle")) continue;
-      h.setAttribute("data-cs-width-handle", "true");
-      h.addEventListener("mouseenter", () => {
-        cancelTrackedTimeout(dwellTimers.get(h));
-        dwellTimers.set(h, trackTimeout(() => h.setAttribute("data-cs-dwell", "true"), 180));
-      }, { signal });
-      h.addEventListener("mouseleave", () => {
-        cancelTrackedTimeout(dwellTimers.get(h));
-        h.removeAttribute("data-cs-dwell");
-      }, { signal });
+    if (opts.layoutDirty || opts.workspaceDirty || opts.effectsDirty || opts.force || !handlesInitialized) {
+      handlesInitialized = true;
+      const handles = doc.querySelectorAll('[class*="resize-handle"], [class*="width-handle"], [role="separator"][aria-orientation="vertical"]');
+      for (const h of handles) {
+        if (taggedHandles.has(h) || h.hasAttribute("data-cs-width-handle")) {
+          taggedHandles.add(h);
+          continue;
+        }
+        taggedHandles.add(h);
+        h.setAttribute("data-cs-width-handle", "true");
+        h.addEventListener("mouseenter", () => {
+          cancelTrackedTimeout(dwellTimers.get(h));
+          dwellTimers.set(h, trackTimeout(() => h.setAttribute("data-cs-dwell", "true"), 180));
+        }, { signal });
+        h.addEventListener("mouseleave", () => {
+          cancelTrackedTimeout(dwellTimers.get(h));
+          h.removeAttribute("data-cs-dwell");
+        }, { signal });
+      }
     }
   }
 
@@ -1003,17 +1040,23 @@ export function createEffectsEngine(opts) {
     update(frame) {
       syncRippleListeners();
       syncBrandBadge(frame?.blocked, true);
-      syncSidebarAndHandles();
+      syncSidebarAndHandles({
+        force: true,
+        layoutDirty: true,
+        workspaceDirty: true,
+        effectsDirty: true,
+        stateDirty: true,
+      });
       if (shouldRunRipple()) {
         if (rippleRaf === null) rippleRaf = requestAnimationFrame(drawRippleFrame);
       } else {
         canvas.setAttribute("data-active", "false");
       }
     },
-    tick(frame) {
+    tick(frame, opts = {}) {
       syncRippleListeners();
-      syncBrandBadge(frame?.blocked, false);
-      syncSidebarAndHandles();
+      syncBrandBadge(frame?.blocked, Boolean(opts.forceRescan));
+      syncSidebarAndHandles(opts);
       if (shouldRunRipple() && canvas.getAttribute("data-active") !== "true") {
         if (rippleRaf === null) rippleRaf = requestAnimationFrame(drawRippleFrame);
       } else if (!shouldRunRipple() && canvas.getAttribute("data-active") === "true") {
@@ -1042,6 +1085,11 @@ export function createEffectsEngine(opts) {
         root.removeAttribute("data-cs-ongoing-side");
       }
       clearHostBrandMarks();
+      for (const el of taggedRunningRows) el.removeAttribute("data-cs-ongoing-item");
+      for (const el of taggedHandles) {
+        el.removeAttribute("data-cs-width-handle");
+        el.removeAttribute("data-cs-dwell");
+      }
       for (const el of doc.querySelectorAll("[data-cs-ongoing-item]")) el.removeAttribute("data-cs-ongoing-item");
       for (const el of doc.querySelectorAll("[data-cs-width-handle]")) {
         el.removeAttribute("data-cs-width-handle");

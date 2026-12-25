@@ -507,6 +507,13 @@
   justify-content: space-between;
   gap: 10px;
 }
+.cs-studio .cs-bg-card[data-disabled="true"] .cs-form-grid {
+  opacity: 0.55;
+}
+.cs-studio .cs-bg-card[data-disabled="true"] .cs-select,
+.cs-studio .cs-bg-card[data-disabled="true"] .cs-range {
+  cursor: not-allowed;
+}
 .cs-studio .cs-three-col {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

@@ -33,6 +33,11 @@ export function mount(root, api) {
   let saveState = "saved";
   let lastSaveError = "";
   let savingChain = Promise.resolve();
+  let saveTimer = null;
+  let saveRevision = 0;
+  let renderRaf = null;
+  let showcasePetConfig = "";
+  let previewPetConfig = "";
   let closeBanOverlay = null;
 
   const resolveAssetUrl = (relPath) => {
@@ -98,39 +103,53 @@ export function mount(root, api) {
     return out;
   }
 
+  function scheduleRender() {
+    if (api.signal.aborted || renderRaf !== null) return;
+    renderRaf = requestAnimationFrame(() => {
+      renderRaf = null;
+      render();
+    });
+  }
+
   function queueSave(patch) {
     settings = normalizeSettings({ ...settings, ...patch });
-    const snapshot = buildStoragePayload(settings);
     saveState = "saving";
     lastSaveError = "";
-    render();
-    savingChain = savingChain
-      .then(() => api.storage.set(snapshot))
-      .then((persisted) => {
-        if (api.signal.aborted) return;
-        const nextNorm = normalizeSettings(persisted || settings);
-        const changed = JSON.stringify(nextNorm) !== JSON.stringify(settings);
-        settings = nextNorm;
-        saveState = "saved";
-        lastSaveError = "";
-        if (changed) render();
-        else updateSyncPillText();
-      })
-      .catch((err) => {
-        if (api.signal.aborted) return;
-        saveState = "error";
-        lastSaveError = err?.message ? String(err.message) : String(err || "");
-        updateSyncPillText();
-        // Roll back local state to last persisted snapshot so one failed write never poisons later saves
-        return api.storage.get()
-          .then((stored) => {
-            if (api.signal.aborted || !stored) return;
-            settings = normalizeSettings(stored);
-            render();
-            updateSyncPillText();
-          })
-          .catch(() => {});
-      });
+    updateSyncPillText();
+    scheduleRender();
+    const revision = ++saveRevision;
+    if (saveTimer !== null) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      const snapshot = buildStoragePayload(settings);
+      savingChain = savingChain
+        .then(() => api.storage.set(snapshot))
+        .then((persisted) => {
+          if (api.signal.aborted || revision !== saveRevision) return;
+          const nextNorm = normalizeSettings(persisted || settings);
+          const changed = JSON.stringify(nextNorm) !== JSON.stringify(settings);
+          settings = nextNorm;
+          saveState = "saved";
+          lastSaveError = "";
+          if (changed) scheduleRender();
+          else updateSyncPillText();
+        })
+        .catch((err) => {
+          if (api.signal.aborted || revision !== saveRevision) return;
+          saveState = "error";
+          lastSaveError = err?.message ? String(err.message) : String(err || "");
+          updateSyncPillText();
+          // Roll back local state to the latest persisted snapshot so a failed write never poisons later saves.
+          return api.storage.get()
+            .then((stored) => {
+              if (api.signal.aborted || revision !== saveRevision || !stored) return;
+              settings = normalizeSettings(stored);
+              scheduleRender();
+              updateSyncPillText();
+            })
+            .catch(() => {});
+        });
+    }, 120);
   }
 
   function makeToggle(labelText, checked, onChange) {
@@ -356,10 +375,6 @@ export function mount(root, api) {
     if (api.signal.aborted) return;
     const prevScrollY = typeof window !== "undefined" ? window.scrollY : 0;
     const prevRootScroll = root.scrollTop || 0;
-    if (showcasePet) showcasePet.destroy();
-    if (previewPet) previewPet.destroy();
-    showcasePet = null;
-    previewPet = null;
     shell.replaceChildren();
 
     const palette = resolvePalette(settings);
@@ -375,8 +390,8 @@ export function mount(root, api) {
     const sub = document.createElement("p");
     sub.className = "cs-subtitle";
     sub.textContent = tr(
-      "Full frontend feature parity with dsh-claude-style 0.22.5: multi-scheme palettes with WCAG contrast, 3-role font stacks, custom brand lockup, streaming reveal, smooth caret, live Markdown/Math preview, glyph ripple & pixel pets.",
-      "全面对齐 dsh-claude-style 0.22.5 纯前端能力：多方案配色与对比度检查、三栏字体栈、自定义品牌标志、流式逐字淡入、丝滑光标、输入框 Markdown/公式预览、水波纹背景与像素宠物。"
+      "Visual tokens aligned with dsh-claude-style 0.23.5, adapted for CodexHost Web: pure white Claude canvas, blue prose links, neutral markdown surfaces, 18px composer, plus CodexHost-native palettes, fonts, mascots and motion controls.",
+      "视觉令牌对齐 dsh-claude-style 0.23.5 并适配 CodexHost Web：Claude 纯白画布、蓝色正文链接、中性 Markdown 表面、18px 输入框，并保留 CodexHost 原生配色、字体、宠物与动效控制。"
     );
     titleBox.append(h1, sub);
 
@@ -664,8 +679,14 @@ export function mount(root, api) {
       const sliderGrid = document.createElement("div");
       sliderGrid.className = "cs-form-grid";
       sliderGrid.append(
-        makeRangeField(tr("Background Opacity (for wallpapers)", "背景不透明度（透出壁纸）"), settings.backgroundOpacity, 0, 100, 5, "%", (v) => queueSave({ backgroundOpacity: v })),
-        makeRangeField(tr("Interface Font Size (independent of zoom)", "独立界面字号（不随页面缩放）"), settings.interfaceFontSize, 80, 160, 5, "%", (v) => queueSave({ interfaceFontSize: v })),
+        makeToggle(
+          tr("Use CodexHost wallpaper (off to configure Theme Background)", "使用 CodexHost 原生壁纸（关闭后可配置主题背景）"),
+          settings.useHostWallpaper,
+          (v) => queueSave({ useHostWallpaper: v })
+        ),
+        makeRangeField(tr("Interface Font Size", "独立界面字号"), settings.interfaceFontSize, 80, 160, 5, "%", (v) => queueSave({ interfaceFontSize: v }))
+      );
+      sliderGrid.append(
         makeSelectField(
           tr("Typography Preset", "字体预设"),
           settings.typography,
@@ -693,24 +714,63 @@ export function mount(root, api) {
           ],
           (v) => queueSave({ fontWeight: v })
         ),
-        makeSelectField(
-          tr("Ambient Theme Background", "内置主题背景（兼容壁纸插件）"),
-          settings.themeBackground,
-          [
-            { id: "none", text: tr("None (Host / theme-background)", "关闭（跟随宿主 / theme-background）") },
-            { id: "warm-aurora", text: tr("Warm Terracotta Aurora", "暖陶土极光") },
-            { id: "prism-mist", text: tr("Obsidian Prism Mist", "黑曜棱光微雾") },
-            { id: "forest-glass", text: tr("Forest Bokeh Glass", "森屿柔焦") },
-            { id: "midnight-silk", text: tr("Midnight Silk Glow", "午夜绸光") },
-            { id: "custom", text: tr("Custom Local Wallpaper", "自定义本地壁纸") },
-          ],
-          (v) => queueSave({ themeBackground: v })
-        ),
-        makeRangeField(tr("Theme Background Blur", "主题背景模糊度"), settings.backgroundBlur, 0, 24, 2, "px", (v) => queueSave({ backgroundBlur: v }))
       );
       sec.appendChild(sliderGrid);
 
-      if (settings.themeBackground === "custom" || settings.customBgDataUrl) {
+      // Theme Background entry stays visible even while CodexHost's own wallpaper is active,
+      // so users can always find it and understand how to enable it.
+      const bgCard = document.createElement("div");
+      bgCard.className = "cs-subcard cs-bg-card";
+      if (settings.useHostWallpaper) bgCard.setAttribute("data-disabled", "true");
+      const bgHead = document.createElement("div");
+      bgHead.className = "cs-subcard-hd";
+      const bgTitle = document.createElement("strong");
+      bgTitle.textContent = tr("Theme Background", "主题背景");
+      const bgBadge = document.createElement("span");
+      bgBadge.className = "cs-wcag-badge";
+      bgBadge.setAttribute("data-ok", settings.useHostWallpaper ? "true" : "false");
+      bgBadge.textContent = settings.useHostWallpaper
+        ? tr("CodexHost wallpaper active", "沿用 CodexHost 原生壁纸")
+        : tr("Plugin background active", "插件背景已启用");
+      bgHead.append(bgTitle, bgBadge);
+      const bgHint = document.createElement("p");
+      bgHint.className = "cs-muted cs-small";
+      bgHint.textContent = settings.useHostWallpaper
+        ? tr(
+            "CodexHost's own wallpaper is kept untouched. Turn off “Use CodexHost wallpaper” above to pick a built-in ambient background, upload a custom local wallpaper, or tune opacity and blur.",
+            "CodexHost 原生壁纸保持原样、不会被替换。关闭上方「使用 CodexHost 原生壁纸」后，即可选择内置主题背景、上传自定义本地壁纸，并调整不透明度与模糊度。"
+          )
+        : tr(
+            "Choose a built-in ambient background or upload a custom local wallpaper below.",
+            "可选择内置氛围背景，或在下方上传自定义本地壁纸。"
+          );
+      const bgGrid = document.createElement("div");
+      bgGrid.className = "cs-form-grid";
+      const bgOpacityField = makeRangeField(tr("Background Opacity (for wallpapers)", "背景不透明度（透出壁纸）"), settings.backgroundOpacity, 0, 100, 5, "%", (v) => queueSave({ backgroundOpacity: v }));
+      const bgSelectField = makeSelectField(
+        tr("Ambient Theme Background", "内置主题背景"),
+        settings.themeBackground,
+        [
+          { id: "none", text: tr("None", "无") },
+          { id: "warm-aurora", text: tr("Warm Terracotta Aurora", "暖陶土极光") },
+          { id: "prism-mist", text: tr("Obsidian Prism Mist", "黑曜棱光微雾") },
+          { id: "forest-glass", text: tr("Forest Bokeh Glass", "森屿柔焦") },
+          { id: "midnight-silk", text: tr("Midnight Silk Glow", "午夜绸光") },
+          { id: "custom", text: tr("Custom Local Wallpaper", "自定义本地壁纸") },
+        ],
+        (v) => queueSave({ themeBackground: v })
+      );
+      const bgBlurField = makeRangeField(tr("Theme Background Blur", "主题背景模糊度"), settings.backgroundBlur, 0, 24, 2, "px", (v) => queueSave({ backgroundBlur: v }));
+      if (settings.useHostWallpaper) {
+        for (const field of [bgOpacityField, bgSelectField, bgBlurField]) {
+          for (const input of field.querySelectorAll("input, select")) input.disabled = true;
+        }
+      }
+      bgGrid.append(bgOpacityField, bgSelectField, bgBlurField);
+      bgCard.append(bgHead, bgHint, bgGrid);
+      sec.appendChild(bgCard);
+
+      if (!settings.useHostWallpaper && (settings.themeBackground === "custom" || settings.customBgDataUrl)) {
         const bgRow = document.createElement("div");
         bgRow.className = "cs-inline-row";
         bgRow.style.marginTop = "10px";
@@ -924,26 +984,46 @@ export function mount(root, api) {
       stage.style.background = scheme.surface;
       stage.style.borderColor = scheme.border;
 
-      showcasePet = createAnimatedPet({
-        mascot: settings.mascot,
-        mascotStyle: settings.mascotStyle,
-        resolveAssetUrl,
-        state: previewState,
+      const showcaseConfig = [
+        settings.mascot,
+        settings.mascotStyle,
+        previewState,
         locale,
-        chatter: settings.mascotChatter,
-        reduceMotion: settings.reduceMotion,
-        size: "lg",
-        accent: palette.accent,
-        ink: scheme.text,
-        muted: scheme.muted,
-        surface: scheme.elevated,
-        border: scheme.border,
-        onClick: (_ev, side) => {
-          showcasePet.poke(tr("Ready to ship!", "干劲满满！"), side);
-          playCue(settings.soundCue, "pet");
-        },
-        onDragMove: () => {},
-      });
+        settings.mascotChatter,
+        settings.reduceMotion,
+        palette.accent,
+        scheme.text,
+        scheme.muted,
+        scheme.elevated,
+        scheme.border,
+      ].join("|");
+      if (showcasePet && showcasePetConfig !== showcaseConfig) {
+        showcasePet.destroy();
+        showcasePet = null;
+      }
+      if (!showcasePet) {
+        showcasePet = createAnimatedPet({
+          mascot: settings.mascot,
+          mascotStyle: settings.mascotStyle,
+          resolveAssetUrl,
+          state: previewState,
+          locale,
+          chatter: settings.mascotChatter,
+          reduceMotion: settings.reduceMotion,
+          size: "lg",
+          accent: palette.accent,
+          ink: scheme.text,
+          muted: scheme.muted,
+          surface: scheme.elevated,
+          border: scheme.border,
+          onClick: (_ev, side) => {
+            showcasePet.poke(tr("Ready to ship!", "干劲满满！"), side);
+            playCue(settings.soundCue, "pet");
+          },
+          onDragMove: () => {},
+        });
+        showcasePetConfig = showcaseConfig;
+      }
 
       const activeMeta = MASCOTS.find((m) => m.id === settings.mascot) || MASCOTS[0];
       const cap = document.createElement("div");
@@ -1126,7 +1206,7 @@ export function mount(root, api) {
           [
             { id: "stepped", text: tr("2-Line Stepped Window", "两行步进窗口") },
             { id: "continuous", text: tr("Continuous Stream", "连续展开") },
-            { id: "collapsed", text: tr("Keep Collapsed (0.22.5)", "保持折叠（0.22.5）") },
+            { id: "collapsed", text: tr("Keep Collapsed", "保持折叠") },
           ],
           (v) => queueSave({ reasoningDisplay: v })
         ),
@@ -1195,7 +1275,7 @@ export function mount(root, api) {
       grid.className = "cs-form-grid";
       grid.append(
         makeSelectField(
-          tr("Turn Navigator Position (0.22.5)", "消息导航栏位置（0.22.5）"),
+          tr("Turn Navigator Position", "消息导航栏位置"),
           settings.turnNavPosition,
           [
             { id: "right-center", text: tr("Right Center", "右侧居中") },
@@ -1269,12 +1349,6 @@ export function mount(root, api) {
             { id: "off", text: tr("Click Only", "关闭（仅点击）") },
           ],
           (v) => queueSave({ autoPopover: v })
-        ),
-        makeSelectField(
-          tr("Page Zoom", "界面整体缩放"),
-          settings.pageZoom,
-          ["80", "90", "95", "100", "105", "110", "125"].map((z) => ({ id: z, text: `${z}%` })),
-          (v) => queueSave({ pageZoom: v })
         ),
         makeSelectField(
           tr("Completion Sound Cue", "完成 / 待确认提示音"),
@@ -1407,7 +1481,7 @@ export function mount(root, api) {
     assistantMsg.style.lineHeight = "1.65";
     const heading = document.createElement("strong");
     heading.style.fontWeight = "500";
-    heading.textContent = tr("Claude Desktop Warm Ivory & Editorial Prose", "Claude 原版暖象牙白与混排正文已就绪");
+    heading.textContent = tr("Claude Desktop Pure White & Editorial Prose", "Claude 原版纯白画布与混排正文已就绪");
     const proseSample = document.createElement("p");
     proseSample.style.margin = "6px 0 8px";
     proseSample.style.fontSize = "13px";
@@ -1428,23 +1502,47 @@ export function mount(root, api) {
     const mockComposerWrap = document.createElement("div");
     mockComposerWrap.className = "cs-mock-composer-wrap";
     if (settings.mascot !== "off") {
-      previewPet = createAnimatedPet({
-        mascot: settings.mascot,
-        mascotStyle: settings.mascotStyle,
-        resolveAssetUrl,
-        state: previewState,
+      const previewConfig = [
+        settings.mascot,
+        settings.mascotStyle,
+        previewState,
         locale,
-        chatter: settings.mascotChatter,
-        reduceMotion: settings.reduceMotion,
-        size: "sm",
-        accent: palette.accent,
-        ink: scheme.text,
-        muted: scheme.muted,
-        surface: scheme.elevated,
-        border: scheme.border,
-      });
-      previewPet.el.classList.add("cs-mock-pet-perch");
+        settings.mascotChatter,
+        settings.reduceMotion,
+        palette.accent,
+        scheme.text,
+        scheme.muted,
+        scheme.elevated,
+        scheme.border,
+      ].join("|");
+      if (previewPet && previewPetConfig !== previewConfig) {
+        previewPet.destroy();
+        previewPet = null;
+      }
+      if (!previewPet) {
+        previewPet = createAnimatedPet({
+          mascot: settings.mascot,
+          mascotStyle: settings.mascotStyle,
+          resolveAssetUrl,
+          state: previewState,
+          locale,
+          chatter: settings.mascotChatter,
+          reduceMotion: settings.reduceMotion,
+          size: "sm",
+          accent: palette.accent,
+          ink: scheme.text,
+          muted: scheme.muted,
+          surface: scheme.elevated,
+          border: scheme.border,
+        });
+        previewPetConfig = previewConfig;
+        previewPet.el.classList.add("cs-mock-pet-perch");
+      }
       mockComposerWrap.appendChild(previewPet.el);
+    } else if (previewPet) {
+      previewPet.destroy();
+      previewPet = null;
+      previewPetConfig = "";
     }
     const mockComposer = document.createElement("div");
     mockComposer.className = "cs-mock-composer";
@@ -1473,18 +1571,18 @@ export function mount(root, api) {
 
   const unsubLocale = api.onLocaleChange((nextLocale) => {
     locale = nextLocale || "en";
-    render();
+    scheduleRender();
   });
   const unsubColor = api.onColorSchemeChange((nextScheme) => {
     colorScheme = nextScheme || "light";
-    render();
+    scheduleRender();
   });
   const unsubStorage = api.storage.onChange((next) => {
     const nextNorm = normalizeSettings(next);
     const changed = JSON.stringify(nextNorm) !== JSON.stringify(settings);
     settings = nextNorm;
     saveState = "saved";
-    if (changed) render();
+    if (changed) scheduleRender();
     else updateSyncPillText();
   });
 
@@ -1495,6 +1593,8 @@ export function mount(root, api) {
   }).catch(() => render());
 
   return () => {
+    if (saveTimer !== null) clearTimeout(saveTimer);
+    if (renderRaf !== null) cancelAnimationFrame(renderRaf);
     if (showcasePet) showcasePet.destroy();
     if (previewPet) previewPet.destroy();
     if (closeBanOverlay) closeBanOverlay();

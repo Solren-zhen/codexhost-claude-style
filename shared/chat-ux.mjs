@@ -25,6 +25,8 @@ export const CHAT_UX_CSS = `
 /* 2. Reasoning display modes */
 html[data-cs-reasoning="stepped"] [data-chat-flow-kind*="reason"] [class*="content"],
 html[data-cs-reasoning="stepped"] [data-chat-flow-kind*="think"] [class*="content"],
+html[data-cs-reasoning="stepped"] [data-chat-group-part="reasoning"] [data-phase] > div,
+html[data-cs-reasoning="stepped"] [data-variant="think"] [data-phase] > div,
 html[data-cs-reasoning="stepped"] [class*="reasoning"] [class*="body"],
 html[data-cs-reasoning="stepped"] details[data-cs-reasoning-node][open] > :not(summary) {
   max-height: 3.1em;
@@ -33,14 +35,16 @@ html[data-cs-reasoning="stepped"] details[data-cs-reasoning-node][open] > :not(s
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
   transition: max-height 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-html[data-cs-reasoning="stepped"] [data-cs-reasoning-node]:hover > :not(summary),
-html[data-cs-reasoning="stepped"] [data-cs-reasoning-node][data-cs-user-expanded="true"] > :not(summary) {
+html[data-cs-reasoning="stepped"] [data-variant="think"]:hover [data-phase] > div,
+html[data-cs-reasoning="stepped"] [data-variant="think"][data-expanded] [data-phase] > div,
+html[data-cs-reasoning="stepped"] details[data-cs-reasoning-node]:hover > :not(summary),
+html[data-cs-reasoning="stepped"] details[data-cs-reasoning-node][data-cs-user-expanded="true"] > :not(summary) {
   max-height: 480px;
   mask-image: none;
   -webkit-mask-image: none;
   overflow-y: auto;
 }
-html[data-cs-reasoning="collapsed"] [data-cs-reasoning-node]:not([data-cs-user-expanded="true"]) > :not(summary) {
+html[data-cs-reasoning="collapsed"] details[data-cs-reasoning-node]:not([data-cs-user-expanded="true"]) > :not(summary) {
   display: none !important;
 }
 
@@ -529,6 +533,7 @@ export function createChatUxEngine(opts) {
   let wasRunning = false;
   let isCurrentlyRunning = false;
   let lastRevealScanAt = 0;
+  let lastHtmlFlagsSig = "";
   let knownUserTurnCount = 0;
   let lastDraftText = "";
   let typingTimer = null;
@@ -536,6 +541,7 @@ export function createChatUxEngine(opts) {
   let highlightSupported = typeof CSS !== "undefined" && typeof CSS.highlights !== "undefined" && typeof Highlight !== "undefined";
   const textLenCache = new WeakMap();
   const observedSkipRows = new WeakSet();
+  const processedBoldTurns = new WeakMap();
   const activeFades = [];
   let fadeRaf = null;
 
@@ -584,10 +590,17 @@ export function createChatUxEngine(opts) {
     const s = getSettings();
     const root = doc.documentElement;
     if (!root) return;
-    root.setAttribute("data-cs-reasoning", s.reasoningDisplay || "stepped");
-    root.setAttribute("data-cs-process-rows", s.processRows || "flat");
-    root.setAttribute("data-cs-row-skip", s.rowSkip ? "true" : "false");
-    root.setAttribute("data-cs-sodium", s.sodiumMode ? "true" : "false");
+    const reasoning = s.reasoningDisplay || "stepped";
+    const processRows = s.processRows || "flat";
+    const rowSkip = s.rowSkip ? "true" : "false";
+    const sodium = s.sodiumMode ? "true" : "false";
+    const sig = `${reasoning}|${processRows}|${rowSkip}|${sodium}`;
+    if (sig === lastHtmlFlagsSig) return;
+    lastHtmlFlagsSig = sig;
+    if (root.getAttribute("data-cs-reasoning") !== reasoning) root.setAttribute("data-cs-reasoning", reasoning);
+    if (root.getAttribute("data-cs-process-rows") !== processRows) root.setAttribute("data-cs-process-rows", processRows);
+    if (root.getAttribute("data-cs-row-skip") !== rowSkip) root.setAttribute("data-cs-row-skip", rowSkip);
+    if (root.getAttribute("data-cs-sodium") !== sodium) root.setAttribute("data-cs-sodium", sodium);
   }
 
   // 1. Streaming Reveal via CSS Custom Highlight API
@@ -637,7 +650,7 @@ export function createChatUxEngine(opts) {
     const assistantNodes = doc.querySelectorAll(
       hostType === "desktop"
         ? '[data-message-author-role="assistant"]'
-        : '[data-chat-turn][data-chat-flow-kind="assistant"], [data-chat-turn][data-chat-flow-kind="response"]'
+        : '[data-chat-turn][data-chat-flow-kind="assistant"], [data-chat-turn][data-chat-flow-kind="response"], [data-chat-turn][data-chat-flow-kind="assistant-step"]:not([data-chat-group-part="reasoning"])'
     );
     const latest = assistantNodes[assistantNodes.length - 1];
     if (!latest) return;
@@ -684,15 +697,17 @@ export function createChatUxEngine(opts) {
 
     // Tag reasoning blocks for stepped / collapsed modes (AbortSignal-scoped)
     const reasoningNodes = doc.querySelectorAll(
-      'details[class*="reason"], details[class*="think"], [data-chat-flow-kind*="reason"], [data-chat-flow-kind*="think"]'
+      'details[class*="reason"], details[class*="think"], [data-chat-flow-kind*="reason"], [data-chat-flow-kind*="think"], [data-variant="think"], [data-chat-group-part="reasoning"]'
     );
     for (const node of reasoningNodes) {
       if (!node.hasAttribute("data-cs-reasoning-node")) {
         node.setAttribute("data-cs-reasoning-node", "true");
-        node.addEventListener("click", () => {
-          const cur = node.getAttribute("data-cs-user-expanded") === "true";
-          node.setAttribute("data-cs-user-expanded", cur ? "false" : "true");
-        }, { signal });
+        if (node.tagName === "DETAILS") {
+          node.addEventListener("click", () => {
+            const cur = node.getAttribute("data-cs-user-expanded") === "true";
+            node.setAttribute("data-cs-user-expanded", cur ? "false" : "true");
+          }, { signal });
+        }
       }
       if (s.reasoningDisplay === "collapsed" && node.tagName === "DETAILS" && node.open && node.getAttribute("data-cs-user-expanded") !== "true") {
         node.open = false;
@@ -770,12 +785,8 @@ export function createChatUxEngine(opts) {
 
   // 3b. CommonMark CJK punctuation **bold** fallback fixer (e.g. **样本：**46)
   // Runs only when not actively streaming so React reconciliation is never disturbed.
-  let lastBoldFixAt = 0;
   function fixResidualCjkBold(isRunning) {
     if (isRunning) return;
-    const now = Date.now();
-    if (now - lastBoldFixAt < 450) return;
-    lastBoldFixAt = now;
 
     const turns = doc.querySelectorAll(
       '[data-chat-turn]:not([data-chat-flow-kind="user"]), [data-message-author-role="assistant"]'
@@ -784,7 +795,20 @@ export function createChatUxEngine(opts) {
     const BOLD_RE = /\*\*([^\s*\n][^*\n]*?)\*\*/g;
 
     for (const turn of turns) {
-      if (!turn.textContent || !turn.textContent.includes("**")) continue;
+      const previous = processedBoldTurns.get(turn);
+      if (previous === true) continue;
+      if (Array.isArray(previous) && previous.length > 0 && previous.every((el) => el.isConnected && turn.contains(el))) continue;
+      if (turn.closest?.('[data-chat-group-part="reasoning"], [data-step-process], [data-variant="think"]')) {
+        processedBoldTurns.set(turn, true);
+        continue;
+      }
+      const rawText = turn.textContent || "";
+      if (typeof previous === "number" && previous === rawText.length) continue;
+      if (!rawText.includes("**")) {
+        processedBoldTurns.set(turn, rawText.length);
+        continue;
+      }
+      const inserted = [];
       const walker = doc.createTreeWalker(turn, NodeFilter.SHOW_TEXT);
       const targets = [];
       let tn;
@@ -810,6 +834,7 @@ export function createChatUxEngine(opts) {
           strong.className = "cs-cjk-bold-fix";
           strong.textContent = m[1];
           frag.appendChild(strong);
+          inserted.push(strong);
           lastIdx = m.index + m[0].length;
         }
         if (lastIdx < text.length) {
@@ -817,6 +842,7 @@ export function createChatUxEngine(opts) {
         }
         node.parentNode?.replaceChild(frag, node);
       }
+      processedBoldTurns.set(turn, inserted.length > 0 ? inserted : rawText.length);
     }
   }
 
@@ -925,14 +951,15 @@ export function createChatUxEngine(opts) {
       syncHtmlFlags();
       scheduleCaretUpdate(doc.activeElement);
     },
-    tick(state) {
+    tick(state, opts = {}) {
       const isRunning = Boolean(state?.running);
       isCurrentlyRunning = isRunning;
       if (isRunning) caretEl.setAttribute("data-visible", "false");
       syncHtmlFlags();
-      scanChatStructure(isRunning);
-      fixResidualCjkBold(isRunning);
-      if (isRunning) scanStreamingReveal();
+      const structure = opts.structure !== false;
+      if (structure) scanChatStructure(isRunning);
+      if (structure || opts.bold) fixResidualCjkBold(isRunning);
+      if (isRunning && (structure || opts.reveal)) scanStreamingReveal();
       wasRunning = isRunning;
     },
     destroy() {
@@ -949,6 +976,7 @@ export function createChatUxEngine(opts) {
         CSS.highlights.delete("cs-stream-fade-2");
       }
       const root = doc.documentElement;
+      lastHtmlFlagsSig = "";
       if (root) {
         root.removeAttribute("data-cs-reasoning");
         root.removeAttribute("data-cs-process-rows");

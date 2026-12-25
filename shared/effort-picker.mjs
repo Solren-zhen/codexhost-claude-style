@@ -148,8 +148,10 @@ export function effortTierColor(percent) {
   const normalized = Math.max(0, Math.min(100, Number(percent) || 0));
   return TIER_COLORS[Math.min(TIER_COLORS.length - 1, Math.floor(normalized / 21))];
 }
-export function createEffortPickerPolish({ doc = document, getSettings = () => ({}), signal } = {}) {
+export function createEffortPickerPolish({ doc = document, getSettings = () => ({}), signal, observe = false } = {}) {
   let frame = 0;
+  let lastMotionFlag = "";
+  let lastMagneticFlag = "";
   const zh = () => /^zh/i.test(doc.documentElement?.lang || doc.defaultView?.navigator?.language || "");
   function readTierButtons(panel) {
     return [...panel.querySelectorAll('button[role="menuitemradio"]')].filter((button) => !button.disabled && button.getAttribute("aria-disabled") !== "true" && button.textContent.trim());
@@ -161,12 +163,18 @@ export function createEffortPickerPolish({ doc = document, getSettings = () => (
     const label = card.querySelector("[data-cs-effort-range-value]");
     const stops = card.querySelectorAll("[data-cs-effort-stop]");
     if (input) {
-      input.value = String(value);
+      if (input.value !== String(value)) input.value = String(value);
       input.style.setProperty("--cs-range-progress", `${pct}%`);
       input.style.setProperty("--cs-effort-color", effortTierColor(pct));
     }
-    if (label) label.textContent = buttons[value]?.textContent.trim() || "";
-    stops.forEach((stop, i) => stop.setAttribute("aria-current", i === value ? "step" : "false"));
+    if (label) {
+      const nextLabel = buttons[value]?.textContent.trim() || "";
+      if (label.textContent !== nextLabel) label.textContent = nextLabel;
+    }
+    stops.forEach((stop, i) => {
+      const nextCurrent = i === value ? "step" : "false";
+      if (stop.getAttribute("aria-current") !== nextCurrent) stop.setAttribute("aria-current", nextCurrent);
+    });
     card.style.setProperty("--cs-effort-color", effortTierColor(pct));
   }
   function ensureEffortCard(panel) {
@@ -308,7 +316,9 @@ export function createEffortPickerPolish({ doc = document, getSettings = () => (
     const card = input.closest("[data-cs-effort-range-card]");
     const panel = card?.closest('[role="menu"][aria-label]');
     const buttons = panel && readTierButtons(panel);
-    const button = buttons?.[Number(input.value)];
+    const index = Number(input.value);
+    if (card && buttons) updateEffortCard(card, buttons, index);
+    const button = buttons?.[index];
     if (button && button.getAttribute("aria-checked") !== "true") button.click();
   };
   const clickStop = (event) => {
@@ -325,8 +335,16 @@ export function createEffortPickerPolish({ doc = document, getSettings = () => (
   function sync() {
     frame = 0;
     const enabled = getSettings().effortPicker !== false;
-    doc.documentElement?.setAttribute("data-cs-effort-picker-motion", getSettings().effortPickerMotion === false || getSettings().reduceMotion ? "off" : "on");
-    doc.documentElement?.setAttribute("data-cs-effort-picker-magnetic", getSettings().effortPickerMagnetic === false ? "off" : "on");
+    const motionFlag = getSettings().effortPickerMotion === false || getSettings().reduceMotion ? "off" : "on";
+    const magneticFlag = getSettings().effortPickerMagnetic === false ? "off" : "on";
+    if (doc.documentElement && motionFlag !== lastMotionFlag) {
+      lastMotionFlag = motionFlag;
+      doc.documentElement.setAttribute("data-cs-effort-picker-motion", motionFlag);
+    }
+    if (doc.documentElement && magneticFlag !== lastMagneticFlag) {
+      lastMagneticFlag = magneticFlag;
+      doc.documentElement.setAttribute("data-cs-effort-picker-magnetic", magneticFlag);
+    }
     const menus = [...doc.querySelectorAll('[role="menu"][aria-label], [role="dialog"][aria-label], [id$="-menu"][aria-label]')];
     for (const menu of menus) {
       const isModelMenu = isModelEffortMenuLabel(menu.getAttribute("aria-label"));
@@ -365,8 +383,24 @@ export function createEffortPickerPolish({ doc = document, getSettings = () => (
 
   }
   const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };
-  const observer = new MutationObserver(schedule);
-  observer.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-label", "aria-expanded", "aria-checked", "aria-selected", "aria-disabled", "disabled", "hidden", "role"] });
+  const refresh = () => {
+    if (frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+    sync();
+  };
+  const observer = observe && typeof MutationObserver === "function"
+    ? new MutationObserver(schedule)
+    : null;
+  if (observer && doc.body) {
+    observer.observe(doc.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["aria-label", "aria-expanded", "aria-checked", "aria-selected", "aria-disabled", "disabled", "hidden", "role"],
+    });
+  }
   doc.addEventListener("input", changed, true);
   doc.addEventListener("change", commitEffort, true);
   doc.addEventListener("click", clickStop, true);
@@ -374,7 +408,7 @@ export function createEffortPickerPolish({ doc = document, getSettings = () => (
   sync();
   signal?.addEventListener("abort", destroy, { once: true });
   function destroy() {
-    observer.disconnect();
+    observer?.disconnect();
     if (frame) cancelAnimationFrame(frame);
     doc.removeEventListener("input", changed, true);
     doc.removeEventListener("change", commitEffort, true);
@@ -382,6 +416,8 @@ export function createEffortPickerPolish({ doc = document, getSettings = () => (
     doc.removeEventListener("keydown", rangeKeydown, true);
     doc.documentElement?.removeAttribute("data-cs-effort-picker-motion");
     doc.documentElement?.removeAttribute("data-cs-effort-picker-magnetic");
+    lastMotionFlag = "";
+    lastMagneticFlag = "";
     for (const el of doc.querySelectorAll('[data-cs-model-effort-menu], [data-cs-picker-speed-control], [data-cs-speed-menu]')) {
       el.removeAttribute("data-cs-model-effort-menu");
       el.removeAttribute("data-cs-picker-speed-control");
@@ -394,5 +430,5 @@ export function createEffortPickerPolish({ doc = document, getSettings = () => (
     }
     for (const card of doc.querySelectorAll("[data-cs-effort-range-card], [data-cs-speed-shortcuts]")) card.remove();
   }
-  return { refresh: schedule, destroy };
+  return { refresh, schedule, destroy };
 }

@@ -1,4 +1,4 @@
-// Animated companion pets: original dsh-claude-style 0.22.1 WAAPI pixel-art sprite player
+// Animated companion pets: original dsh-claude-style 0.23.5 WAAPI pixel-art sprite player
 // (Clawd Crab, Deepy Whale, Whale Girl) with graceful vector SVG fallback + Claude Spark.
 // Light DOM & Shadow DOM safe.
 import { PET_STATES, pickText } from "./presets.mjs";
@@ -871,13 +871,18 @@ export function createAnimatedPet(options = {}) {
       });
   }
 
+  let lastLabelSig = "";
   function updateLabels() {
     const info = PET_STATES.find((s) => s.id === currentState) || PET_STATES[0];
     const titleText = customBubble || pickText(info.bubble, currentLocale);
-    bubble.textContent = titleText;
-    btn.title = titleText;
-    btn.setAttribute("aria-label", titleText);
-    badge.textContent = stateBadgeText(currentState);
+    const badgeText = stateBadgeText(currentState);
+    const sig = `${titleText}|${badgeText}`;
+    if (sig === lastLabelSig) return;
+    lastLabelSig = sig;
+    if (bubble.textContent !== titleText) bubble.textContent = titleText;
+    if (btn.title !== titleText) btn.title = titleText;
+    if (btn.getAttribute("aria-label") !== titleText) btn.setAttribute("aria-label", titleText);
+    if (badge.textContent !== badgeText) badge.textContent = badgeText;
   }
 
   function update(next = {}) {
@@ -924,19 +929,24 @@ export function createAnimatedPet(options = {}) {
         reduceMotion = rm;
         spriteDirty = true;
       }
-      root.setAttribute("data-reduce-motion", String(rm));
+      const rmValue = String(rm);
+      if (root.getAttribute("data-reduce-motion") !== rmValue) root.setAttribute("data-reduce-motion", rmValue);
     }
     if (next.locale !== undefined) currentLocale = next.locale;
     if (next.chatter !== undefined) showChatter = Boolean(next.chatter);
-    if (next.accent) root.style.setProperty("--cs-pet-accent", next.accent);
-    if (next.ink) root.style.setProperty("--cs-pet-ink", next.ink);
-    if (next.muted) root.style.setProperty("--cs-pet-ink-mask", next.muted);
-    if (next.surface) root.style.setProperty("--cs-pet-surface", next.surface);
-    if (next.border) root.style.setProperty("--cs-pet-border", next.border);
+    const setVar = (name, value) => {
+      if (value && root.style.getPropertyValue(name) !== value) root.style.setProperty(name, value);
+    };
+    setVar("--cs-pet-accent", next.accent);
+    setVar("--cs-pet-ink", next.ink);
+    setVar("--cs-pet-ink-mask", next.muted);
+    setVar("--cs-pet-surface", next.surface);
+    setVar("--cs-pet-border", next.border);
 
-    root.setAttribute("data-mascot", currentMascot);
-    root.setAttribute("data-state", currentState);
-    root.style.display = currentMascot === "off" ? "none" : "inline-flex";
+    if (root.getAttribute("data-mascot") !== currentMascot) root.setAttribute("data-mascot", currentMascot);
+    if (root.getAttribute("data-state") !== currentState) root.setAttribute("data-state", currentState);
+    const display = currentMascot === "off" ? "none" : "inline-flex";
+    if (root.style.display !== display) root.style.display = display;
     if (next.bubbleText !== undefined) customBubble = next.bubbleText;
 
     if (spriteDirty || !root.hasAttribute("data-render")) syncSprite(spriteDirty);

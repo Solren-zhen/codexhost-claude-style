@@ -7,9 +7,14 @@ export function detectWebHostState(doc) {
   );
   const approval = Boolean(doc.querySelector("[data-approval-key], [data-question-key]"));
   const conducting = Boolean(
-    running && doc.querySelector('[data-subagent], [data-chat-flow-kind*="tool"], [data-chat-flow-kind*="subagent"]')
+    running &&
+      doc.querySelector(
+        '[data-subagent], [data-subagent-group], [data-step-process], [data-turn-process], [data-chat-flow-kind*="tool"], [data-chat-flow-kind*="subagent"]'
+      )
   );
-  const error = Boolean(doc.querySelector('[data-chat-flow-kind="error"], [data-error-state="true"]'));
+  const error = Boolean(
+    doc.querySelector('[data-chat-flow-kind="error"], [data-chat-flow-kind="turn-error"], [data-error-state="true"]')
+  );
   return { running, conducting, approval, error };
 }
 

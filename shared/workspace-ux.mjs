@@ -7,48 +7,58 @@ export function normalizeViewportDelta(delta, span) {
   return Math.max(-1, Math.min(1, (Number.isFinite(delta) ? delta : 0) / divisor));
 }
 
-export function calculateDockPlacement({ viewportWidth, viewportHeight, dockWidth, dockHeight, drawerWidth, drawerHeight, offset = { x: 0, y: 0 } }) {
-  const vw = Math.max(1, viewportWidth || 1), vh = Math.max(1, viewportHeight || 1), margin = 8;
-  const dw = Math.min(Math.max(0, dockWidth || 0), Math.max(0, vw - margin * 2));
-  const dh = Math.min(Math.max(0, dockHeight || 0), Math.max(0, vh - margin * 2));
-  const rw = Math.min(Math.max(0, drawerWidth || 0), Math.max(0, vw - margin * 2));
-  const rh = Math.min(Math.max(0, drawerHeight || 0), Math.max(0, vh - margin * 2));
-  const left = Math.round(Math.max(margin, Math.min(vw - dw - margin, vw - 72 - dw + (offset.x || 0) * Math.max(1, vw - dw - 16))));
-  const top = Math.round(Math.max(margin, Math.min(vh - dh - margin, 64 + (offset.y || 0) * Math.max(1, vh - dh - 16))));
-  const drawerLeft = Math.round(Math.max(margin, Math.min(vw - rw - margin, left + dw - rw)));
-  const below = top + dh + 6;
-  const drawerTop = Math.round(below + rh <= vh - margin ? below : Math.max(margin, top - rh - 8));
-  return { left, top, drawerLeft, drawerTop };
-}
-
 export function isLikelyModelControl(label) {
   const text = String(label || "").trim();
   if (!text || /send|submit|message|发送|提交|停止|stop/i.test(text)) return false;
-  return /\bmodel\b|\bselect\s+model\b|\bchoose\s+model\b|\bchange\s+model\b|模型(?:选择器|选择|切换)?/i.test(text);
+  if (/(?:select|choose|change)\s+model|model\s*(?:selector|picker|selection|menu|control)|model\s+and\s+(?:reasoning|thinking)|loading\s+models?/i.test(text)) return true;
+  return /(?:选择|切换|更改)模型|模型(?:选择器|选择|切换|菜单|控件)|模型(?:与|和|、)?(?:推理|思考)(?:等级|强度|力度)?|(?:正在)?加载模型/.test(text);
 }
 
 export function isModelControlCandidate(el) {
   if (!el || typeof el.closest !== "function") return false;
   if (el.closest('[role="menu"], [role="listbox"], [role="option"], [role="menuitem"], [role="dialog"], [data-radix-popper-content-wrapper]')) return false;
-  const text = `${el.textContent || ""} ${el.getAttribute?.("aria-label") || ""} ${el.getAttribute?.("title") || ""}`;
-  if (/send|submit|message|发送|提交|停止|stop/i.test(text)) return false;
-  return isLikelyModelControl(text) || /model/i.test(el.getAttribute?.("data-testid") || "");
+  const label = `${el.textContent || ""} ${el.getAttribute?.("aria-label") || ""} ${el.getAttribute?.("title") || ""} ${el.getAttribute?.("data-testid") || ""}`;
+  return isLikelyModelControl(label);
 }
 
-export function isReasoningSliderLabel(label) {
-  return /\b(?:reasoning|effort|thinking\s*(?:strength|level|effort))\b|思考强度|推理强度/i.test(String(label || ""));
+export function classifyEffortLabel(label) {
+  const text = String(label || "").toLowerCase();
+  if (!/(effort|reasoning|think|思考|推理|思考强度)/i.test(text)) return null;
+  if (/\b(?:xhigh|max|最高|极高)\b/i.test(text)) return "max";
+  if (/\bhigh\b|高/.test(text)) return "high";
+  if (/\b(?:medium|med)\b|中/.test(text)) return "medium";
+  if (/\blow\b|低/.test(text)) return "low";
+  return null;
 }
 
-export function rangeProgressPercent(value, min, max) {
-  const low = Number.isFinite(Number(min)) ? Number(min) : 0;
-  const high = Number.isFinite(Number(max)) ? Number(max) : 100;
-  if (high <= low) return 0;
-  const current = Number.isFinite(Number(value)) ? Number(value) : low;
-  return Math.max(0, Math.min(100, ((current - low) / (high - low)) * 100));
+export function calculateDockPlacement({
+  viewportWidth,
+  viewportHeight,
+  dockWidth,
+  dockHeight,
+  drawerWidth,
+  drawerHeight,
+  offset = { x: 0, y: 0 },
+  topInset = 0,
+  headerBottom = 0,
+}) {
+  const vw = Math.max(1, viewportWidth || 1), vh = Math.max(1, viewportHeight || 1), margin = 8;
+  const dw = Math.min(Math.max(0, dockWidth || 0), Math.max(0, vw - margin * 2));
+  const dh = Math.min(Math.max(0, dockHeight || 0), Math.max(0, vh - margin * 2));
+  const rw = Math.min(Math.max(0, drawerWidth || 0), Math.max(0, vw - margin * 2));
+  const rh = Math.min(Math.max(0, drawerHeight || 0), Math.max(0, vh - margin * 2));
+  const inset = Number.isFinite(topInset) ? Math.max(0, topInset) : 0;
+  const headerFloor = Number.isFinite(headerBottom) ? Math.max(0, headerBottom) : 0;
+  const maxTop = Math.max(margin, vh - dh - margin);
+  const minTop = Math.min(Math.max(margin, margin + inset, headerFloor), maxTop);
+  const baseTop = Math.min(maxTop, Math.max(minTop, 64 + inset, minTop + 8));
+  const left = Math.round(Math.max(margin, Math.min(vw - dw - margin, vw - 72 - dw + (offset.x || 0) * Math.max(1, vw - dw - 16))));
+  const top = Math.round(Math.max(minTop, Math.min(maxTop, baseTop + (offset.y || 0) * Math.max(1, maxTop - minTop))));
+  const drawerLeft = Math.round(Math.max(margin, Math.min(vw - rw - margin, left + dw - rw)));
+  const below = top + dh + 6;
+  const drawerTop = Math.round(below + rh <= vh - margin ? below : Math.max(minTop, Math.min(vh - rh - margin, top - rh - 8)));
+  return { left, top, drawerLeft, drawerTop };
 }
-
-const MODEL_CONTROL_SELECTOR = '[data-codex-composer] button, [data-codex-composer] [role="button"], [data-codex-composer] [role="combobox"], [data-codex-composer-root] button, [data-codex-composer-root] [role="button"], [data-codex-composer-root] [role="combobox"], [data-composer-card] button, [data-composer-card] [role="button"], [data-composer-card] [role="combobox"], [data-testid*="model" i][role="button"]';
-const REASONING_RANGE_SELECTOR = '[data-codex-composer] input[type="range"], [data-codex-composer-root] input[type="range"], [data-composer-card] input[type="range"]';
 
 export const WORKSPACE_UX_CSS = `
 /* 1. Active-first sidebar pinning (pure CSS order, safe for React DOM) */
@@ -308,7 +318,7 @@ html[data-cs-effort-accent="true"] [data-cs-effort-rung="max"] {
   border-color: rgba(168, 85, 247, 0.42) !important;
 }
 
-/* Model and reasoning controls keep host behavior; only their presentation is enhanced. */
+/* 4a. Claude-inspired model and native effort controls. Styling only; host owns behavior. */
 [data-cs-model-control] {
   min-height: 34px;
   border: 1px solid color-mix(in srgb, var(--cs-ov-border, rgba(128,128,128,.24)) 82%, transparent) !important;
@@ -316,7 +326,7 @@ html[data-cs-effort-accent="true"] [data-cs-effort-rung="max"] {
   background: color-mix(in srgb, var(--cs-ov-surface, #fff) 88%, transparent) !important;
   color: var(--cs-ov-ink, inherit) !important;
   box-shadow: 0 1px 2px rgba(0,0,0,.04), inset 0 1px rgba(255,255,255,.22);
-  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
 }
 [data-cs-model-control]:hover {
   border-color: color-mix(in srgb, var(--cs-ov-accent, #D97757) 42%, var(--cs-ov-border, #888)) !important;
@@ -326,68 +336,23 @@ html[data-cs-effort-accent="true"] [data-cs-effort-rung="max"] {
   border-color: color-mix(in srgb, var(--cs-ov-accent, #D97757) 58%, transparent) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--cs-ov-accent, #D97757) 13%, transparent);
 }
-[data-cs-reasoning-slider] {
-  -webkit-appearance: none;
-  appearance: none;
-  min-height: 28px;
-  background: transparent;
-  accent-color: var(--cs-ov-accent, #D97757);
-  cursor: pointer;
-  touch-action: pan-y;
-}
-[data-cs-reasoning-slider]::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(to right,
-    var(--cs-ov-accent, #D97757) 0 var(--cs-range-progress, 0%),
-    color-mix(in srgb, var(--cs-ov-border, #aaa) 62%, transparent) var(--cs-range-progress, 0%) 100%);
-}
-[data-cs-reasoning-slider]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
-  border: 2px solid var(--cs-ov-accent, #D97757);
-  border-radius: 50%;
-  background: var(--cs-ov-surface, #fff);
-  box-shadow: 0 1px 4px rgba(0,0,0,.18);
-  transition: transform 120ms ease, box-shadow 120ms ease;
-}
-[data-cs-reasoning-slider]::-moz-range-track {
-  height: 4px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--cs-ov-border, #aaa) 62%, transparent);
-}
-[data-cs-reasoning-slider]::-moz-range-progress {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--cs-ov-accent, #D97757);
-}
-[data-cs-reasoning-slider]::-moz-range-thumb {
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--cs-ov-accent, #D97757);
-  border-radius: 50%;
-  background: var(--cs-ov-surface, #fff);
-  box-shadow: 0 1px 4px rgba(0,0,0,.18);
-  transition: transform 120ms ease, box-shadow 120ms ease;
-}
-[data-cs-reasoning-slider]:hover::-webkit-slider-thumb,
-[data-cs-reasoning-slider]:active::-webkit-slider-thumb,
-[data-cs-reasoning-slider]:hover::-moz-range-thumb,
-[data-cs-reasoning-slider]:active::-moz-range-thumb {
-  transform: scale(1.12);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cs-ov-accent, #D97757) 14%, transparent);
-}
 [data-cs-model-control]:focus-visible,
-[data-cs-reasoning-slider]:focus-visible {
+[data-codex-composer] input[type="range"]:focus-visible,
+[data-composer-card] input[type="range"]:focus-visible {
   outline: 2px solid var(--cs-ov-accent, #D97757) !important;
   outline-offset: 2px;
 }
+[data-codex-composer] input[type="range"],
+[data-codex-composer-root] input[type="range"],
+[data-composer-card] input[type="range"] {
+  accent-color: var(--cs-ov-accent, #D97757);
+  min-width: 96px;
+  min-height: 28px;
+  cursor: pointer;
+  touch-action: pan-y;
+}
 @media (prefers-reduced-motion: reduce) {
-  [data-cs-model-control],
-  [data-cs-reasoning-slider]::-webkit-slider-thumb,
-  [data-cs-reasoning-slider]::-moz-range-thumb { transition: none; }
+  [data-cs-model-control] { transition: none; }
 }
 
 /* 5. Editorial Question / Approval Card Polish */
@@ -430,6 +395,10 @@ export function createWorkspaceUxEngine(opts) {
   let selectedIdx = 0;
   let currentResults = [];
   let cachedCorpus = null;
+  let lastFlagsSig = "";
+  let lastDockPlacementSig = "";
+  let taggedModelControls = new Set();
+  let taggedEffortRungs = new Map();
 
   // Top-right quick dock (Bell + Cmd+K)
   const dock = doc.createElement("div");
@@ -486,20 +455,55 @@ export function createWorkspaceUxEngine(opts) {
   let suppressDockClick = false;
   let suppressDockClickTimer = null;
 
+  function resolveDockTopInset() {
+    const root = doc.documentElement;
+    if (!root?.hasAttribute?.("data-windows-titlebar")) return 0;
+    const raw = Number.parseFloat(window.getComputedStyle(root).getPropertyValue("--dsh-windows-titlebar-height"));
+    return Number.isFinite(raw) && raw > 0 ? raw : 36;
+  }
+
+  function resolveDockHeaderBottom() {
+    const center = doc.querySelector('[data-layout-center-col], [data-cx-region="conversation"]');
+    if (!center) return 0;
+    let bottom = 0;
+    for (const header of center.querySelectorAll("header")) {
+      const r = header.getBoundingClientRect();
+      if (r.width < 200 || r.height <= 0 || r.height > 220) continue;
+      if (r.bottom <= 0 || r.top > 200) continue;
+      bottom = Math.max(bottom, r.bottom);
+    }
+    return bottom > 0 ? Math.ceil(bottom) + 4 : 0;
+  }
+
   function positionDock() {
     if (dock.getAttribute("data-hidden") === "true") return;
-    const rect = dock.getBoundingClientRect();
-    const width = rect.width || dock.offsetWidth || 100;
-    const height = rect.height || dock.offsetHeight || 28;
-    const drawerRect = drawer.getBoundingClientRect();
-    const drawerWidth = drawerRect.width || drawer.offsetWidth || Math.min(268, window.innerWidth - 16);
-    const drawerHeight = drawerRect.height || drawer.offsetHeight || Math.min(320, window.innerHeight - 16);
-    const placement = calculateDockPlacement({ viewportWidth: window.innerWidth, viewportHeight: window.innerHeight, dockWidth: width, dockHeight: height, drawerWidth, drawerHeight, offset: dockOffset });
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const width = dock.offsetWidth || Math.round(dock.getBoundingClientRect().width || 100);
+    const height = dock.offsetHeight || Math.round(dock.getBoundingClientRect().height || 28);
+    const drawerWidth = drawer.offsetWidth || Math.min(268, viewportWidth - 16);
+    const drawerHeight = drawer.offsetHeight || Math.min(320, viewportHeight - 16);
+    const placement = calculateDockPlacement({
+      viewportWidth,
+      viewportHeight,
+      dockWidth: width,
+      dockHeight: height,
+      drawerWidth,
+      drawerHeight,
+      offset: dockOffset,
+      topInset: resolveDockTopInset(),
+      headerBottom: resolveDockHeaderBottom(),
+    });
+    const maxW = Math.max(160, Math.round(viewportWidth - 16));
+    const maxH = Math.max(160, Math.round(viewportHeight - 16));
+    const sig = `${placement.left}|${placement.top}|${placement.drawerLeft}|${placement.drawerTop}|${maxW}|${maxH}`;
+    if (sig === lastDockPlacementSig) return;
+    lastDockPlacementSig = sig;
     dock.style.left = `${placement.left}px`;
     dock.style.right = "auto";
     dock.style.top = `${placement.top}px`;
-    drawer.style.maxWidth = "calc(100vw - 16px)";
-    drawer.style.maxHeight = "calc(100vh - 16px)";
+    drawer.style.maxWidth = `${maxW}px`;
+    drawer.style.maxHeight = `${maxH}px`;
     drawer.style.left = `${placement.drawerLeft}px`;
     drawer.style.right = "auto";
     drawer.style.top = `${placement.drawerTop}px`;
@@ -552,7 +556,7 @@ export function createWorkspaceUxEngine(opts) {
       offsetX: dockOffset.x,
       offsetY: dockOffset.y,
       travelX: Math.max(1, window.innerWidth - rect.width - 16),
-      travelY: Math.max(1, window.innerHeight - rect.height - 16),
+      travelY: Math.max(1, window.innerHeight - rect.height - 16 - resolveDockTopInset()),
       dragging: false,
     };
     window.addEventListener("pointermove", moveDockPointer, { passive: false });
@@ -566,21 +570,6 @@ export function createWorkspaceUxEngine(opts) {
     positionDock();
     if (typeof onDockOffsetChange === "function") onDockOffsetChange({ ...dockOffset });
   });
-
-  window.addEventListener("resize", positionDock);
-
-  function updateRangeProgress(input) {
-    const progress = `${rangeProgressPercent(input.value, input.min, input.max)}%`;
-    if (input.style.getPropertyValue("--cs-range-progress") !== progress) {
-      input.style.setProperty("--cs-range-progress", progress);
-    }
-  }
-
-  function onReasoningSliderInput(ev) {
-    if (ev.target?.matches?.("[data-cs-reasoning-slider]")) updateRangeProgress(ev.target);
-  }
-
-  doc.addEventListener("input", onReasoningSliderInput, true);
 
   function collectActiveRows() {
     const external = typeof getActiveSessions === "function" ? getActiveSessions() : [];
@@ -720,11 +709,14 @@ export function createWorkspaceUxEngine(opts) {
 
   let lastDrawerSignature = "";
 
-  function renderActiveDrawer(force = false) {
+  function renderActiveDrawer(force = false, opts = {}) {
+    if (!force && !opts.dirty && !drawerOpen) return;
     const isZh = getLocale().toLowerCase().startsWith("zh");
     const active = collectActiveRows();
-    bellCount.textContent = String(active.length);
-    bellCount.style.display = active.length > 0 ? "inline-flex" : "none";
+    const countText = String(active.length);
+    if (bellCount.textContent !== countText) bellCount.textContent = countText;
+    const countDisplay = active.length > 0 ? "inline-flex" : "none";
+    if (bellCount.style.display !== countDisplay) bellCount.style.display = countDisplay;
     if (!drawerOpen) {
       lastDrawerSignature = "";
       return;
@@ -772,80 +764,87 @@ export function createWorkspaceUxEngine(opts) {
     }
   }
 
-  function syncFlagsAndEffort(blockedOverride) {
+  function syncFlagsAndEffort(blockedOverride, opts = {}) {
     const s = getSettings();
     const blocked = blockedOverride !== undefined ? Boolean(blockedOverride) : (typeof isBlocked === "function" && isBlocked());
     const root = doc.documentElement;
-    if (root) {
-      root.setAttribute("data-cs-active-first", s.activeFirst ? "true" : "false");
-      root.setAttribute("data-cs-effort-accent", s.effortAccent ? "true" : "false");
-      root.setAttribute("data-cs-question-card", s.questionCard ? "true" : "false");
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const flagsSig = [
+      blocked ? "1" : "0",
+      s.activeFirst ? "1" : "0",
+      s.effortAccent ? "1" : "0",
+      s.questionCard ? "1" : "0",
+      s.activeShelf ? "1" : "0",
+      s.quickSearch ? "1" : "0",
+      s.workspaceDockOffset?.x || 0,
+      s.workspaceDockOffset?.y || 0,
+      viewportWidth,
+      viewportHeight,
+    ].join("|");
+    const flagsChanged = flagsSig !== lastFlagsSig;
+
+    if (flagsChanged) {
+      lastFlagsSig = flagsSig;
+      if (root) {
+        const setRootFlag = (name, value) => {
+          if (root.getAttribute(name) !== value) root.setAttribute(name, value);
+        };
+        setRootFlag("data-cs-active-first", s.activeFirst ? "true" : "false");
+        setRootFlag("data-cs-effort-accent", s.effortAccent ? "true" : "false");
+        setRootFlag("data-cs-question-card", s.questionCard ? "true" : "false");
+      }
+
+      const showDock = !blocked && Boolean(s.activeShelf || s.quickSearch);
+      const hiddenValue = showDock ? "false" : "true";
+      if (dock.getAttribute("data-hidden") !== hiddenValue) dock.setAttribute("data-hidden", hiddenValue);
+      if (!showDock && drawerOpen) {
+        drawerOpen = false;
+        drawer.setAttribute("data-open", "false");
+      }
+      const bellDisplay = s.activeShelf ? "inline-flex" : "none";
+      const searchDisplay = s.quickSearch ? "inline-flex" : "none";
+      if (bellBtn.style.display !== bellDisplay) bellBtn.style.display = bellDisplay;
+      if (searchBtn.style.display !== searchDisplay) searchBtn.style.display = searchDisplay;
+      if (!dockPointer?.dragging) dockOffset = { ...(s.workspaceDockOffset || { x: 0, y: 0 }) };
     }
 
-    const showDock = !blocked && Boolean(s.activeShelf || s.quickSearch);
-    dock.setAttribute("data-hidden", showDock ? "false" : "true");
-    if (!showDock && drawerOpen) {
-      drawerOpen = false;
-      drawer.setAttribute("data-open", "false");
-    }
-    bellBtn.style.display = s.activeShelf ? "inline-flex" : "none";
-    searchBtn.style.display = s.quickSearch ? "inline-flex" : "none";
-    if (!dockPointer?.dragging) dockOffset = { ...(s.workspaceDockOffset || { x: 0, y: 0 }) };
-    positionDock();
-
-    // Effort button coloring (non-invasive attribute tag only)
-    if (s.effortAccent) {
-      const btns = doc.querySelectorAll(
-        '[data-codex-composer] button, [data-composer-card] button, [aria-label*="effort" i], [aria-label*="reasoning" i], [aria-label*="推理"]'
-      );
-      for (const b of btns) {
-        const txt = `${b.textContent || ""} ${b.getAttribute("aria-label") || ""}`.toLowerCase();
-        if (!/(effort|reasoning|think|推理|思考)/.test(txt)) continue;
-        if (/(?:\b(?:xhigh|max)\b|最高|极高)/.test(txt)) b.setAttribute("data-cs-effort-rung", "max");
-        else if (/(?:\bhigh\b|高)/.test(txt)) b.setAttribute("data-cs-effort-rung", "high");
-        else if (/(?:\b(?:medium|med)\b|中)/.test(txt)) b.setAttribute("data-cs-effort-rung", "medium");
-        else if (/(?:\blow\b|低)/.test(txt)) b.setAttribute("data-cs-effort-rung", "low");
-      }
-    } else {
-      for (const el of doc.querySelectorAll("[data-cs-effort-rung]")) {
-        el.removeAttribute("data-cs-effort-rung");
-      }
+    if (flagsChanged || opts.layoutDirty || opts.workspaceDirty || dockPointer?.dragging) {
+      positionDock();
     }
 
-    const modelControls = new Set(doc.querySelectorAll(MODEL_CONTROL_SELECTOR));
-    for (const el of doc.querySelectorAll("[data-cs-model-control]")) {
-      if (!modelControls.has(el) || !isModelControlCandidate(el)) el.removeAttribute("data-cs-model-control");
-    }
-    for (const el of modelControls) {
-      if (isModelControlCandidate(el) && el.getAttribute("data-cs-model-control") !== "true") el.setAttribute("data-cs-model-control", "true");
-    }
+    if (flagsChanged || opts.effortDirty || opts.workspaceDirty || opts.stateDirty) {
+      const nextRungs = new Map();
+      if (s.effortAccent) {
+        const btns = doc.querySelectorAll(
+          '[data-codex-composer] button, [data-composer-card] button, [aria-label*="effort" i], [aria-label*="reasoning" i], [aria-label*="推理"]'
+        );
+        for (const b of btns) {
+          const txt = `${b.textContent || ""} ${b.getAttribute("aria-label") || ""}`.toLowerCase();
+          const rung = classifyEffortLabel(txt);
+          if (rung) nextRungs.set(b, rung);
+        }
+      }
+      for (const [el, rung] of taggedEffortRungs) {
+        if (!nextRungs.has(el)) el.removeAttribute("data-cs-effort-rung");
+        else if (nextRungs.get(el) !== rung) el.setAttribute("data-cs-effort-rung", rung);
+      }
+      for (const [el, rung] of nextRungs) {
+        if (el.getAttribute("data-cs-effort-rung") !== rung) el.setAttribute("data-cs-effort-rung", rung);
+      }
+      taggedEffortRungs = nextRungs;
 
-    const ranges = new Set(doc.querySelectorAll(REASONING_RANGE_SELECTOR));
-    for (const input of ranges) {
-      const labels = [input.getAttribute("aria-label"), input.getAttribute("title"), input.getAttribute("data-testid")];
-      for (const label of input.labels || []) labels.push(label.textContent);
-      const labelledBy = input.getAttribute("aria-labelledby");
-      if (labelledBy) {
-        for (const id of labelledBy.split(/\s+/)) labels.push(doc.getElementById(id)?.textContent);
+      const nextModels = new Set();
+      for (const el of doc.querySelectorAll('[data-codex-composer] button, [data-codex-composer-root] button, [data-composer-card] button, [data-testid*="model" i][role="button"]')) {
+        if (isModelControlCandidate(el)) nextModels.add(el);
       }
-      let parent = input.parentElement;
-      for (let depth = 0; parent && depth < 3; depth += 1, parent = parent.parentElement) {
-        if (parent.matches?.("[data-codex-composer], [data-codex-composer-root], [data-composer-card]")) break;
-        labels.push(parent.getAttribute?.("aria-label"), parent.getAttribute?.("data-testid"), parent.textContent);
+      for (const el of taggedModelControls) {
+        if (!nextModels.has(el)) el.removeAttribute("data-cs-model-control");
       }
-      const isReasoningSlider = isReasoningSliderLabel(labels.filter(Boolean).join(" "));
-      if (isReasoningSlider && input.getAttribute("data-cs-reasoning-slider") !== "true") input.setAttribute("data-cs-reasoning-slider", "true");
-      else if (!isReasoningSlider) {
-        input.removeAttribute("data-cs-reasoning-slider");
-        input.style.removeProperty("--cs-range-progress");
+      for (const el of nextModels) {
+        if (el.getAttribute("data-cs-model-control") !== "true") el.setAttribute("data-cs-model-control", "true");
       }
-      if (isReasoningSlider) updateRangeProgress(input);
-    }
-    for (const input of doc.querySelectorAll("[data-cs-reasoning-slider]")) {
-      if (!ranges.has(input)) {
-        input.removeAttribute("data-cs-reasoning-slider");
-        input.style.removeProperty("--cs-range-progress");
-      }
+      taggedModelControls = nextModels;
     }
   }
 
@@ -910,20 +909,23 @@ export function createWorkspaceUxEngine(opts) {
 
   return {
     update(frame) {
-      syncFlagsAndEffort(frame?.blocked);
-      renderActiveDrawer();
+      syncFlagsAndEffort(frame?.blocked, {
+        layoutDirty: true,
+        workspaceDirty: true,
+        effortDirty: true,
+        stateDirty: true,
+      });
+      renderActiveDrawer(true, { dirty: true });
     },
-    tick(frame) {
-      syncFlagsAndEffort(frame?.blocked);
-      renderActiveDrawer();
+    tick(frame, opts = {}) {
+      syncFlagsAndEffort(frame?.blocked, opts);
+      renderActiveDrawer(false, { dirty: Boolean(opts.dirty || opts.workspaceDirty || opts.stateDirty) });
     },
     destroy() {
       window.removeEventListener("pointermove", moveDockPointer);
       window.removeEventListener("pointerup", stopDockPointer);
       window.removeEventListener("pointercancel", stopDockPointer);
-      window.removeEventListener("resize", positionDock);
       if (suppressDockClickTimer) clearTimeout(suppressDockClickTimer);
-      doc.removeEventListener("input", onReasoningSliderInput, true);
       if (searchFlashTimer) clearTimeout(searchFlashTimer);
       if (searchFocusRaf !== null) cancelAnimationFrame(searchFocusRaf);
       doc.removeEventListener("keydown", onDocKeyDown, true);
@@ -934,12 +936,10 @@ export function createWorkspaceUxEngine(opts) {
         root.removeAttribute("data-cs-effort-accent");
         root.removeAttribute("data-cs-question-card");
       }
+      for (const el of taggedEffortRungs.keys()) el.removeAttribute("data-cs-effort-rung");
+      for (const el of taggedModelControls) el.removeAttribute("data-cs-model-control");
       for (const el of doc.querySelectorAll("[data-cs-effort-rung]")) el.removeAttribute("data-cs-effort-rung");
       for (const el of doc.querySelectorAll("[data-cs-model-control]")) el.removeAttribute("data-cs-model-control");
-      for (const el of doc.querySelectorAll("[data-cs-reasoning-slider]")) {
-        el.removeAttribute("data-cs-reasoning-slider");
-        el.style.removeProperty("--cs-range-progress");
-      }
       dock.remove();
       drawer.remove();
       backdrop.remove();

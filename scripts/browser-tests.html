@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Claude Style browser tests</title>
+    <link rel="stylesheet" href="../web/style.css" />
+  </head>
+  <body>
+    <div id="fixture"></div>
+    <script type="module">
+      // Headless Chrome with --virtual-time-budget fast-forwards timers without
+      // producing animation frames. Map rAF onto the virtual timer queue so
+      // rAF-scheduled flush pipelines are actually exercised by these tests.
+      window.requestAnimationFrame = (callback) => window.setTimeout(() => callback(performance.now()), 16);
+      window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+
+      import { createEffortPickerPolish } from "../shared/effort-picker.mjs";
+      import { collectConversationTurns, startHostCompanion } from "../shared/host-engine.mjs";
+      import { createChatUxEngine, renderSafeMarkdownToDom } from "../shared/chat-ux.mjs";
+
+      const results = [];
+      const fixture = document.getElementById("fixture");
+      const assert = (condition, message) => {
+        if (!condition) throw new Error(message || "assertion failed");
+      };
+      const assertEqual = (actual, expected, message) => {
+        if (actual !== expected) {
+          throw new Error(`${message || "assertion failed"}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+        }
+      };
+      const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
+      async function test(name, fn) {
+        fixture.replaceChildren();
+        try {
+          await fn();
+          results.push({ name, ok: true });
+        } catch (error) {
+          results.push({ name, ok: false, error: String(error?.stack || error) });
+        }
+      }
+
+      await test("effort picker decorates native menu and maps slider to host option", async () => {
+        fixture.innerHTML = `
+          <div role="menu" aria-label="Model and reasoning effort">
+            <div role="group" aria-label="Model">
+              <button role="menuitem">Model A</button>
+            </div>
+            <div role="group" aria-label="Thinking effort">
+              <button role="menuitemradio" aria-checked="true">Low</button>
+              <button role="menuitemradio" aria-checked="false">Medium</button>
+              <button role="menuitemradio" aria-checked="false">High</button>
+            </div>
+          </div>`;
+        const settings = { effortPicker: true, effortPickerMagnetic: true, effortPickerMotion: true };
+        const picker = createEffortPickerPolish({
+          doc: document,
+          getSettings: () => settings,
+          observe: false,
+        });
+        picker.refresh();
+        await settle();
+        const menu = fixture.querySelector('[role="menu"]');
+        assert(menu.hasAttribute("data-cs-model-effort-menu"), "menu should be decorated");
+        const card = menu.querySelector("[data-cs-effort-range-card]");
+        assert(card, "effort range card should be created");
+        const input = card.querySelector("[data-cs-effort-input]");
+        assertEqual(input.max, "2", "range max should match host options");
+        assertEqual(input.value, "0", "range value should match checked option");
+        let clicked = 0;
+        const high = menu.querySelectorAll('[role="menuitemradio"]')[2];
+        high.addEventListener("click", () => {
+          clicked += 1;
+          high.setAttribute("aria-checked", "true");
+        });
+        input.value = "2";
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        assertEqual(clicked, 1, "slider commit should activate the host option");
+        assertEqual(card.querySelector("[data-cs-effort-range-value]").textContent, "High", "label should update");
+        settings.effortPicker = false;
+        picker.refresh();
+        await settle();
+        assert(!menu.hasAttribute("data-cs-model-effort-menu"), "disabled picker should remove menu decoration");
+        assert(!menu.querySelector("[data-cs-effort-range-card]"), "disabled picker should remove slider");
+        picker.destroy();
+        assert(!menu.hasAttribute("data-cs-model-effort-menu"), "destroy should clean up");
+      });
+
+      await test("safe markdown renderer never creates executable HTML", async () => {
+        const box = document.createElement("div");
+        fixture.appendChild(box);
+        const injected = "<" + "script>window.__xss = 1<" + "/script>";
+        renderSafeMarkdownToDom(document, box, "**bold**\n\n" + injected);
+        assert(box.querySelector("strong"), "bold token should render");
+        assert(!box.querySelector("script"), "script tag must remain text");
+        assertEqual(window.__xss, undefined, "script must not execute");
+        assert(box.textContent.includes("<" + "script>"), "escaped HTML should remain visible as text");
+      });
+
+      await test("conversation turn collector keeps visible user/steering turns in order", async () => {
+        fixture.innerHTML = `
+          <div data-chat-turn data-chat-flow-kind="user">First question</div>
+          <div data-chat-turn data-chat-flow-kind="assistant">Answer</div>
+          <div data-chat-turn data-chat-flow-kind="steering">Second question</div>
+          <div data-chat-turn data-chat-flow-kind="user" hidden>Hidden</div>`;
+        const turns = collectConversationTurns(document, "web");
+        assertEqual(turns.length, 2, "only visible user/steering turns should be collected");
+        assertEqual(turns[0].preview, "First question");
+        assertEqual(turns[1].preview, "Second question");
+      });
+
+      await test("CJK bold fallback is idempotent and repairs a React-style rerender", async () => {
+        const turn = document.createElement("div");
+        turn.setAttribute("data-chat-turn", "");
+        turn.setAttribute("data-chat-flow-kind", "assistant");
+        turn.textContent = "**样本：**46";
+        fixture.appendChild(turn);
+        const overlayRoot = document.createElement("div");
+        overlayRoot.className = "cs-overlay-layer";
+        document.body.appendChild(overlayRoot);
+        const settings = {
+          reasoningDisplay: "stepped",
+          processRows: "flat",
+          rowSkip: false,
+          sodiumMode: false,
+          chatReveal: false,
+          reduceMotion: true,
+          chatFilesMerge: false,
+          chatSend: "off",
+          answerAnchor: false,
+          caretMotion: "off",
+          composerMarkdown: false,
+        };
+        const engine = createChatUxEngine({
+          doc: document,
+          hostType: "web",
+          overlayRoot,
+          getSettings: () => settings,
+          getLocale: () => "zh-CN",
+          getComposer: () => null,
+        });
+        engine.tick({ running: false }, { structure: true, bold: true, reveal: false, state: true });
+        assertEqual(turn.querySelectorAll("strong.cs-cjk-bold-fix").length, 1, "one strong should be created");
+        assertEqual(turn.textContent, "样本：46", "stars should be replaced without losing text");
+        engine.tick({ running: false }, { structure: true, bold: true, reveal: false, state: true });
+        assertEqual(turn.querySelectorAll("strong.cs-cjk-bold-fix").length, 1, "second pass must be idempotent");
+        turn.replaceChildren(document.createTextNode("**7 份：**9"));
+        engine.tick({ running: false }, { structure: true, bold: true, reveal: false, state: true });
+        assertEqual(turn.querySelectorAll("strong.cs-cjk-bold-fix").length, 1, "React-style rerender should be repaired");
+        assertEqual(turn.textContent, "7 份：9", "rerender text should be preserved");
+        turn.replaceChildren(document.createTextNode("plain text"));
+        engine.tick({ running: false }, { structure: true, bold: true, reveal: false, state: true });
+        assertEqual(turn.querySelectorAll("strong.cs-cjk-bold-fix").length, 0, "plain text needs no fix");
+        turn.replaceChildren(document.createTextNode("**再次：**修复"));
+        engine.tick({ running: false }, { structure: true, bold: true, reveal: false, state: true });
+        assertEqual(turn.querySelectorAll("strong.cs-cjk-bold-fix").length, 1, "no-bold turn rerendered with bold should be repaired");
+        engine.destroy();
+        overlayRoot.remove();
+      });
+
+      await test("host companion ignores unrelated class noise and wires native controls", async () => {
+        fixture.innerHTML = `
+          <aside data-cx-region="sidebar" style="width:240px;height:700px">
+            <div data-codexhost-wordmark style="width:120px;height:28px">Codex Host</div>
+            <div data-session-running="true">Running task</div>
+          </aside>
+          <div data-layout-center-col style="width:900px;height:700px">
+            <header style="width:900px;height:48px">Header</header>
+            <div data-chat-flow style="width:900px;height:500px">
+              <div data-chat-turn data-chat-flow-kind="user" style="height:40px">Question 1</div>
+              <div data-chat-turn data-chat-flow-kind="assistant" style="height:40px">Answer 1</div>
+              <div data-chat-turn data-chat-flow-kind="user" style="height:40px">Question 2</div>
+              <div data-chat-turn data-chat-flow-kind="assistant" style="height:40px">Answer 2</div>
+            </div>
+            <div data-composer-card style="width:600px;height:80px">
+              <button aria-label="Select model">Model</button>
+              <button aria-label="Reasoning effort high">High</button>
+            </div>
+            <div id="noise" style="width:10px;height:10px"></div>
+          </div>
+          <div role="menu" aria-label="Model and reasoning effort">
+            <div role="group" aria-label="Model"><button role="menuitem">Model A</button></div>
+            <div role="group" aria-label="Thinking effort">
+              <button role="menuitemradio" aria-checked="true">Low</button>
+              <button role="menuitemradio" aria-checked="false">High</button>
+            </div>
+          </div>`;
+        const abort = new AbortController();
+        const cleanups = [];
+        const marks = new Set();
+        const settings = {
+          themePreset: "claude",
+          mascot: "crab",
+          mascotStyle: "vector",
+          navigatorRail: true,
+          activeShelf: true,
+          quickSearch: true,
+          effortAccent: true,
+          effortPicker: true,
+          effortPickerMagnetic: true,
+          effortPickerMotion: true,
+          reduceMotion: true,
+        };
+        const api = {
+          signal: abort.signal,
+          dom: {
+            mark(target, key) {
+              marks.add(key);
+              target.setAttribute(`data-cx-ext-claude-style-${key}`, "");
+            },
+            unmark(target, key) {
+              marks.delete(key);
+              target.removeAttribute(`data-cx-ext-claude-style-${key}`);
+            },
+          },
+          storage: {
+            get: async () => settings,
+            set: async (value) => value,
+            onChange: () => () => {},
+          },
+          track(fn) {
+            cleanups.push(fn);
+          },
+        };
+        startHostCompanion({
+          hostType: "web",
+          api,
+          markPrefix: "",
+          mountStyleNode: (el) => document.head.appendChild(el),
+          mountOverlayNode: (el) => document.body.appendChild(el),
+          detectState: () => ({ running: false, conducting: false, approval: false, error: false }),
+        });
+        await settle();
+        assert(document.querySelector(".cs-nav-rail"), "navigator rail should mount");
+        assertEqual(document.querySelectorAll(".cs-nav-tick").length, 2, "navigator should have one tick per user turn");
+        assert(document.querySelector(".cs-ws-dock"), "workspace dock should mount");
+        assert(document.querySelector('[role="menu"]').hasAttribute("data-cs-model-effort-menu"), "effort menu should be decorated");
+        assertEqual(document.querySelector('[aria-label="Select model"]').getAttribute("data-cs-model-control"), "true", "model trigger should be tagged");
+        assert(document.documentElement.hasAttribute("data-cx-ext-claude-style-host-wallpaper"), "host wallpaper mark should be preserved");
+
+        const perf = { qsa: 0, qs: 0, rect: 0 };
+        const origQsa = Document.prototype.querySelectorAll;
+        const origQs = Document.prototype.querySelector;
+        const origRect = Element.prototype.getBoundingClientRect;
+        Document.prototype.querySelectorAll = function (...args) { perf.qsa += 1; return origQsa.apply(this, args); };
+        Document.prototype.querySelector = function (...args) { perf.qs += 1; return origQs.apply(this, args); };
+        Element.prototype.getBoundingClientRect = function (...args) { perf.rect += 1; return origRect.apply(this, args); };
+        const noise = document.getElementById("noise");
+        for (let i = 0; i < 20; i += 1) {
+          noise.classList.toggle("a");
+          noise.classList.toggle("b");
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        Document.prototype.querySelectorAll = origQsa;
+        Document.prototype.querySelector = origQs;
+        Element.prototype.getBoundingClientRect = origRect;
+        assert(perf.qsa <= 5, `unrelated class noise triggered ${perf.qsa} querySelectorAll calls`);
+        assert(perf.rect <= 5, `unrelated class noise triggered ${perf.rect} rect reads`);
+
+        abort.abort();
+        for (const cleanup of cleanups) {
+          try { cleanup(); } catch {}
+        }
+        for (const key of marks) document.documentElement.removeAttribute(`data-cx-ext-claude-style-${key}`);
+      });
+
+      await test("host navigator reuses CodexHost user-message marks and tracks aria-current", async () => {
+        fixture.innerHTML = `
+          <div data-conversation-session="session-test">
+            <nav data-turn-navigation aria-label="轮次导航" style="position:fixed;right:8px;top:120px">
+              <button type="button" data-index="0" aria-label="跳转到用户消息 1"></button>
+              <button type="button" data-index="1" aria-label="跳转到用户消息 2" aria-current="true"></button>
+            </nav>
+            <div data-chat-virtualized style="width:900px;height:600px">
+              <div data-chat-flow>
+                <div data-chat-turn="1001" data-chat-flow-kind="user" style="height:40px">First question</div>
+                <div data-chat-turn="1002" data-chat-flow-kind="user" style="height:40px">Second question</div>
+              </div>
+            </div>
+          </div>`;
+        const abort = new AbortController();
+        const cleanups = [];
+        const settings = {
+          themePreset: "claude",
+          mascot: "off",
+          navigatorRail: true,
+          activeShelf: false,
+          quickSearch: false,
+          effortPicker: false,
+          reduceMotion: true,
+        };
+        const api = {
+          signal: abort.signal,
+          dom: { mark() {}, unmark() {} },
+          storage: { get: async () => settings, set: async (v) => v, onChange: () => () => {} },
+          track(fn) { cleanups.push(fn); },
+        };
+        startHostCompanion({
+          hostType: "web",
+          api,
+          markPrefix: "",
+          mountStyleNode: (el) => document.head.appendChild(el),
+          mountOverlayNode: (el) => document.body.appendChild(el),
+          detectState: () => ({ running: false, conducting: false, approval: false, error: false }),
+        });
+        await settle();
+        const ticks = [...document.querySelectorAll(".cs-nav-tick")];
+        assertEqual(ticks.length, 2, "navigator should mirror host user-message marks");
+        assertEqual(ticks[1].getAttribute("data-active"), "true", "host aria-current should select active tick");
+        const mark0 = fixture.querySelector('button[data-index="0"]');
+        const mark1 = fixture.querySelector('button[data-index="1"]');
+        let hostClicks = 0;
+        mark0.addEventListener("click", () => { hostClicks += 1; });
+        ticks[0].click();
+        assertEqual(hostClicks, 1, "tick click should delegate to the host jump mark");
+        mark1.removeAttribute("aria-current");
+        mark0.setAttribute("aria-current", "true");
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        assertEqual(document.querySelectorAll(".cs-nav-tick")[0], ticks[0], "aria-current updates must not rebuild the rail");
+        assertEqual(ticks[0].getAttribute("data-active"), "true", "active highlight should follow host aria-current");
+        assert(!ticks[1].hasAttribute("data-active"), "previous active tick should clear");
+        abort.abort();
+        for (const cleanup of cleanups) {
+          try { cleanup(); } catch {}
+        }
+      });
+
+      await test("virtualized history remount runs chat fixups once scrolling settles", async () => {
+        fixture.innerHTML = `
+          <div data-conversation-session="session-virtual">
+            <div data-chat-virtualized style="width:900px;height:600px">
+              <div data-chat-flow>
+                <div data-chat-turn="1002" data-chat-flow-kind="assistant" style="height:40px">**样本：**46</div>
+              </div>
+            </div>
+          </div>`;
+        const abort = new AbortController();
+        const cleanups = [];
+        const settings = {
+          themePreset: "claude",
+          mascot: "off",
+          navigatorRail: false,
+          activeShelf: false,
+          quickSearch: false,
+          effortPicker: false,
+          reduceMotion: true,
+          chatReveal: false,
+          chatFilesMerge: false,
+          rowSkip: false,
+          chatSend: "off",
+          answerAnchor: false,
+          caretMotion: "off",
+          composerMarkdown: false,
+        };
+        const api = {
+          signal: abort.signal,
+          dom: { mark() {}, unmark() {} },
+          storage: { get: async () => settings, set: async (v) => v, onChange: () => () => {} },
+          track(fn) { cleanups.push(fn); },
+        };
+        startHostCompanion({
+          hostType: "web",
+          api,
+          markPrefix: "",
+          mountStyleNode: (el) => document.head.appendChild(el),
+          mountOverlayNode: (el) => document.body.appendChild(el),
+          detectState: () => ({ running: false, conducting: false, approval: false, error: false }),
+        });
+        await settle();
+        const first = fixture.querySelector('[data-chat-turn="1002"]');
+        assertEqual(first.querySelectorAll("strong.cs-cjk-bold-fix").length, 1, "initially rendered turn should be repaired");
+
+        // Simulate the host virtualizer scrolling up: an older turn (id below the watermark)
+        // mounts into [data-chat-virtualized]. It must still receive chat fixups after settling.
+        const flow = fixture.querySelector("[data-chat-flow]");
+        const older = document.createElement("div");
+        older.setAttribute("data-chat-turn", "1001");
+        older.setAttribute("data-chat-flow-kind", "assistant");
+        older.style.height = "40px";
+        older.textContent = "**7 份：**9";
+        flow.prepend(older);
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        assertEqual(older.querySelectorAll("strong.cs-cjk-bold-fix").length, 1, "scrolled-in virtualized turn should be repaired after settling");
+        assertEqual(older.textContent, "7 份：9", "scrolled-in turn text should be preserved");
+
+        abort.abort();
+        for (const cleanup of cleanups) {
+          try { cleanup(); } catch {}
+        }
+      });
+
+      await test("Studio always exposes Theme Background and keeps built-in presets", async () => {
+        const root = document.createElement("div");
+        fixture.appendChild(root);
+        const state = { themePreset: "claude", useHostWallpaper: true };
+        const abort = new AbortController();
+        let saved = null;
+        const api = {
+          signal: abort.signal,
+          locale: "zh-CN",
+          colorScheme: "light",
+          hostTarget: "web",
+          assets: { url: (rel) => new URL(`../${rel}`, location.href).href },
+          onLocaleChange: () => () => {},
+          onColorSchemeChange: () => () => {},
+          storage: {
+            get: async () => state,
+            set: async (value) => { saved = value; return value; },
+            onChange: () => () => {},
+          },
+        };
+        const { mount } = await import("../page/index.mjs");
+        const unmount = mount(root, api);
+        await settle();
+        assertEqual(root.querySelectorAll(".cs-preset-card").length, 7, "all built-in palette presets should render");
+        const bgCard = root.querySelector(".cs-bg-card");
+        assert(bgCard, "Theme Background card must always be present");
+        assertEqual(bgCard.getAttribute("data-disabled"), "true", "background controls should be disabled while host wallpaper is active");
+        assert(bgCard.querySelector("select")?.disabled, "ambient background select should be visible but disabled");
+        assert(bgCard.textContent.includes("主题背景"), "Theme Background title should be visible");
+
+        const toggle = [...root.querySelectorAll(".cs-toggle-row")].find((row) => row.textContent.includes("CodexHost"));
+        assert(toggle, "host wallpaper toggle should exist");
+        const checkbox = toggle.querySelector('input[type="checkbox"]');
+        checkbox.checked = false;
+        checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        assert(saved && saved.useHostWallpaper === false, "toggling off should persist useHostWallpaper=false");
+        const nextCard = root.querySelector(".cs-bg-card");
+        assert(nextCard && !nextCard.hasAttribute("data-disabled"), "background controls should enable once host wallpaper is off");
+        assert(!nextCard.querySelector("select").disabled, "ambient background select should be enabled");
+        unmount();
+        abort.abort();
+      });
+
+      await test("Claude visual tokens match dsh-claude-style 0.23.5 surfaces", async () => {
+        const root = document.documentElement;
+        const body = document.body;
+        root.setAttribute("data-cx-ext-claude-style-active", "");
+        root.setAttribute("data-cx-ext-claude-style-preset-claude", "");
+        root.setAttribute("data-cx-ext-claude-style-type-editorial", "");
+        body.removeAttribute("data-ds-dark-theme");
+        try {
+          fixture.innerHTML = `
+            <div data-conversation-content>
+              <h2 id="visual-h2">Heading</h2>
+              <p style="font-size:14px"><a id="visual-link" href="#">Link</a></p>
+              <blockquote id="visual-quote">Quote</blockquote>
+              <p style="font-size:14px"><code id="visual-inline-code">x</code></p>
+              <div class="md-code-block" id="visual-code-block"><pre><code>const x = 1;</code></pre></div>
+              <div id="visual-table-wrap"><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></div>
+            </div>
+            <div data-composer-card id="visual-composer"><button type="submit" id="visual-send">Send</button></div>
+            <aside data-cx-region="sidebar">
+              <div role="treeitem" data-thread-sortable id="visual-session-row"><span>Session</span></div>
+              <div role="treeitem" data-workspace-drag-row id="visual-project-row"><span>Workspace</span></div>
+            </aside>`;
+          const cs = (selector) => getComputedStyle(fixture.querySelector(selector));
+          const bodyVars = getComputedStyle(body);
+          assertEqual(bodyVars.getPropertyValue("--dsw-alias-bg-base").trim().toLowerCase(), "#ffffff", "Claude light canvas");
+          assertEqual(bodyVars.getPropertyValue("--dsw-alias-interactive-bg-hover-solid").trim().toLowerCase(), "#f4f4f4", "Claude hover plate");
+          assertEqual(cs("#visual-h2").fontWeight, "700", "h2 weight");
+          assertEqual(cs("#visual-h2").fontSize, "18px", "h2 size");
+          assertEqual(cs("#visual-link").color, "rgb(24, 79, 149)", "prose link blue");
+          assertEqual(cs("#visual-link").textDecorationLine, "underline", "prose link underline");
+          assertEqual(cs("#visual-quote").borderLeftWidth, "2px", "blockquote bar");
+          assertEqual(cs("#visual-inline-code").borderRadius, "4px", "inline code radius");
+          assertEqual(cs("#visual-inline-code").fontSize, "13px", "inline code size");
+          assertEqual(cs("#visual-code-block").borderTopWidth, "1px", "code block frame");
+          assertEqual(cs("#visual-code-block").borderRadius, "12px", "code block radius");
+          assert(["0.5px", "1px"].includes(cs("#visual-table-wrap").borderTopWidth), "table frame");
+          assertEqual(cs("#visual-table-wrap").borderRadius, "12px", "table radius");
+          assertEqual(cs("#visual-composer").borderRadius, "18px", "composer radius");
+          assertEqual(cs("#visual-send").borderRadius, "7px", "send radius");
+          assertEqual(cs("#visual-session-row").minHeight, "28px", "session row height");
+          assertEqual(cs("#visual-project-row").height, "28px", "project row height");
+          body.setAttribute("data-ds-dark-theme", "");
+          assertEqual(getComputedStyle(body).getPropertyValue("--dsw-specific-input-major").trim().toLowerCase(), "#141414", "Claude dark composer surface");
+        } finally {
+          body.removeAttribute("data-ds-dark-theme");
+          root.removeAttribute("data-cx-ext-claude-style-active");
+          root.removeAttribute("data-cx-ext-claude-style-preset-claude");
+          root.removeAttribute("data-cx-ext-claude-style-type-editorial");
+        }
+      });
+
+      document.body.textContent = `RESULT:${JSON.stringify(results)}`;
+    </script>
+  </body>
+</html>
