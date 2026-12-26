@@ -23,8 +23,8 @@ Install **Claude Style** from the CodexHost Web extension catalog. Open the exte
 Requires Node.js; there are no runtime dependencies to install.
 
 ```bash
-node scripts/verify.mjs            # static contracts + pure logic (97 checks)
-node scripts/verify-browser.mjs    # headless Chrome DOM integration tests (9 checks)
+node scripts/verify.mjs            # static contracts + pure logic (113 checks)
+node scripts/verify-browser.mjs    # headless Chrome DOM integration tests (11 checks)
 node scripts/verify-market-fixes.mjs # market baseline + CodexHost 0.61 compatibility
 node scripts/verify-all.mjs        # static + browser suites
 ```
@@ -47,4 +47,4 @@ See [`assets/licenses/`](assets/licenses/) for project notices and third-party l
 
 ## Credits
 
-Palette, mascot sprite, and font packaging work builds on `Nwflower/dsh-claude-style` (`0.23.5`, MIT). Bundled fonts (Latin and Cyrillic cuts) are licensed under the SIL Open Font License 1.1; see `assets/fonts/OFL.txt` and the notices under `assets/licenses/`.
+Palette, mascot sprite, and font packaging work builds on `Nwflower/dsh-claude-style` (`0.23.5`, MIT). Bundled Inter, Noto Serif and JetBrains Mono cuts are licensed under the SIL Open Font License 1.1; see `assets/fonts/OFL.txt` and the notices under `assets/licenses/`. Anthropic Sans, Anthropic Serif and Anthropic Mono are proprietary typefaces of Anthropic, bundled for personal use only and not covered by the MIT license.

@@ -17,6 +17,7 @@
       import { createEffortPickerPolish } from "../shared/effort-picker.mjs";
       import { collectConversationTurns, startHostCompanion } from "../shared/host-engine.mjs";
       import { createChatUxEngine, renderSafeMarkdownToDom } from "../shared/chat-ux.mjs";
+      import { buildBundledFontsCssFromMap } from "../shared/presets.mjs";
 
       const results = [];
       const fixture = document.getElementById("fixture");
@@ -479,6 +480,51 @@
           body.removeAttribute("data-ds-dark-theme");
           root.removeAttribute("data-cx-ext-claude-style-active");
           root.removeAttribute("data-cx-ext-claude-style-preset-claude");
+          root.removeAttribute("data-cx-ext-claude-style-type-editorial");
+        }
+      });
+
+      await test("bundled Anthropic fonts load into the Claude stacks", async () => {
+        const style = document.createElement("style");
+        style.textContent = buildBundledFontsCssFromMap({
+          anthropicSans: "../assets/fonts/AnthropicSansWebText.woff2",
+          anthropicSerif: "../assets/fonts/AnthropicSerifWebText.woff2",
+          anthropicMono: "../assets/fonts/AnthropicMonoWeb.woff2",
+        });
+        document.head.appendChild(style);
+        try {
+          await Promise.all([
+            document.fonts.load('16px "Anthropic Sans"'),
+            document.fonts.load('16px "Anthropic Serif"'),
+            document.fonts.load('16px "Anthropic Mono"'),
+          ]);
+          await document.fonts.ready;
+          const faces = [...document.fonts];
+          for (const family of ["Anthropic Sans", "Anthropic Serif", "Anthropic Mono"]) {
+            const face = faces.find((item) => item.family.replace(/["']/g, "") === family);
+            assert(face && face.status === "loaded", `${family} should load from the bundled WOFF2`);
+          }
+        } finally {
+          style.remove();
+        }
+      });
+
+      await test("editorial mode publishes the Anthropic host font tokens", async () => {
+        const root = document.documentElement;
+        root.setAttribute("data-cx-ext-claude-style-type-editorial", "");
+        try {
+          const probe = document.createElement("div");
+          probe.style.fontFamily = "var(--dsw-font-family)";
+          probe.textContent = "Probe";
+          fixture.appendChild(probe);
+          assert(
+            getComputedStyle(probe).fontFamily.includes('"Anthropic Sans"'),
+            `var(--dsw-font-family) should resolve to Anthropic Sans, got: ${getComputedStyle(probe).fontFamily}`
+          );
+          const rootStyle = getComputedStyle(root);
+          assert(rootStyle.getPropertyValue("--dsw-font-markdown-h2").includes("Anthropic Serif"), "h2 token should use Anthropic Serif");
+          assert(rootStyle.getPropertyValue("--dsh-claude-font-code").includes("Anthropic Mono"), "code token should use Anthropic Mono");
+        } finally {
           root.removeAttribute("data-cx-ext-claude-style-type-editorial");
         }
       });

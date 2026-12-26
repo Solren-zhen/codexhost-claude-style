@@ -1404,8 +1404,8 @@ export function mount(root, api) {
     canvas.style.color = scheme.text;
     canvas.style.borderColor = scheme.border;
     if (settings.fontProse.length > 0) canvas.style.fontFamily = settings.fontProse.map((f) => `"${f}"`).join(", ");
-    else if (settings.typography === "mono") canvas.style.fontFamily = '"ClaudeStyle Mono", ui-monospace, Menlo, monospace';
-    else if (settings.typography === "serif") canvas.style.fontFamily = '"ClaudeStyle Serif", Georgia, "Noto Serif SC", serif';
+    else if (settings.typography === "mono") canvas.style.fontFamily = '"Anthropic Mono", "ClaudeStyle Mono", ui-monospace, Menlo, monospace';
+    else if (settings.typography === "serif") canvas.style.fontFamily = '"Anthropic Serif", "ClaudeStyle Serif", Georgia, "Noto Serif SC", serif';
 
     const mockShell = document.createElement("div");
     mockShell.className = "cs-mock-shell";

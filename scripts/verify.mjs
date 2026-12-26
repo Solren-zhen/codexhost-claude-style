@@ -36,7 +36,7 @@ function check(fn, label) {
 }
 
 // Release identity and single source of truth
-check(() => assert.equal(manifest.version, "1.9.16"), "manifest version");
+check(() => assert.equal(manifest.version, "2.0.0"), "manifest version");
 check(() => assert.equal(manifest.web?.entry, "web/index.mjs"), "web entry");
 check(() => assert.equal("desktop" in manifest, false, "manifest must remain Web-only"), "web only");
 check(() => assert.equal(fs.existsSync(path.join(root, "desktop")), false, "dead desktop build output must not ship"), "no desktop");
@@ -98,6 +98,27 @@ check(() => assert.match(cyrillicCss, /inter-cyrillic\.woff2/), "Cyrillic Inter 
 check(() => assert.match(cyrillicCss, /serif-cyrillic\.woff2/), "Cyrillic Serif font is registered");
 check(() => assert.equal(fs.existsSync(path.join(root, "assets/fonts/InterCyrillicVariable.woff2")), true), "Cyrillic Inter asset ships");
 check(() => assert.equal(fs.existsSync(path.join(root, "assets/fonts/NotoSerifCyrillicVariable.woff2")), true), "Cyrillic Serif asset ships");
+const anthropicCss = buildBundledFontsCssFromMap({
+  anthropicSans: "anthropic-sans.woff2",
+  anthropicSerif: "anthropic-serif.woff2",
+  anthropicMono: "anthropic-mono.woff2",
+});
+check(() => assert.match(anthropicCss, /font-family: "Anthropic Sans"; src: url\("anthropic-sans\.woff2"\) format\("woff2"\)/), "bundled Anthropic Sans font-face is registered");
+check(() => assert.match(anthropicCss, /font-family: "Anthropic Serif"; src: url\("anthropic-serif\.woff2"\) format\("woff2"\)/), "bundled Anthropic Serif font-face is registered");
+check(() => assert.match(anthropicCss, /font-family: "Anthropic Mono"; src: url\("anthropic-mono\.woff2"\) format\("woff2"\)/), "bundled Anthropic Mono font-face is registered");
+check(() => assert.equal(fs.existsSync(path.join(root, "assets/fonts/AnthropicSansWebText.woff2")), true), "Anthropic Sans asset ships");
+check(() => assert.equal(fs.existsSync(path.join(root, "assets/fonts/AnthropicSerifWebText.woff2")), true), "Anthropic Serif asset ships");
+check(() => assert.equal(fs.existsSync(path.join(root, "assets/fonts/AnthropicMonoWeb.woff2")), true), "Anthropic Mono asset ships");
+check(() => assert.equal(fs.readFileSync(path.join(root, "assets/fonts/AnthropicSansWebText.woff2")).subarray(0, 4).toString("hex"), "774f4632"), "Anthropic Sans is a WOFF2 font");
+check(() => assert.match(read("shared/presets.mjs"), /AnthropicSansWebText\.woff2[\s\S]*AnthropicSerifWebText\.woff2[\s\S]*AnthropicMonoWeb\.woff2/), "bundled font loader resolves the Anthropic files");
+check(() => assert.match(webCss, /"Anthropic Sans", "ClaudeStyle Inter"/), "default UI stack leads with the bundled Anthropic Sans");
+check(() => assert.match(webCss, /"Anthropic Serif", "ClaudeStyle Serif"/), "default prose stack leads with the bundled Anthropic Serif");
+check(() => assert.match(webCss, /"Anthropic Mono", "ClaudeStyle Mono"/), "default code stack leads with the bundled Anthropic Mono");
+check(() => assert.match(webCss, /html\[data-cx-ext-claude-style-type-editorial\]\s*\{[^}]*--dsw-font-family:\s*"Anthropic Sans"/), "editorial mode sets the host --dsw-font-family token to Anthropic Sans");
+check(() => assert.match(webCss, /--dsh-claude-font-prose:\s*"Anthropic Serif"/), "editorial mode publishes the Claude prose token");
+check(() => assert.match(webCss, /--dsh-claude-font-code:\s*"Anthropic Mono"/), "editorial mode publishes the Claude code token");
+check(() => assert.match(webCss, /--dsw-font-markdown-h2:\s*700[^;]*var\(--dsh-claude-font-prose\)/), "markdown h2 token carries the Claude 700 weight and serif family");
+check(() => assert.match(webCss, /--dsw-font-markdown-h3:\s*700[^;]*var\(--dsh-claude-font-prose\)/), "markdown h3 token carries the Claude 700 weight and serif family");
 check(() => assert.match(buildDynamicHostCss(normalizeSettings({ themePreset: "claude" }), "web"), /--dsw-specific-input-major:\s*#141414/), "dynamic dark composer surface matches upstream");
 
 for (const target of ["web", "desktop"]) {

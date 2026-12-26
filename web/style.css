@@ -783,6 +783,16 @@ html[data-cx-ext-claude-style-active]:not([data-cx-ext-claude-style-preset-off])
 }
 
 /* Editorial typography modes — genuine Claude Desktop mixed Latin-serif + CJK-sans prose */
+html[data-cx-ext-claude-style-type-editorial] {
+  --dsw-font-family: "Anthropic Sans", "ClaudeStyle Inter", "ClaudeStyle Symbols", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --dsw-font: var(--dsw-font-family);
+  --dsh-claude-font-prose: "Anthropic Serif", "ClaudeStyle Serif", "ClaudeStyle Symbols", Georgia, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --dsh-claude-font-serif: var(--dsh-claude-font-prose);
+  --dsh-claude-font-code: "Anthropic Mono", "ClaudeStyle Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --dsh-claude-font-brand: var(--dsh-claude-font-prose);
+  --dsw-font-markdown-h2: 700 calc(18px + var(--dsh-content-font-delta, 0px)) / calc(26px + var(--dsh-content-font-delta, 0px)) var(--dsh-claude-font-prose);
+  --dsw-font-markdown-h3: 700 calc(16px + var(--dsh-content-font-delta, 0px)) / calc(24px + var(--dsh-content-font-delta, 0px)) var(--dsh-claude-font-prose);
+}
 html[data-cx-ext-claude-style-type-editorial] body {
   font-family: "Anthropic Sans", "ClaudeStyle Inter", "ClaudeStyle Symbols", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
 }

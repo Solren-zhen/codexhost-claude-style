@@ -23,8 +23,8 @@
 需要 Node.js；无需安装运行时依赖。
 
 ```bash
-node scripts/verify.mjs              # 静态契约 + 纯逻辑（97 项）
-node scripts/verify-browser.mjs      # 无头 Chrome DOM 集成测试（9 项）
+node scripts/verify.mjs              # 静态契约 + 纯逻辑（113 项）
+node scripts/verify-browser.mjs      # 无头 Chrome DOM 集成测试（11 项）
 node scripts/verify-market-fixes.mjs # 市场基线 + CodexHost 0.61 兼容契约
 node scripts/verify-all.mjs          # 静态 + 浏览器全套
 ```
@@ -43,4 +43,4 @@ node scripts/verify-all.mjs          # 静态 + 浏览器全套
 
 ## 许可与致谢
 
-项目及第三方许可说明见 [`assets/licenses/`](assets/licenses/)。配色、宠物精灵图与字体打包基于 `Nwflower/dsh-claude-style`（`0.23.5`，MIT）；字体（Latin 与 Cyrillic 切片）采用 SIL Open Font License 1.1，详情见 `assets/fonts/OFL.txt`。
+项目及第三方许可说明见 [`assets/licenses/`](assets/licenses/)。配色、宠物精灵图与字体打包基于 `Nwflower/dsh-claude-style`（`0.23.5`，MIT）；Inter、Noto Serif、JetBrains Mono 的 Latin 与 Cyrillic 切片采用 SIL Open Font License 1.1，详情见 `assets/fonts/OFL.txt`。Anthropic Sans、Anthropic Serif 与 Anthropic Mono 为 Anthropic 专有字体，仅随包供个人使用，不适用 MIT 许可。

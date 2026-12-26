@@ -1015,6 +1015,15 @@ export function buildBundledFontsCssFromMap(urls) {
   if (urls.pixel) {
     rules.push(`@font-face { font-family: "ClaudeStyle Pixel"; src: url("${urls.pixel}") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }`);
   }
+  if (urls.anthropicSans) {
+    rules.push(`@font-face { font-family: "Anthropic Sans"; src: url("${urls.anthropicSans}") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }`);
+  }
+  if (urls.anthropicSerif) {
+    rules.push(`@font-face { font-family: "Anthropic Serif"; src: url("${urls.anthropicSerif}") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }`);
+  }
+  if (urls.anthropicMono) {
+    rules.push(`@font-face { font-family: "Anthropic Mono"; src: url("${urls.anthropicMono}") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }`);
+  }
   return rules.join("\n");
 }
 
@@ -1028,7 +1037,7 @@ export async function loadBundledFontsCss(resolveAssetUrl) {
       return null;
     }
   };
-  const [inter, interCyrillic, serif, serifCyrillic, mono, monoItalic, pixel] = await Promise.all([
+  const [inter, interCyrillic, serif, serifCyrillic, mono, monoItalic, pixel, anthropicSans, anthropicSerif, anthropicMono] = await Promise.all([
     safe("assets/fonts/InterVariable.woff2"),
     safe("assets/fonts/InterCyrillicVariable.woff2"),
     safe("assets/fonts/NotoSerifVariable.woff2"),
@@ -1036,8 +1045,22 @@ export async function loadBundledFontsCss(resolveAssetUrl) {
     safe("assets/fonts/JetBrainsMonoVariable.woff2"),
     safe("assets/fonts/JetBrainsMonoItalicVariable.woff2"),
     safe("assets/fonts/ClaudeStylePixel.woff2"),
+    safe("assets/fonts/AnthropicSansWebText.woff2"),
+    safe("assets/fonts/AnthropicSerifWebText.woff2"),
+    safe("assets/fonts/AnthropicMonoWeb.woff2"),
   ]);
-  return buildBundledFontsCssFromMap({ inter, interCyrillic, serif, serifCyrillic, mono, monoItalic, pixel });
+  return buildBundledFontsCssFromMap({
+    inter,
+    interCyrillic,
+    serif,
+    serifCyrillic,
+    mono,
+    monoItalic,
+    pixel,
+    anthropicSans,
+    anthropicSerif,
+    anthropicMono,
+  });
 }
 
 function formatCssFontList(stack, fallback) {

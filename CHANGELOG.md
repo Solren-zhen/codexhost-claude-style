@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.0.0 — 2026-12-26
+
+- Bundle Anthropic's own typefaces — Anthropic Sans, Anthropic Serif and Anthropic Mono (WOFF2 transcodes of the upstream TTFs) — and register them as `@font-face` `"Anthropic Sans"` / `"Anthropic Serif"` / `"Anthropic Mono"` so Claude prose, headings, UI text and code use Claude's real typography instead of the look-alike cuts.
+- Publish those stacks through CodexHost's own font tokens in editorial mode: `--dsw-font-family`, `--dsh-claude-font-{prose,serif,code,brand}` and the `--dsw-font-markdown-h2/h3` shorthands, so elements that read the tokens directly (sidebar session titles, section labels, toolbars, timestamps) also use Anthropic Sans.
+- Lead the Studio page and the remaining brand, ban, Markdown-preview and math stacks with the Anthropic faces.
+- Notices: the three Anthropic files remain proprietary to Anthropic, are bundled for personal use only, and are not covered by the MIT license.
+
+## v1.9.18 — 2026-12-26
+
+- Publish the Claude font stacks through CodexHost's own font tokens in the default editorial mode: `--dsw-font-family`, `--dsh-claude-font-{prose,serif,code,brand}` and the `--dsw-font-markdown-h2/h3` shorthands. Elements that read those tokens directly (sidebar session titles, section labels, toolbars, timestamps) now use Anthropic Sans instead of the host system font.
+- Keep the heading shorthand in sync: h2/h3 now carry the 700 / 18px / 26px and 700 / 16px / 24px Claude values with the Anthropic Serif family, as upstream does.
+
+## v1.9.17 — 2026-12-26
+
+- Bundle Anthropic's own typefaces: `AnthropicSansWebText.woff2`, `AnthropicSerifWebText.woff2` and `AnthropicMonoWeb.woff2` (WOFF2 transcodes of the upstream TTFs, the only font format CodexHost's package whitelist accepts) are now shipped and registered via `@font-face` as `"Anthropic Sans"`, `"Anthropic Serif"` and `"Anthropic Mono"`, so the Claude stacks use Claude's typography instead of the look-alike Inter / Noto Serif / JetBrains Mono cuts.
+- Lead the Studio page and the remaining brand, ban, Markdown-preview and math stacks with the Anthropic faces too.
+- Update the notices: the three Anthropic files remain proprietary to Anthropic, are bundled for personal use only, and are not covered by the MIT license.
+
 ## v1.9.16 — 2026-12-25
 
 - Align the Claude preset with `dsh-claude-style` `0.23.5` visual tokens: pure white canvas, `#FAFAFA` sidebar, `#F4F2F3` user bubble, neutral borders, dark `#141414` composer surface, and per-preset on-accent text.

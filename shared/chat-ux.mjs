@@ -159,14 +159,14 @@ html[data-cs-process-rows="column"] [data-cs-process-row="true"] {
 .cs-md-preview h1, .cs-md-preview h2, .cs-md-preview h3, .cs-md-preview h4 {
   margin: 4px 0;
   line-height: 1.3;
-  font-family: "ClaudeStyle Serif", Georgia, serif;
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", Georgia, serif;
 }
 .cs-md-preview h1 { font-size: 16px; }
 .cs-md-preview h2 { font-size: 14.5px; }
 .cs-md-preview h3 { font-size: 13.5px; }
 .cs-md-preview p { margin: 4px 0; }
 .cs-md-preview code {
-  font-family: "ClaudeStyle Mono", ui-monospace, Menlo, monospace;
+  font-family: "Anthropic Mono", "ClaudeStyle Mono", ui-monospace, Menlo, monospace;
   font-size: 12px;
   padding: 1px 5px;
   border-radius: 5px;
@@ -213,12 +213,12 @@ html[data-cs-process-rows="column"] [data-cs-process-row="true"] {
   padding: 6px 10px;
   border-radius: 8px;
   text-align: center;
-  font-family: "ClaudeStyle Serif", "Times New Roman", Georgia, serif;
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", "Times New Roman", Georgia, serif;
   font-style: italic;
   background: rgba(128, 128, 128, 0.08);
 }
 .cs-md-math-inline {
-  font-family: "ClaudeStyle Serif", "Times New Roman", Georgia, serif;
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", "Times New Roman", Georgia, serif;
   font-style: italic;
   padding: 0 2px;
 }

@@ -38,7 +38,10 @@ Font files notice:
   proprietary typefaces of Anthropic, extracted from Anthropic's web products.
   They are included in this repository for personal use only and are **not**
   covered by the MIT license above; all rights remain with Anthropic. The npm
-  package does not ship these files.
+  package does not ship these files. This CodexHost adaptation bundles these
+  three files under `assets/fonts/` as WOFF2 transcodes
+  (`AnthropicSansWebText.woff2`, `AnthropicSerifWebText.woff2`,
+  `AnthropicMonoWeb.woff2`) on the same personal-use-only terms.
 
 - `packages/assets/src/fonts/JetBrainsMonoVariable.woff2` and
   `packages/assets/src/fonts/JetBrainsMonoItalicVariable.woff2` are JetBrains Mono,
@@ -54,5 +57,3 @@ after that character (by `scripts/art/draw-crab.py`, which carries the drawings)
 These files, and their copies inlined into `lib/client.js`, are **not** covered
 by the MIT license above. This plugin is an unofficial fan work, not affiliated
 with or endorsed by Anthropic.
-
-

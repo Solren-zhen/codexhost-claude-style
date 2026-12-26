@@ -15,7 +15,7 @@ const chatUx = fs.readFileSync(path.join(root, "shared/chat-ux.mjs"), "utf8");
 const effects = fs.readFileSync(path.join(root, "shared/effects.mjs"), "utf8");
 const workspaceUx = fs.readFileSync(path.join(root, "shared/workspace-ux.mjs"), "utf8");
 
-assert.equal(manifest.version, "1.9.16");
+assert.equal(manifest.version, "2.0.0");
 assert.equal(DEFAULT_SETTINGS.useHostWallpaper, true, "market upgrade defaults to CodexHost's existing wallpaper");
 assert.equal(Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, "pageZoom"), false, "plugin-internal page zoom must be removed");
 assert.equal("pageZoom" in normalizeSettings({ pageZoom: "90" }), false, "legacy stored pageZoom values must be ignored");

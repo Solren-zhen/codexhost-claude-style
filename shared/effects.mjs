@@ -53,7 +53,7 @@ export const EFFECTS_CSS = `
   display: none;
 }
 .cs-claude-brand-custom-text {
-  font-family: "ClaudeStyle Serif", Georgia, "Noto Serif SC", serif;
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", Georgia, "Noto Serif SC", serif;
   font-size: 16px;
   font-weight: 600;
   line-height: 1.2;
@@ -217,7 +217,7 @@ html[data-cs-ongoing="shimmer"] [data-cs-ongoing-item="true"] {
   padding: 28px 20px;
   overflow-y: auto;
   pointer-events: auto;
-  font-family: "ClaudeStyle Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Anthropic Sans", "ClaudeStyle Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 .cs-ban-topbar {
   position: fixed;
@@ -235,7 +235,7 @@ html[data-cs-ongoing="shimmer"] [data-cs-ongoing-item="true"] {
 }
 .cs-ban-title {
   margin: 0;
-  font-family: "ClaudeStyle Serif", Georgia, "Noto Serif SC", serif;
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", Georgia, "Noto Serif SC", serif;
   font-size: 30px;
   font-weight: 500;
   letter-spacing: -0.02em;
